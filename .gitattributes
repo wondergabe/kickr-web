@@ -1,0 +1,12 @@
+# Normalize line endings: store everything as LF in the repo so diffs stay
+# clean between this Windows machine and Ubuntu CI. Git converts on checkout.
+* text=auto eol=lf
+
+# Binary assets — never touch.
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.woff binary
+*.woff2 binary
