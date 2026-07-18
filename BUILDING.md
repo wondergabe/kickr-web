@@ -158,11 +158,53 @@ The webapp talks **directly to the same Supabase project the iOS app uses** (no 
 
 ---
 
-## 8. Gotchas
+## 8. Development workflow — TDD, branches, CI
+
+**Test stack:** Vitest + React Testing Library + jsdom (`vitest.config.mts`,
+`vitest.setup.ts`). Tests live next to source as `*.test.ts(x)` under `src/`. We do **not**
+use Vitest globals — import `{ describe, it, expect, vi }` from `"vitest"` in each test.
+jest-dom matchers (`toBeInTheDocument`, `toHaveClass`, …) are registered in the setup file.
+
+**Commands:**
+```powershell
+npm run test         # vitest run — one-shot (CI mode)
+npm run test:watch   # vitest — watch mode for the red→green loop
+npm run typecheck    # tsc --noEmit
+npm run lint         # eslint
+npm run verify       # lint + typecheck + test (run before every push)
+npm run build        # next build — the final gate
+```
+
+**TDD loop (do this for every feature/bugfix):**
+1. **RED** — write a failing test that describes the behavior you want. Run `npm run test:watch`
+   and watch it fail for the *right* reason.
+2. **GREEN** — write the minimum code to make it pass.
+3. **REFACTOR** — clean up with the test as a safety net; keep it green.
+
+What to test: pure helpers (`cn`), UI-kit primitives (props → rendered output/classes/roles),
+and client-component states (form idle/success/error). Server components that render async and
+the real Supabase-backed Server Action are **not** unit-tested here — mock `@/app/actions`
+(see `WaitlistForm.test.tsx`) and cover full-page/server behavior with E2E later (Playwright is
+a planned follow-up, not yet set up).
+
+**Branch & PR flow (one repo, `main` trunk — no separate front-end repo/branch):**
+- Branch off `main`: `git switch -c feat/<slug>` (or `fix/<slug>`).
+- Commit in small steps; keep `npm run verify` green.
+- Open a PR → **GitHub Actions CI** (`.github/workflows/ci.yml`) runs lint → typecheck → test →
+  build on every PR and on push to `main`. Merge only when green.
+- Prefer squash-merge to keep `main` history clean.
+
+**CI:** `.github/workflows/ci.yml` runs on Node 24 (matches local). The build step passes inert
+placeholder Supabase env vars so it's hermetic (static pages don't hit Supabase at build). If you
+add pages that read real data at build time, wire real values via repo **Secrets**, not literals.
+
+---
+
+## 9. Gotchas
 
 - Tailwind **v4**: theme tokens live in `globals.css` `@theme`, there is no `tailwind.config.js`.
   Opacity like `bg-brand/12` works (v4 uses `color-mix`).
-- The webapp repo has only create-next-app's initial commit; **all app code above is
-  uncommitted** — commit early in the next session.
 - Migrations belong in the **iOS repo's** `supabase/migrations/`, not here (single shared DB).
 - Don't move `kickr-web` into the iCloud folder — `node_modules` sync will thrash.
+- This machine's portable npm restricts install scripts (`sharp`/`unrs-resolver` show
+  `allow-scripts` warnings) — harmless for dev/test/build; standard npm on CI builds them fine.
