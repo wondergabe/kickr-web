@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { KickrMark } from "./KickrMark";
 
+// Per size: the mark tile (px), the wordmark text class, and the gap between them.
 const sizes = {
-  sm: "text-xl",
-  md: "text-2xl",
-  lg: "text-3xl",
+  sm: { mark: 26, text: "text-xl", gap: "gap-2" },
+  md: { mark: 32, text: "text-2xl", gap: "gap-2.5" },
+  lg: { mark: 40, text: "text-3xl", gap: "gap-3" },
 } as const;
 
 /**
- * The kickr wordmark. Text-based for now; the real KickrMark SVG (ported from
- * the iOS Canvas logo) is a Phase C task. Links home unless `asLink={false}`.
+ * The kickr lockup: the app-icon mark next to the "kickr" wordmark. The mark
+ * carries the ball-as-period, so the text is a plain lowercase "kickr". Links
+ * home unless `asLink={false}`.
  */
 export function Wordmark({
   size = "md",
@@ -20,9 +23,14 @@ export function Wordmark({
   asLink?: boolean;
   className?: string;
 }) {
+  const s = sizes[size];
   const inner = (
-    <span className={cn("font-extrabold tracking-tight", sizes[size], className)}>
-      kickr<span className="text-brand">.</span>
+    <span className={cn("inline-flex items-center", s.gap, className)}>
+      <KickrMark size={s.mark} title={null} />
+      {/* Wordmark: Display 800, tracking −4.5%, lowercase (brand guide §06). */}
+      <span className={cn("font-extrabold lowercase tracking-[-0.045em]", s.text)}>
+        kickr
+      </span>
     </span>
   );
 

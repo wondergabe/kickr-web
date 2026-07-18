@@ -1,18 +1,13 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+// Brand guide §06: kickr uses the system font — SF Pro on Apple, system-ui
+// elsewhere — for a native feel. No webfont; the stack lives in globals.css.
+export const viewport: Viewport = {
+  themeColor: "#1ca861", // brand guide §09: browser theme-color
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://getkickr.com"),
@@ -30,6 +25,15 @@ export const metadata: Metadata = {
     siteName: "kickr",
     type: "website",
   },
+  // Images (opengraph-image / icon / apple-icon) are auto-wired by Next from the
+  // files in app/. We only declare the Twitter card type here; it falls back to
+  // the Open Graph image.
+  twitter: {
+    card: "summary_large_image",
+    title: "kickr — pickup soccer, sorted",
+    description:
+      "Reliable pickup soccer for players. A booking engine that fills empty field hours for facilities.",
+  },
 };
 
 export default function RootLayout({
@@ -38,10 +42,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
+    <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         <SiteHeader />
         <main className="flex-1">{children}</main>

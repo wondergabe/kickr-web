@@ -75,9 +75,14 @@ The webapp talks **directly to the same Supabase project the iOS app uses** (no 
   `apple-app-site-association` for universal links. (This is why we did NOT use Lovable/Vite.)
 - **Placement:** `C:\Users\gaber\kickr-web`, its **own git repo, OUTSIDE iCloud** (keeps
   `node_modules` off iCloud sync). Deploys separately to Vercel. Same Supabase project as iOS.
-- **Brand (from iOS `Theme.swift`):** pitch green `#1ca861`, teal accent `#14b8a6`, warm
-  beige bg `#faf6ee`, white cards, 22px squircle radius, soft shadows. Light scheme only
-  (the app pins light). Tokens live in `globals.css`.
+- **Brand — canonical source is the Kickr Brand Guide v1.0 (2026).** Standalone HTML at
+  `C:\Users\gaber\Downloads\Kickr Brand Guide.html` (claude.ai design workspace). Tokens in
+  `globals.css`: Pitch Green `#1CA861`, Deep Green `#178A50`, teal `#0E9E86` (= icon-gradient
+  stop; green→teal accents), Ink `#0B0B0C`, body `#4A4A50`, secondary `#8A8A8E`. **Icon
+  gradient `#22C06E→#0E9E86` is reserved for the app icon / favicon / OG only** — in-page marks
+  use a SOLID green squircle. Font: **SF Pro / system-ui** ("native voice"), NOT Geist. Page
+  background stays **warm beige `#faf6ee`** (user's sanctioned ground-tone choice; the guide's
+  own neutral is cool `#F2F2F7`). White cards, 24px panel radius, light scheme only.
 - **Lead capture:** narrow anon RPC, never service-role in the public route.
 
 ---
@@ -91,9 +96,15 @@ The webapp talks **directly to the same Supabase project the iOS app uses** (no 
   together. Needs a deliberate information architecture (see §6).
 
 **Visual design**
-- Logo is a text wordmark, not the real `KickrMark` (port the iOS Canvas logo → SVG).
+- ~~Logo is a text wordmark~~ **DONE (Phase C):** real `KickrMark` → `src/components/brand/
+  KickrMark.tsx`, geometry per the Brand Guide (`solid` in-page / `gradient` icon / `glyph`
+  mono variants, tested). `Wordmark` is a mark+text lockup used in the header/footer. Site
+  aligned to the Brand Guide v1.0 (tokens, native font, solid in-page mark, theme-color).
+- ~~No OG share image, default favicon~~ **DONE (Phase C):** `src/app/icon.svg`,
+  `apple-icon.png` (180), `favicon.ico` (16/32/48), and `opengraph-image.png` (1200×630)
+  are generated from the mark by `scripts/gen-brand-assets.mjs`; Twitter card wired in metadata.
 - All imagery is emoji placeholders — needs real product screenshots / illustration / photography.
-- No mobile pass, no motion/interaction polish, no OG share image, default favicon.
+- Still TODO: no mobile pass, no motion/interaction polish, typographic/spacing scale.
 - Accessibility not audited (contrast, focus order, semantic landmarks, reduced-motion).
 
 **Launch-blockers (hard requirements)**
