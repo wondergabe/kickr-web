@@ -1,0 +1,122 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Wordmark } from "@/components/brand/Wordmark";
+import { Button } from "@/components/ui/Button";
+import { Container } from "@/components/ui/Container";
+import { cn } from "@/lib/cn";
+
+const navLinks = [
+  { href: "/", label: "For players" },
+  { href: "/facilities", label: "For facilities" },
+];
+
+function isActive(pathname: string, href: string) {
+  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+}
+
+export function SiteHeader() {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur">
+      <Container>
+        <div className="flex h-16 items-center justify-between">
+          <Wordmark />
+
+          {/* Desktop nav */}
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={cn(
+                  "rounded-full px-4 py-2 text-sm font-medium transition-colors",
+                  isActive(pathname, link.href)
+                    ? "text-brand"
+                    : "text-muted hover:text-foreground",
+                )}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="hidden md:block">
+            <Button href="/facilities" size="sm">
+              List your facility
+            </Button>
+          </div>
+
+          {/* Mobile toggle */}
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            aria-label={open ? "Close menu" : "Open menu"}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground hover:bg-foreground/5 md:hidden"
+          >
+            <MenuIcon open={open} />
+          </button>
+        </div>
+      </Container>
+
+      {/* Mobile nav sheet */}
+      {open && (
+        <div id="mobile-nav" className="border-t border-border/70 bg-background md:hidden">
+          <Container className="flex flex-col gap-1 py-4">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "rounded-xl px-4 py-3 text-base font-medium transition-colors",
+                  isActive(pathname, link.href)
+                    ? "bg-brand/10 text-brand"
+                    : "text-foreground hover:bg-foreground/5",
+                )}
+              >
+                {link.label}
+              </Link>
+            ))}
+            <Button
+              href="/facilities"
+              size="lg"
+              className="mt-2 w-full"
+              onClick={() => setOpen(false)}
+            >
+              List your facility
+            </Button>
+          </Container>
+        </div>
+      )}
+    </header>
+  );
+}
+
+function MenuIcon({ open }: { open: boolean }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      {open ? (
+        <path
+          d="M6 6l12 12M18 6L6 18"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      ) : (
+        <path
+          d="M4 7h16M4 12h16M4 17h16"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      )}
+    </svg>
+  );
+}

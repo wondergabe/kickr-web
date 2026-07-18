@@ -1,26 +1,44 @@
 @import "tailwindcss";
 
+/*
+ * kickr brand tokens — mirrors the iOS design system (Theme.swift):
+ * Pitch Green primary, green→teal accent, warm beige background, white cards,
+ * 22px squircle radius. The app pins a light scheme, so the marketing site does too.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #faf6ee;   /* warm beige */
+  --foreground: #16241d;   /* deep pitch ink */
+  --card: #ffffff;
+  --brand: #1ca861;        /* pitch green */
+  --brand-600: #178a50;
+  --brand-700: #127243;
+  --accent: #14b8a6;       /* teal */
+  --muted: #5b6b63;
+  --border: #e7e0d2;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-brand: var(--brand);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-accent: var(--accent);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --radius-card: 22px;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+}
+
+/* Soft "contact + ambient" card shadow, matching .softCardShadow() on iOS. */
+.shadow-soft {
+  box-shadow: 0 1px 2px rgb(22 36 29 / 0.06), 0 12px 32px -12px rgb(22 36 29 / 0.18);
 }
