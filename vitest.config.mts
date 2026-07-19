@@ -10,7 +10,7 @@ export default defineConfig({
   test: {
     projects: [
       {
-        // UI/unit tests — React components in a browser-like environment.
+        // UI/component tests — React in a browser-like environment.
         plugins: [react()],
         resolve: { alias },
         test: {
@@ -18,19 +18,27 @@ export default defineConfig({
           environment: "jsdom",
           setupFiles: ["./vitest.setup.ts"],
           include: ["src/**/*.test.{ts,tsx}"],
-          // Component styling is asserted via class names, not computed CSS — skip
-          // processing Tailwind/PostCSS in the test runner for speed.
+          // Server-side tests (proxy, actions, lib/db) run in the node project.
+          exclude: [
+            "**/node_modules/**",
+            "**/dist/**",
+            "**/*.server.test.{ts,tsx}",
+          ],
+          // Component styling is asserted via class names, not computed CSS.
           css: false,
         },
       },
       {
-        // DB-integration tests — real Supabase (kickr-test) over the network, so they
-        // run in Node, never touch the DOM, and live under tests/.
+        // Server-side tests — proxy/route logic and real Supabase (kickr-test)
+        // over the network. Node environment, never the DOM.
         resolve: { alias },
         test: {
-          name: "db",
+          name: "server",
           environment: "node",
-          include: ["tests/**/*.test.ts"],
+          setupFiles: ["./tests/support/loadTestEnv.ts"],
+          include: ["tests/**/*.test.ts", "src/**/*.server.test.{ts,tsx}"],
+          // Real Supabase round-trips need more than the 5s default.
+          testTimeout: 30000,
         },
       },
     ],
