@@ -65,6 +65,9 @@ export function isPortalPath(pathname: string): boolean {
   return (
     pathname === "/login" ||
     pathname === "/signup" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password" ||
+    pathname.startsWith("/auth/") ||
     pathname === "/admin" ||
     pathname.startsWith("/admin/")
   );

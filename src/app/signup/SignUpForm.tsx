@@ -6,35 +6,9 @@ import { signup, type SignUpState } from "./actions";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui/Field";
-import { PASSWORD_RULES } from "./password";
+import { PasswordChecklist } from "./PasswordChecklist";
 
 const initialState: SignUpState = {};
-
-/** Live checklist that turns each rule green as the password satisfies it. */
-function PasswordChecklist({ password }: { password: string }) {
-  return (
-    <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
-      {PASSWORD_RULES.map((rule) => {
-        const met = rule.test(password);
-        return (
-          <li
-            key={rule.label}
-            className={
-              met
-                ? "flex items-center gap-1.5 text-xs text-brand-600"
-                : "flex items-center gap-1.5 text-xs text-secondary"
-            }
-          >
-            <span aria-hidden="true" className="w-3 shrink-0 text-center">
-              {met ? "✓" : "•"}
-            </span>
-            {rule.label}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 export function SignUpForm({ returnTo }: { returnTo: string }) {
   const [state, formAction, pending] = useActionState(signup, initialState);

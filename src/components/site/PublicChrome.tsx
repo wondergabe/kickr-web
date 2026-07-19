@@ -3,7 +3,13 @@
 import { usePathname } from "next/navigation";
 
 // Routes that carry their own chrome instead of the marketing header/footer.
-const PORTAL_PREFIXES = ["/admin", "/login", "/signup"];
+const PORTAL_PREFIXES = [
+  "/admin",
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+];
 
 /**
  * Wraps the marketing chrome (SiteHeader/SiteFooter) and removes it on portal

@@ -35,6 +35,14 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
               placeholder="Your password"
             />
           </Field>
+          <div className="-mt-2 text-right">
+            <Link
+              href="/forgot-password"
+              className="text-sm font-medium text-brand-600 hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
         </div>
 
         {state.error && (
