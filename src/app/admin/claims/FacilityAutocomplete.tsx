@@ -3,16 +3,9 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ClaimableFacility } from "./data";
+import { filterFacilities } from "./filter";
 
 const MAX_VISIBLE = 8;
-
-/** Normalizes for accent/case-insensitive substring matching. */
-function norm(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
 
 /**
  * Typeahead over the venue list. The full list is loaded once on the server and
@@ -32,21 +25,16 @@ export function FacilityAutocomplete({
   const [active, setActive] = useState(0);
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const matches = useMemo(() => {
-    const q = norm(query.trim());
-    const pool = q
-      ? facilities.filter((f) => {
-          const hay = norm(`${f.name} ${f.city ?? ""} ${f.address ?? ""}`);
-          return hay.includes(q);
-        })
-      : facilities;
-    return pool.slice(0, MAX_VISIBLE);
-  }, [facilities, query]);
+  const matches = useMemo(
+    () => filterFacilities(facilities, query, MAX_VISIBLE),
+    [facilities, query],
+  );
 
-  const total = query.trim()
-    ? matches.length
+  // How many matched beyond what we show — for the "+N more" hint.
+  const totalMatched = query.trim()
+    ? filterFacilities(facilities, query, facilities.length).length
     : facilities.length;
-  const hiddenCount = Math.max(0, total - matches.length);
+  const hiddenCount = Math.max(0, totalMatched - matches.length);
 
   function choose(facility: ClaimableFacility) {
     router.push(`/admin/claim?facilityId=${facility.id}`);

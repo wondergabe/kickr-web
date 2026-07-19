@@ -47,7 +47,7 @@ Each maps 1:1 to a frontend contract function.
 
 | RPC | Args | Returns | Notes |
 |---|---|---|---|
-| `list_claimable_facilities` | `p_query text default null` | facilities + `already_claimed bool` | Active facilities, name/city `ilike %p_query%`. `already_claimed` = the caller already manages it **or** has a pending/approved claim on it. Callable by any `authenticated` user (they're not managers yet). |
+| `list_claimable_facilities` | `p_query text default null` | facilities + `already_claimed bool` | **Partly live already:** the frontend reads `facilities` directly (RLS "Facilities are viewable by authenticated users", `USING(true)`) and filters client-side — see `listClaimableFacilities` in `data.ts`. The RPC's added value is the `already_claimed` flag (caller already manages it **or** has a pending/approved claim), which needs `facility_claims`. Until then `already_claimed` is always false. |
 | `submit_facility_claim` | `p_facility_id uuid, p_name text, p_role text, p_email text, p_phone text, p_message text` | `uuid` (claim id) | SECURITY DEFINER. Inserts a `pending` claim for `auth.uid()`. Reject a second pending claim (unique index) and a claim on a facility the user already manages, with a clear message. |
 | `my_facility_claim` | — | the caller's most-recent claim row (or none) | For the "pending review" / "rejected, try again" states. |
 | `is_portal_operator` | — | `bool` | Is the caller in `portal_operators`? Gates the review queue + its header link. |
