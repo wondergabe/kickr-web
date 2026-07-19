@@ -16,9 +16,10 @@ import type { Database } from "@/lib/supabase/database.types";
  *   listPendingClaims       → list_facility_claims()      [operator only]
  *   reviewClaim            → review_facility_claim(...)   [operator only]
  *
- * Until then: reads return safe empties; writes throw a labeled error so nothing
- * silently "succeeds". When the backend module lands, delete the stub bodies and
- * re-export from `@/lib/db/claims`.
+ * Status: listClaimableFacilities is genuinely wired (public facilities read).
+ * The rest still stub — other reads return safe empties; writes throw a labeled
+ * error so nothing silently "succeeds". When the backend module lands, delete the
+ * stub bodies and re-export from `@/lib/db/claims`.
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
@@ -65,12 +66,33 @@ const NOT_CONNECTED =
 
 type Client = SupabaseClient<Database>;
 
-/** Existing kickr venues the user could claim, filtered by an optional search. */
+/**
+ * Existing kickr venues the user could claim. This one is genuinely wired: any
+ * authenticated user may read the facilities table (RLS "Facilities are viewable
+ * by authenticated users", USING(true)), so the manager-to-be can browse venues
+ * before they're granted anything. We load all non-archived venues and let the
+ * client typeahead filter — kickr is Colorado-only and the list is small.
+ *
+ * `alreadyClaimed` stays false until the backend's facility_claims table exists;
+ * at that point `list_claimable_facilities` (CLAIMS_HANDOFF.md) folds in the flag.
+ */
 export async function listClaimableFacilities(
-  _supabase: Client,
+  supabase: Client,
   _query?: string,
 ): Promise<ClaimableFacility[]> {
-  return [];
+  const { data, error } = await supabase
+    .from("facilities")
+    .select("id, name, city, address")
+    .neq("status", "archived")
+    .order("name");
+  if (error) throw new Error(`Failed to load facilities: ${error.message}`);
+  return (data ?? []).map((f) => ({
+    id: f.id,
+    name: f.name,
+    city: f.city,
+    address: f.address,
+    alreadyClaimed: false,
+  }));
 }
 
 /** The signed-in user's current/most-recent claim, or null if they have none. */

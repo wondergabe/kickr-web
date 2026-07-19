@@ -10,15 +10,16 @@ import {
   type FacilityClaim,
 } from "../claims/data";
 import { ClaimForm } from "../claims/ClaimForm";
+import { FacilityAutocomplete } from "../claims/FacilityAutocomplete";
 
 export const metadata = { title: "Claim your facility" };
 
 export default async function ClaimPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; facilityId?: string }>;
+  searchParams: Promise<{ facilityId?: string }>;
 }) {
-  const { q, facilityId } = await searchParams;
+  const { facilityId } = await searchParams;
   const supabase = await createClient();
 
   // An operator or existing manager doesn't need to claim anything.
@@ -57,7 +58,7 @@ export default async function ClaimPage({
     );
   }
 
-  const facilities = await listClaimableFacilities(supabase, q);
+  const facilities = await listClaimableFacilities(supabase);
   const selected = facilityId
     ? facilities.find((f) => f.id === facilityId)
     : undefined;
@@ -108,63 +109,21 @@ export default async function ClaimPage({
           </Card>
         </div>
       ) : (
-        <div className="mt-8 max-w-2xl">
-          <form method="get" className="flex gap-2">
-            <input
-              type="search"
-              name="q"
-              defaultValue={q}
-              placeholder="Search by venue name or city"
-              aria-label="Search facilities"
-              className="w-full rounded-xl border border-border bg-background/60 px-4 py-3 text-foreground outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30"
-            />
-            <button
-              type="submit"
-              className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-600"
-            >
-              Search
-            </button>
-          </form>
-
-          <div className="mt-6">
-            {facilities.length === 0 ? (
-              <Card className="p-6 text-muted">
-                {q
-                  ? `No venues match “${q}”. Try a different name, or contact your kickr admin to get your venue listed.`
-                  : "Search for your venue by name or city to get started."}
-              </Card>
-            ) : (
-              <ul className="grid gap-3">
-                {facilities.map((facility) => (
-                  <Card as="li" key={facility.id} className="p-0">
-                    <Link
-                      href={`/admin/claim?facilityId=${facility.id}`}
-                      aria-disabled={facility.alreadyClaimed}
-                      className={
-                        facility.alreadyClaimed
-                          ? "flex items-center justify-between gap-4 rounded-card p-5 opacity-60"
-                          : "flex items-center justify-between gap-4 rounded-card p-5 hover:bg-foreground/[0.03]"
-                      }
-                    >
-                      <div>
-                        <p className="font-semibold">{facility.name}</p>
-                        {facility.city || facility.address ? (
-                          <p className="mt-0.5 text-sm text-muted">
-                            {[facility.address, facility.city]
-                              .filter(Boolean)
-                              .join(", ")}
-                          </p>
-                        ) : null}
-                      </div>
-                      <span className="shrink-0 text-sm font-medium text-brand-600">
-                        {facility.alreadyClaimed ? "Already yours" : "Claim →"}
-                      </span>
-                    </Link>
-                  </Card>
-                ))}
-              </ul>
-            )}
-          </div>
+        <div className="mt-8">
+          {facilities.length === 0 ? (
+            <Card className="max-w-2xl p-6 text-muted">
+              No venues are listed yet. Contact your kickr admin to get your
+              venue added, then come back to claim it.
+            </Card>
+          ) : (
+            <>
+              <FacilityAutocomplete facilities={facilities} />
+              <p className="mt-3 max-w-2xl text-sm text-secondary">
+                Can&rsquo;t find your venue? Contact your kickr admin to get it
+                listed.
+              </p>
+            </>
+          )}
         </div>
       )}
     </Container>
