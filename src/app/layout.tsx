@@ -3,6 +3,8 @@ import "./globals.css";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { PublicChrome } from "@/components/site/PublicChrome";
+import { JsonLd } from "@/lib/seo/JsonLd";
+import { graph, organizationNode, webSiteNode } from "@/lib/seo/schema";
 
 // Brand guide §06: kickr uses the system font — SF Pro on Apple, system-ui
 // elsewhere — for a native feel. No webfont; the stack lives in globals.css.
@@ -45,6 +47,12 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
+        {/* Without JS, scroll-reveal elements never fire — force them visible. */}
+        <noscript>
+          <style>{`[data-reveal]{opacity:1!important;transform:none!important}`}</style>
+        </noscript>
+        {/* Site-wide entities; page-level graphs reference these by @id. */}
+        <JsonLd data={graph(organizationNode(), webSiteNode())} />
         {/* Portal routes (/admin, /login) bring their own chrome. */}
         <PublicChrome>
           <SiteHeader />

@@ -32,6 +32,30 @@ export const playerFaqs: Faq[] = [
   },
 ];
 
+/** Rendered on `/host` (host landing). */
+export const hostFaqs: Faq[] = [
+  {
+    q: "What does it take to host a game?",
+    a: "Just the kickr app. Pick a field, set the time, format, and skill level, and publish — kickr handles discovery, rosters, and payments from there.",
+  },
+  {
+    q: "Do I have to collect money from players?",
+    a: "No. Players pay in the app when they join. You never handle cash, chase payments, or sort out refunds.",
+  },
+  {
+    q: "What if not enough people join?",
+    a: "Every game has a minimum to run. If yours doesn’t hit it, kickr auto-cancels and refunds everyone — no awkward messages, no half-empty field.",
+  },
+  {
+    q: "Do I need to be an experienced organizer?",
+    a: "No. If you can pick a time and a field, you can host. kickr does the roster-wrangling, reminders, and waitlists for you.",
+  },
+  {
+    q: "How do I start hosting?",
+    a: "Download kickr on iPhone, create a game, and publish your first slot. It goes live for players near you to find and join.",
+  },
+];
+
 /** Rendered on `/facilities` (B2B landing). */
 export const facilityFaqs: Faq[] = [
   {

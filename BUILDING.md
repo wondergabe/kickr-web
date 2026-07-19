@@ -90,10 +90,16 @@ The webapp talks **directly to the same Supabase project the iOS app uses** (no 
 ## 5. Why it's NOT launch-ready (honest gaps)
 
 **Content & positioning**
-- Copy is first-draft placeholder. No real "how it works", no FAQ, no social proof, no
-  concrete facility value (numbers, testimonials, screenshots).
-- The single page serves two very different audiences (players vs. facility operators) mashed
-  together. Needs a deliberate information architecture (see §6).
+- ~~First-draft placeholder, no how-it-works/FAQ~~ **DEEPENED (Phase B):** both pages now carry
+  brand-voice copy and real sections — player `/` has a hero ("Find a game. Lace up. Play
+  today."), value props, a "lock it in" reliability section (live-roster product visual),
+  how-it-works, a **player FAQ**, and a "get the app / notify me at launch" band; `/facilities`
+  adds a "how the money works" section and a **facility FAQ**. FAQ is `src/components/site/FAQ.tsx`
+  (native `<details>`, a11y, tested).
+- Still missing: **social proof** (no real numbers/testimonials yet — kept honest, no fabricated
+  stats), real **product screenshots**, and a functional **player waitlist** (the "notify me"
+  CTA is a mailto today; a `player_waitlist` table/RPC would make it a real capture).
+- Two audiences are split across `/` (players) and `/facilities` (operators) with a shared kit.
 
 **Visual design**
 - ~~Logo is a text wordmark~~ **DONE (Phase C):** real `KickrMark` → `src/components/brand/
@@ -103,21 +109,38 @@ The webapp talks **directly to the same Supabase project the iOS app uses** (no 
 - ~~No OG share image, default favicon~~ **DONE (Phase C):** `src/app/icon.svg`,
   `apple-icon.png` (180), `favicon.ico` (16/32/48), and `opengraph-image.png` (1200×630)
   are generated from the mark by `scripts/gen-brand-assets.mjs`; Twitter card wired in metadata.
-- All imagery is emoji placeholders — needs real product screenshots / illustration / photography.
-- Still TODO: no mobile pass, no motion/interaction polish, typographic/spacing scale.
-- Accessibility not audited (contrast, focus order, semantic landmarks, reduced-motion).
+- ~~Emoji placeholder icons~~ **DONE (Phase C):** crafted line-icon set `src/components/ui/
+  icons.tsx` (brand-green, in the IconTile) replaces emoji on both pages.
+- ~~No motion/interaction polish~~ **DONE (Phase C):** `src/components/ui/Reveal.tsx` scroll-in
+  fade/rise (IntersectionObserver, respects reduced-motion, no-JS `<noscript>` fallback);
+  hover-lift cards; a live-pulse `Badge live`; a shine-sweep on the fill bar (`.shine-sweep`);
+  floating-glass sticky header.
+- ~~No phone mockup~~ **DONE (Phase C):** `src/components/site/PhoneMockup.tsx` — a pure CSS/SVG
+  iPhone showing the app (nearby-games feed + Liquid-Glass floating tab bar), anchoring a split
+  hero (`/`). It's a stylized mock, not a real screenshot — swap in real captures when available.
+- ~~No mobile pass~~ **DONE (Phase C):** verified at 375px — hero/cards/form stack, no horizontal
+  overflow, hamburger menu opens with the right links. Both `/` and `/facilities` clean.
+- Still TODO: real **app screenshots**, and a full **a11y audit** (contrast, focus order,
+  landmarks — reduced-motion is already handled).
 
-**Launch-blockers (hard requirements)**
-- **No legal pages** — Privacy Policy + Terms of Service are required by the App Store AND by
-  Stripe/payments. A **support URL** is an App Store submission requirement.
-- **No `apple-app-site-association`** served (static JSON, correct content-type, no redirect) —
-  universal links (`getkickr.com/match/{id}`) break without it.
-- No deploy / domain (Vercel + getkickr.com DNS).
+**Launch-blockers (hard requirements)** — mostly built (Phase D), see `DEPLOY.md`.
+- ~~No legal pages~~ **DRAFTED (Phase D):** `/privacy`, `/terms`, `/support` (shared
+  `src/components/site/LegalPage.tsx`), linked in the footer. ⚠ They contain visible
+  `[bracketed]` placeholders (legal entity, governing law, processor, ages) and **need
+  counsel review + those values filled before publishing** — they are drafts, not legal advice.
+- ~~No `apple-app-site-association`~~ **SERVED (Phase D):** route handler at
+  `src/app/.well-known/apple-app-site-association/route.ts` → 200, `application/json`, no
+  redirect, `/match/*` component. ⚠ appID is `[APPLE_TEAM_ID].[BUNDLE_ID]` — fill the real
+  Team ID + bundle id before launch (entitlement `applinks:getkickr.com`; merchant hint
+  `merchant.Soccer.Game-Finded`).
+- ~~No sitemap/robots~~ **DONE (Phase D):** `src/app/robots.ts` + `src/app/sitemap.ts`.
+- **Deploy / domain — still yours:** Vercel import + env vars + getkickr.com DNS. Full runbook
+  in `DEPLOY.md`.
 
 **Robustness**
 - Lead RPC is anon-callable with **no rate-limiting / spam protection** (honeypot + throttle
   at minimum; consider Turnstile/hCaptcha). No admin notification on new lead.
-- No analytics. No sitemap/robots. No error monitoring.
+- No analytics. No error monitoring. (Sitemap/robots now done.)
 
 ---
 

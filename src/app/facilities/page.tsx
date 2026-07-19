@@ -3,11 +3,28 @@ import { WaitlistForm } from "@/components/WaitlistForm";
 import { Badge } from "@/components/ui/Badge";
 import { Card, IconTile } from "@/components/ui/Card";
 import { Section, Eyebrow } from "@/components/ui/Section";
+import { Reveal } from "@/components/ui/Reveal";
+import { FAQ } from "@/components/site/FAQ";
+import {
+  IconCalendarCheck,
+  IconCard,
+  IconChart,
+  IconRefresh,
+} from "@/components/ui/icons";
+import { facilityFaqs } from "@/content/faqs";
+import { JsonLd } from "@/lib/seo/JsonLd";
+import {
+  graph,
+  faqPageNode,
+  breadcrumbListNode,
+  facilitiesServiceNode,
+} from "@/lib/seo/schema";
 
 export const metadata: Metadata = {
   title: "For facilities",
   description:
     "Turn your empty field hours into booked, paid pickup games. kickr handles discovery, rosters, payments, and refunds — you set the wholesale price.",
+  alternates: { canonical: "/facilities" },
   openGraph: {
     title: "kickr for facilities — fill your empty field hours",
     description:
@@ -18,24 +35,39 @@ export const metadata: Metadata = {
 
 const benefits = [
   {
-    icon: "🗓️",
+    Icon: IconCalendarCheck,
     title: "Publish in minutes",
     body: "Open up field time from your phone. kickr turns each slot into a discoverable pickup game players can book.",
   },
   {
-    icon: "💳",
+    Icon: IconCard,
     title: "Payments handled",
     body: "Players pay a flat retail price at booking. You’re paid on your wholesale rate — no roster-wrangling, no cash at the door.",
   },
   {
-    icon: "🔄",
+    Icon: IconRefresh,
     title: "Rosters & refunds, automatic",
     body: "Waitlists promote themselves, games that miss their minimum auto-cancel, and refunds go out without a support ticket.",
   },
   {
-    icon: "📊",
+    Icon: IconChart,
     title: "Dead-hours insights",
     body: "See which slots fill and which sit empty, so you can price and schedule the hours that were going to waste.",
+  },
+];
+
+const money = [
+  {
+    step: "You set the price",
+    body: "Publish the field time you want to fill at your wholesale rate. kickr adds the retail margin players pay.",
+  },
+  {
+    step: "We fill the slots",
+    body: "Discovery, rosters, and waitlists are handled — your open hours become booked pickup games.",
+  },
+  {
+    step: "You get paid",
+    body: "Regular payouts on your rate. No cash at the door, no chasing players, no reconciliation.",
   },
 ];
 
@@ -57,9 +89,24 @@ const steps = [
 export default function FacilitiesPage() {
   return (
     <>
+      <JsonLd
+        data={graph(
+          facilitiesServiceNode({
+            path: "/facilities",
+            name: "kickr for facilities",
+            description:
+              "Turn your empty field hours into booked, paid pickup games. kickr handles discovery, rosters, payments, and refunds — you set the wholesale price.",
+          }),
+          faqPageNode("/facilities", facilityFaqs),
+          breadcrumbListNode("/facilities", [
+            { label: "Home", href: "/" },
+            { label: "For facilities" },
+          ]),
+        )}
+      />
       {/* Hero */}
       <Section spacing="lg">
-        <div className="max-w-2xl">
+        <Reveal className="max-w-2xl">
           <Badge dot>For facilities</Badge>
           <h1 className="mt-6 text-balance text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">
             Fill your empty field hours.
@@ -69,41 +116,83 @@ export default function FacilitiesPage() {
             wholesale price — we handle discovery, rosters, payments, and refunds.
             Request early access and we’ll set your venue up.
           </p>
-        </div>
+        </Reveal>
       </Section>
 
       {/* Benefits */}
       <Section spacing="sm">
         <div className="grid gap-5 sm:grid-cols-2">
-          {benefits.map((b) => (
-            <Card key={b.title}>
-              <IconTile>{b.icon}</IconTile>
-              <h3 className="mt-4 text-lg font-semibold">{b.title}</h3>
-              <p className="mt-2 text-muted">{b.body}</p>
-            </Card>
+          {benefits.map((b, i) => (
+            <Reveal key={b.title} delay={i * 80}>
+              <Card interactive className="h-full">
+                <IconTile>
+                  <b.Icon />
+                </IconTile>
+                <h2 className="mt-4 text-lg font-semibold">{b.title}</h2>
+                <p className="mt-2 text-muted">{b.body}</p>
+              </Card>
+            </Reveal>
+          ))}
+        </div>
+      </Section>
+
+      {/* How the money works */}
+      <Section>
+        <Reveal className="max-w-2xl">
+          <Eyebrow>How the money works</Eyebrow>
+          <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+            You keep the pricing power.
+          </h2>
+        </Reveal>
+        <div className="mt-10 grid gap-5 sm:grid-cols-3">
+          {money.map((m, i) => (
+            <Reveal key={m.step} delay={i * 90}>
+              <Card className="h-full">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand/12 text-base font-bold text-brand">
+                  {i + 1}
+                </div>
+                <h3 className="mt-4 text-lg font-semibold">{m.step}</h3>
+                <p className="mt-2 text-muted">{m.body}</p>
+              </Card>
+            </Reveal>
           ))}
         </div>
       </Section>
 
       {/* How it works */}
-      <Section>
-        <div className="max-w-2xl">
-          <Eyebrow>How it works</Eyebrow>
+      <Section spacing="sm">
+        <Reveal className="max-w-2xl">
+          <Eyebrow>Getting set up</Eyebrow>
           <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
             Open field time in, booked games out.
           </h2>
-        </div>
+        </Reveal>
         <ol className="mt-10 grid gap-6 sm:grid-cols-3">
           {steps.map((step, i) => (
-            <li key={step.title}>
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-base font-bold text-white">
+            <Reveal as="li" key={step.title} delay={i * 90}>
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-base font-bold text-white shadow-soft">
                 {i + 1}
               </div>
               <h3 className="mt-4 text-lg font-semibold">{step.title}</h3>
               <p className="mt-2 text-muted">{step.body}</p>
-            </li>
+            </Reveal>
           ))}
         </ol>
+      </Section>
+
+      {/* FAQ */}
+      <Section spacing="sm">
+        <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+          <Reveal className="max-w-sm">
+            <Eyebrow>Facility FAQ</Eyebrow>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+              The details that matter.
+            </h2>
+          </Reveal>
+          <Reveal delay={120}>
+            <FAQ items={facilityFaqs} />
+          </Reveal>
+        </div>
       </Section>
 
       {/* Waitlist */}

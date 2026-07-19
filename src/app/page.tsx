@@ -1,71 +1,102 @@
+import type { Metadata } from "next";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, IconTile } from "@/components/ui/Card";
 import { Section, Eyebrow } from "@/components/ui/Section";
+import { Reveal } from "@/components/ui/Reveal";
+import { FAQ } from "@/components/site/FAQ";
+import { PhoneMockup } from "@/components/site/PhoneMockup";
+import { AppWalkthrough } from "@/components/site/AppWalkthrough";
+import { WhyPlay } from "@/components/site/WhyPlay";
+import { LaunchBanner } from "@/components/site/LaunchBanner";
+import { APP_STORE_URL } from "@/lib/appLinks";
+import {
+  IconBolt,
+  IconCalendarCheck,
+  IconUsers,
+} from "@/components/ui/icons";
+import { playerFaqs } from "@/content/faqs";
+import { JsonLd } from "@/lib/seo/JsonLd";
+import { graph, faqPageNode, breadcrumbListNode } from "@/lib/seo/schema";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 const playerValues = [
   {
-    icon: "📅",
+    Icon: IconCalendarCheck,
     title: "Games that actually run",
     body: "Every game shows a live roster and a minimum-to-play bar, so you know it’s on before you drive over.",
   },
   {
-    icon: "⚡",
+    Icon: IconBolt,
     title: "Book and play",
-    body: "Find a nearby game, reserve your spot, pay in a tap with Apple Pay. Cancel with a fair, automatic refund.",
+    body: "Find a nearby game, reserve your spot, pay in a tap with Apple Pay. Cancel in time and the refund is automatic.",
   },
   {
-    icon: "🤝",
+    Icon: IconUsers,
     title: "No skill gatekeeping",
     body: "We match on reliability and logistics — never on skill level. Everyone gets a game, all levels welcome.",
-  },
-];
-
-const steps = [
-  {
-    title: "Find a game near you",
-    body: "Browse pickup games by time and place. See who’s in and how many more it needs to run.",
-  },
-  {
-    title: "Reserve your spot",
-    body: "Claim a place and pay in a tap. Your spot is held the moment the game hits its minimum.",
-  },
-  {
-    title: "Show up and play",
-    body: "Rosters, waitlists, and refunds are handled for you. Just bring your boots.",
   },
 ];
 
 export default function Home() {
   return (
     <>
+      <JsonLd
+        data={graph(
+          faqPageNode("/", playerFaqs),
+          breadcrumbListNode("/", [{ label: "Home" }]),
+        )}
+      />
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div
-          className="pointer-events-none absolute inset-0 -z-10 opacity-90"
+          className="pointer-events-none absolute inset-0 -z-10"
           style={{
             background:
-              "radial-gradient(60% 60% at 50% 0%, rgba(28,168,97,0.14), transparent 70%), radial-gradient(50% 50% at 85% 20%, rgba(20,184,166,0.12), transparent 70%)",
+              "radial-gradient(60% 55% at 50% -5%, rgba(28,168,97,0.16), transparent 70%), radial-gradient(45% 45% at 85% 15%, rgba(14,158,134,0.14), transparent 70%), radial-gradient(40% 40% at 12% 25%, rgba(28,168,97,0.08), transparent 70%)",
           }}
         />
-        <Section spacing="lg" className="text-center">
-          <Badge dot>Pickup soccer, sorted</Badge>
-          <h1 className="mx-auto mt-6 max-w-3xl text-balance text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-6xl">
-            Find your next{" "}
-            <span className="bg-gradient-to-r from-brand to-accent bg-clip-text text-transparent">
-              pickup game
-            </span>
-            .
-          </h1>
-          <p className="mx-auto mt-5 max-w-xl text-lg text-muted">
-            kickr connects you with real, reliable pickup soccer near you — games
-            that actually run, with fair pay and automatic refunds.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Badge>📱 iOS app — coming soon</Badge>
-            <Button href="/facilities" variant="secondary" size="lg">
-              Run a facility? →
-            </Button>
+        <Section spacing="lg">
+          <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-8">
+            {/* Copy */}
+            <div className="text-center lg:text-left">
+              <Reveal>
+                <Badge dot>Pickup soccer, sorted</Badge>
+              </Reveal>
+              <Reveal delay={60}>
+                <h1 className="mx-auto mt-6 max-w-xl text-balance text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:mx-0">
+                  Find a game.{" "}
+                  <span className="bg-gradient-to-r from-brand to-accent bg-clip-text text-transparent">
+                    Lace up.
+                  </span>{" "}
+                  Play today.
+                </h1>
+              </Reveal>
+              <Reveal delay={120}>
+                <p className="mx-auto mt-5 max-w-md text-lg text-muted lg:mx-0">
+                  kickr connects you with real, reliable pickup soccer near you —
+                  games that actually run, with fair pay and automatic refunds.
+                </p>
+              </Reveal>
+              <Reveal delay={180}>
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+                  <Button href={APP_STORE_URL} size="lg">
+                    Download on iPhone
+                  </Button>
+                  <Button href="/facilities" variant="secondary" size="lg">
+                    Run a facility? →
+                  </Button>
+                </div>
+              </Reveal>
+            </div>
+
+            {/* Device */}
+            <Reveal delay={160} className="flex justify-center lg:justify-end">
+              <PhoneMockup />
+            </Reveal>
           </div>
         </Section>
       </section>
@@ -73,61 +104,106 @@ export default function Home() {
       {/* Player value props */}
       <Section spacing="sm">
         <div className="grid gap-5 sm:grid-cols-3">
-          {playerValues.map((v) => (
-            <Card key={v.title}>
-              <IconTile>{v.icon}</IconTile>
-              <h3 className="mt-4 text-lg font-semibold">{v.title}</h3>
-              <p className="mt-2 text-muted">{v.body}</p>
-            </Card>
+          {playerValues.map((v, i) => (
+            <Reveal key={v.title} delay={i * 90}>
+              <Card interactive className="h-full">
+                <IconTile>
+                  <v.Icon />
+                </IconTile>
+                <h2 className="mt-4 text-lg font-semibold">{v.title}</h2>
+                <p className="mt-2 text-muted">{v.body}</p>
+              </Card>
+            </Reveal>
           ))}
         </div>
       </Section>
 
-      {/* How it works */}
+      {/* Reliability — the "lock it in" idea */}
       <Section>
-        <div className="max-w-2xl">
-          <Eyebrow>How it works</Eyebrow>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-            From “is this game on?” to on the pitch.
-          </h2>
-        </div>
-        <ol className="mt-10 grid gap-6 sm:grid-cols-3">
-          {steps.map((step, i) => (
-            <li key={step.title} className="relative">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-base font-bold text-white">
-                {i + 1}
+        <div className="grid items-center gap-10 lg:grid-cols-2">
+          <Reveal className="max-w-xl">
+            <Eyebrow>No more no-shows</Eyebrow>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+              Know it’s on before you leave the house.
+            </h2>
+            <p className="mt-4 text-lg text-muted">
+              Flaky group chats and half-empty fields are the reason pickup
+              falls apart. Every kickr game has a live roster and a minimum to
+              play — once it fills, it’s locked. If it doesn’t, it’s off and
+              you’re refunded. No guessing, no wasted trips.
+            </p>
+          </Reveal>
+
+          {/* Product visual: a game filling up */}
+          <Reveal delay={120}>
+            <Card className="p-6 sm:p-8">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted">Tonight · 7:00 PM</p>
+                  <p className="mt-0.5 font-semibold">Marina Turf · 5-a-side</p>
+                </div>
+                <Badge live>Filling up</Badge>
               </div>
-              <h3 className="mt-4 text-lg font-semibold">{step.title}</h3>
-              <p className="mt-2 text-muted">{step.body}</p>
-            </li>
-          ))}
-        </ol>
+              <div className="mt-5 h-3 overflow-hidden rounded-full bg-brand/12">
+                <div className="relative h-full w-[70%] overflow-hidden rounded-full bg-gradient-to-r from-brand to-accent shine-sweep" />
+              </div>
+              <p className="mt-3 text-sm text-muted">
+                7 of 10 in —{" "}
+                <span className="font-semibold text-foreground">
+                  3 more to lock it in
+                </span>
+              </p>
+              <div className="mt-5 flex items-center gap-3">
+                <div className="flex -space-x-2">
+                  {["A", "M", "J", "R", "K"].map((initial, i) => (
+                    <span
+                      key={i}
+                      className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-card bg-brand/15 text-xs font-semibold text-brand-600"
+                    >
+                      {initial}
+                    </span>
+                  ))}
+                </div>
+                <span className="text-sm text-muted">+2 on the waitlist</span>
+              </div>
+            </Card>
+          </Reveal>
+        </div>
       </Section>
 
-      {/* Secondary facilities path */}
-      <Section spacing="sm">
-        <div className="rounded-card bg-gradient-to-br from-brand to-brand-700 p-8 text-white shadow-soft sm:p-12">
-          <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-            <div className="max-w-xl">
-              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                Run a field or facility?
-              </h2>
-              <p className="mt-3 text-white/85">
-                Turn your empty field hours into booked, paid pickup games. You set
-                the price — kickr handles discovery, rosters, payments, and refunds.
-              </p>
-            </div>
-            <Button
-              href="/facilities"
-              variant="secondary"
-              size="lg"
-              className="shrink-0"
-            >
-              See how it works
-            </Button>
-          </div>
+      {/* How it works — app walkthrough */}
+      <AppWalkthrough />
+
+      {/* Why play with us */}
+      <WhyPlay />
+
+      {/* FAQ */}
+      <Section>
+        <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+          <Reveal className="max-w-sm">
+            <Eyebrow>Good to know</Eyebrow>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+              Questions, answered.
+            </h2>
+            <p className="mt-4 text-muted">
+              Still curious? Email{" "}
+              <a
+                href="mailto:hello@getkickr.com"
+                className="font-medium text-brand hover:text-brand-600"
+              >
+                hello@getkickr.com
+              </a>
+              .
+            </p>
+          </Reveal>
+          <Reveal delay={120}>
+            <FAQ items={playerFaqs} />
+          </Reveal>
         </div>
       </Section>
+
+      {/* Big launch CTA banner */}
+      <LaunchBanner />
     </>
   );
 }

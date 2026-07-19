@@ -1,20 +1,23 @@
 @import "tailwindcss";
 
 /*
- * kickr brand tokens — mirrors the iOS design system (Theme.swift):
- * Pitch Green primary, green→teal accent, warm beige background, white cards,
- * 22px squircle radius. The app pins a light scheme, so the marketing site does too.
+ * kickr brand tokens — from the Kickr Brand Guide v1.0 (§05 Color, §06 Type).
+ * Green is the brand; neutrals do the quiet work. The page background stays a
+ * warm beige (a sanctioned "ground tone" choice) so white cards float above it,
+ * while text, brand, and accent track the guide exactly. The app pins light, so
+ * the marketing site does too.
  */
 :root {
-  --background: #faf6ee;   /* warm beige */
-  --foreground: #16241d;   /* deep pitch ink */
-  --card: #ffffff;
-  --brand: #1ca861;        /* pitch green */
-  --brand-600: #178a50;
-  --brand-700: #127243;
-  --accent: #14b8a6;       /* teal */
-  --muted: #5b6b63;
-  --border: #e7e0d2;
+  --background: #faf6ee;   /* warm beige ground */
+  --foreground: #0b0b0c;   /* Ink */
+  --card: #ffffff;         /* Surface */
+  --brand: #1ca861;        /* Pitch Green — brand core, primary actions */
+  --brand-600: #178a50;    /* Deep Green — pressed states, small text on light */
+  --brand-700: #0f6b3f;    /* deeper pressed */
+  --accent: #0e9e86;       /* teal — the icon-gradient stop; green→teal accents */
+  --muted: #4a4a50;        /* body secondary text */
+  --secondary: #8a8a8e;    /* lighter metadata / captions */
+  --border: #e7e0d2;       /* warm hairline (harmonizes with the beige ground) */
 }
 
 @theme inline {
@@ -26,19 +29,66 @@
   --color-brand-700: var(--brand-700);
   --color-accent: var(--accent);
   --color-muted: var(--muted);
+  --color-secondary: var(--secondary);
   --color-border: var(--border);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --radius-card: 22px;
+  /* SF Pro on Apple platforms ("the native voice"), system-ui elsewhere.
+     Inter is the documented web fallback when a webfont is desired. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, Menlo, Monaco, "Cascadia Code", monospace;
+  --radius-card: 24px;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
 }
 
-/* Soft "contact + ambient" card shadow, matching .softCardShadow() on iOS. */
+/* Soft "contact + ambient" card shadow, matching the brand-guide panels. */
 .shadow-soft {
-  box-shadow: 0 1px 2px rgb(22 36 29 / 0.06), 0 12px 32px -12px rgb(22 36 29 / 0.18);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.05), 0 12px 34px rgb(0 0 0 / 0.04);
+}
+
+/* Signature "shine" that sweeps across a filling progress bar. Motion only. */
+@keyframes kickr-shine {
+  0% {
+    transform: translateX(-160%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shine-sweep::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 25%,
+      rgb(255 255 255 / 0.55) 50%,
+      transparent 75%
+    );
+    animation: kickr-shine 2.8s ease-in-out infinite;
+  }
+}
+
+/* Gentle vertical float for hero/banner devices and floating chips. */
+@keyframes kickr-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .float-slow {
+    animation: kickr-float 6s ease-in-out infinite;
+  }
+  .float-slower {
+    animation: kickr-float 8.5s ease-in-out infinite;
+  }
 }

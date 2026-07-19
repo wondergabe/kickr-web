@@ -2,20 +2,31 @@ import Link from "next/link";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { Container } from "@/components/ui/Container";
 
-// NOTE: /privacy, /terms and /support are intentionally omitted until the
-// legal pages exist (Phase D). We link only to routes that resolve — no dead
-// links in the footer.
 const columns: { heading: string; links: { label: string; href: string }[] }[] = [
   {
     heading: "Product",
     links: [
       { label: "For players", href: "/" },
+      { label: "Host a game", href: "/host" },
       { label: "For facilities", href: "/facilities" },
+      { label: "Games by city", href: "/games" },
+      { label: "Venues", href: "/venues" },
+      { label: "Guides", href: "/resources" },
     ],
   },
   {
     heading: "Company",
-    links: [{ label: "Contact", href: "mailto:hello@getkickr.com" }],
+    links: [
+      { label: "Support", href: "/support" },
+      { label: "Contact", href: "mailto:hello@getkickr.com" },
+    ],
+  },
+  {
+    heading: "Legal",
+    links: [
+      { label: "Privacy", href: "/privacy" },
+      { label: "Terms", href: "/terms" },
+    ],
   },
 ];
 
@@ -32,7 +43,7 @@ export function SiteFooter() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 sm:gap-16">
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 sm:gap-16">
             {columns.map((col) => (
               <div key={col.heading}>
                 <h3 className="text-sm font-semibold text-foreground">

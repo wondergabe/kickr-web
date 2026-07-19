@@ -1,0 +1,116 @@
+import type { Metadata } from "next";
+import { LegalPage } from "@/components/site/LegalPage";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+  description:
+    "How kickr collects, uses, and protects your information across the kickr app and website.",
+  openGraph: { title: "kickr — Privacy Policy", url: "https://getkickr.com/privacy" },
+};
+
+// NOTE (pre-launch): This is a solid, kickr-specific starting policy — NOT legal
+// advice. Have counsel review it, and fill every [bracketed] value, before you
+// publish. Brackets are intentionally visible so an incomplete page is obvious.
+export default function PrivacyPage() {
+  return (
+    <LegalPage
+      title="Privacy Policy"
+      updated="July 21, 2026"
+      intro="This policy explains what information kickr collects, why we collect it, and the choices you have. It covers both the kickr app and this website."
+    >
+      <p>
+        kickr (“kickr”, “we”, “us”) is operated by{" "}
+        <strong>[Legal Entity Name]</strong>. By using the kickr app or website
+        (getkickr.com), you agree to the practices described here.
+      </p>
+
+      <h2>Information we collect</h2>
+      <ul>
+        <li>
+          <strong>Information you give us.</strong> When you join a waitlist or
+          contact us we collect what you submit — for facilities, that’s your
+          facility name, contact name, city, email, phone, and any message; for
+          players, your email. In the app, we collect the account details you
+          provide (name, email, and profile information).
+        </li>
+        <li>
+          <strong>Game and booking activity.</strong> In the app, the games you
+          host or join, rosters, and booking history.
+        </li>
+        <li>
+          <strong>Payment information.</strong> Payments in the app are processed
+          by Apple Pay and our payment processor,{" "}
+          <strong>[Stripe / payment processor]</strong>. We do not store your full
+          card number; we receive limited details such as confirmation and the
+          last four digits.
+        </li>
+        <li>
+          <strong>Device and usage data.</strong> Basic technical data (device
+          type, app version, and, with permission, approximate location to show
+          nearby games). The website currently uses no advertising or
+          cross-site tracking cookies.
+        </li>
+      </ul>
+
+      <h2>How we use your information</h2>
+      <ul>
+        <li>Provide and operate kickr — match discovery, bookings, rosters, refunds, and support.</li>
+        <li>Respond to waitlist requests and contact you about early access and launch.</li>
+        <li>Process payments and issue refunds under the applicable cancellation policy.</li>
+        <li>Keep kickr safe, prevent abuse, and meet legal obligations.</li>
+      </ul>
+
+      <h2>How we share information</h2>
+      <p>
+        We do not sell your personal information. We share it only with service
+        providers who help us run kickr — for example our hosting and database
+        provider (Supabase), payment processors (Apple, Stripe), and email
+        delivery — and only as needed to provide the service. Facilities and hosts
+        see the limited information necessary to run a game (such as your display
+        name on a roster). We may disclose information if required by law.
+      </p>
+
+      <h2>Data retention</h2>
+      <p>
+        We keep your information for as long as your account or request is active
+        and as needed for the purposes above, then delete or de-identify it, unless
+        a longer period is required by law.
+      </p>
+
+      <h2>Security</h2>
+      <p>
+        We use industry-standard measures — including access controls and
+        row-level security on our database — to protect your information. No system
+        is perfectly secure, but we work to keep your data safe.
+      </p>
+
+      <h2>Your choices and rights</h2>
+      <p>
+        You can ask us to access, correct, or delete your information, or to remove
+        you from a waitlist, by emailing{" "}
+        <a href="mailto:privacy@getkickr.com">privacy@getkickr.com</a>. Depending on
+        where you live (for example, under the <strong>[GDPR / CCPA]</strong>), you
+        may have additional rights, which we honor where they apply.
+      </p>
+
+      <h2>Children</h2>
+      <p>
+        kickr is not directed to children under <strong>[13/16]</strong>, and we do
+        not knowingly collect their information.
+      </p>
+
+      <h2>Changes</h2>
+      <p>
+        We may update this policy from time to time. We’ll change the “last
+        updated” date above and, for material changes, provide a more prominent
+        notice.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        Questions about privacy? Email{" "}
+        <a href="mailto:privacy@getkickr.com">privacy@getkickr.com</a>.
+      </p>
+    </LegalPage>
+  );
+}

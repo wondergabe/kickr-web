@@ -1,0 +1,54 @@
+import type { Metadata } from "next";
+import { LegalPage } from "@/components/site/LegalPage";
+
+export const metadata: Metadata = {
+  title: "Support",
+  description:
+    "Get help with kickr — bookings, refunds, facilities, and account questions.",
+  openGraph: { title: "kickr — Support", url: "https://getkickr.com/support" },
+};
+
+export default function SupportPage() {
+  return (
+    <LegalPage
+      title="Support"
+      intro="Need a hand? We’re happy to help — most questions get a same-day reply on weekdays."
+    >
+      <h2>Get in touch</h2>
+      <p>
+        Email us at <a href="mailto:hello@getkickr.com">hello@getkickr.com</a> and
+        we’ll get back to you. If it’s about a specific game or booking, include the
+        game name and date so we can find it quickly.
+      </p>
+
+      <h2>Common topics</h2>
+      <ul>
+        <li>
+          <strong>Refunds and cancellations.</strong> Every game shows its
+          cancellation policy before you book. If a game doesn’t reach its minimum
+          to run, it’s cancelled and eligible players are refunded automatically.
+        </li>
+        <li>
+          <strong>Payments.</strong> You pay when you reserve a spot, via Apple Pay.
+          Refunds go back to your original payment method.
+        </li>
+        <li>
+          <strong>Account help.</strong> Trouble signing in or want your data
+          removed? Email us and we’ll sort it out.
+        </li>
+        <li>
+          <strong>Running a facility.</strong> Want to list open field time? See{" "}
+          <a href="/facilities">kickr for facilities</a> or email{" "}
+          <a href="mailto:hello@getkickr.com">hello@getkickr.com</a>.
+        </li>
+      </ul>
+
+      <h2>Privacy and terms</h2>
+      <p>
+        Read our <a href="/privacy">Privacy Policy</a> and{" "}
+        <a href="/terms">Terms of Service</a> for how kickr works and how we handle
+        your information.
+      </p>
+    </LegalPage>
+  );
+}

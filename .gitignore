@@ -38,6 +38,7 @@ yarn-error.log*
 
 # local editor/agent tooling (machine-specific)
 .claude/
+dev.cmd
 
 # typescript
 *.tsbuildinfo

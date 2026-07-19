@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 
 const navLinks = [
   { href: "/", label: "For players" },
+  { href: "/host", label: "Host a game" },
   { href: "/facilities", label: "For facilities" },
 ];
 
@@ -22,7 +23,7 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-background/60">
       <Container>
         <div className="flex h-16 items-center justify-between">
           <Wordmark />
