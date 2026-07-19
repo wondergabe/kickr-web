@@ -18,6 +18,36 @@ export async function listManagedFacilities(
   return data ?? [];
 }
 
+export interface FacilityDashboard {
+  upcomingOpenSlots: number;
+  claimedMatchesUpcoming: number;
+  confirmedPlayers7d: number;
+  fillRate7d: number;
+}
+
+/**
+ * At-a-glance stats for a facility (last 7 days + upcoming), via the existing
+ * facility_dashboard RPC — which asserts the caller manages the facility, so a
+ * non-manager call throws. Returns null if the RPC yields no row.
+ */
+export async function getFacilityDashboard(
+  supabase: SupabaseClient<Database>,
+  facilityId: string,
+): Promise<FacilityDashboard | null> {
+  const { data, error } = await supabase.rpc("facility_dashboard", {
+    p_facility_id: facilityId,
+  });
+  if (error) throw new Error(`Failed to load dashboard: ${error.message}`);
+  const row = data?.[0];
+  if (!row) return null;
+  return {
+    upcomingOpenSlots: row.upcoming_open_slots,
+    claimedMatchesUpcoming: row.claimed_matches_upcoming,
+    confirmedPlayers7d: row.confirmed_players_7d,
+    fillRate7d: Number(row.fill_rate_7d),
+  };
+}
+
 /** A facility's fields (SELECT is open to authenticated; the page gates by ownership). */
 export async function listFacilityFields(
   supabase: SupabaseClient<Database>,

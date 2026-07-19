@@ -4,6 +4,7 @@ import {
   listFacilityFields,
   listUpcomingSlots,
   repriceSlot,
+  getFacilityDashboard,
 } from "./facilities";
 
 type Arg = Parameters<typeof listManagedFacilities>[0];
@@ -79,5 +80,36 @@ describe("repriceSlot", () => {
     await expect(
       repriceSlot(fakeDb({ data: null, error: { message: "Cannot reprice" } }), "s1", 100),
     ).rejects.toThrow(/Cannot reprice/);
+  });
+});
+
+describe("getFacilityDashboard", () => {
+  it("maps the first RPC row to camelCase", async () => {
+    const row = {
+      upcoming_open_slots: 3,
+      claimed_matches_upcoming: 2,
+      confirmed_players_7d: 14,
+      fill_rate_7d: 0.42,
+    };
+    expect(
+      await getFacilityDashboard(fakeClient({ data: [row], error: null }), "f1"),
+    ).toEqual({
+      upcomingOpenSlots: 3,
+      claimedMatchesUpcoming: 2,
+      confirmedPlayers7d: 14,
+      fillRate7d: 0.42,
+    });
+  });
+
+  it("returns null when the RPC yields no row", async () => {
+    expect(
+      await getFacilityDashboard(fakeClient({ data: [], error: null }), "f1"),
+    ).toBeNull();
+  });
+
+  it("throws when the RPC errors (e.g. not authorized)", async () => {
+    await expect(
+      getFacilityDashboard(fakeClient({ data: null, error: { message: "denied" } }), "f1"),
+    ).rejects.toThrow(/denied/);
   });
 });

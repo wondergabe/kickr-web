@@ -5,6 +5,7 @@ import {
   listFacilityFields,
   listUpcomingSlots,
   repriceSlot,
+  getFacilityDashboard,
 } from "@/lib/db/facilities";
 
 const canRun = !!process.env.SUPABASE_TEST_SERVICE_ROLE_KEY;
@@ -47,5 +48,18 @@ describe.runIf(canRun)("facility detail + slot repricing against kickr-test", ()
   it("a claimed slot cannot be repriced (guard)", async () => {
     const manager = await signedInClient(env.manager);
     await expect(repriceSlot(manager, env.claimedSlotId, 1)).rejects.toThrow();
+  });
+
+  it("a manager gets dashboard stats for their facility", async () => {
+    const manager = await signedInClient(env.manager);
+    const dash = await getFacilityDashboard(manager, env.facilityId);
+    expect(dash).not.toBeNull();
+    expect(typeof dash?.upcomingOpenSlots).toBe("number");
+    expect(typeof dash?.fillRate7d).toBe("number");
+  });
+
+  it("a non-manager is refused the dashboard", async () => {
+    const outsider = await signedInClient(env.outsider);
+    await expect(getFacilityDashboard(outsider, env.facilityId)).rejects.toThrow();
   });
 });
