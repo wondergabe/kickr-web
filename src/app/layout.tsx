@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { Analytics } from "@vercel/analytics/next";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { PublicChrome } from "@/components/site/PublicChrome";
@@ -61,6 +62,7 @@ export default function RootLayout({
         <PublicChrome>
           <SiteFooter />
         </PublicChrome>
+        <Analytics />
       </body>
     </html>
   );
