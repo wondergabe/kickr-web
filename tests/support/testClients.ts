@@ -53,3 +53,14 @@ export async function createConfirmedUser(
 export async function deleteUser(id: string): Promise<void> {
   await serviceClient().auth.admin.deleteUser(id);
 }
+
+/** An anon client signed in as `user` — subsequent calls carry that user's JWT. */
+export async function signedInClient(user: TestUser): Promise<SupabaseClient> {
+  const client = anonClient();
+  const { error } = await client.auth.signInWithPassword({
+    email: user.email,
+    password: user.password,
+  });
+  if (error) throw new Error(`sign-in failed for ${user.email}: ${error.message}`);
+  return client;
+}
