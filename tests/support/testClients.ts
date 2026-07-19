@@ -2,6 +2,7 @@ import {
   createClient,
   type SupabaseClient,
 } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
 import { requireTestEnv } from "./testEnv";
 
 const clientOpts = {
@@ -9,15 +10,15 @@ const clientOpts = {
 } as const;
 
 /** Service-role client — bypasses RLS. Test setup/teardown only (never an assertion). */
-export function serviceClient(): SupabaseClient {
+export function serviceClient(): SupabaseClient<Database> {
   const { url, serviceRoleKey } = requireTestEnv();
-  return createClient(url, serviceRoleKey, clientOpts);
+  return createClient<Database>(url, serviceRoleKey, clientOpts);
 }
 
 /** Anon client — the same key the browser uses; every read/write goes through RLS. */
-export function anonClient(): SupabaseClient {
+export function anonClient(): SupabaseClient<Database> {
   const { url, anonKey } = requireTestEnv();
-  return createClient(url, anonKey, clientOpts);
+  return createClient<Database>(url, anonKey, clientOpts);
 }
 
 export interface TestUser {
@@ -55,7 +56,9 @@ export async function deleteUser(id: string): Promise<void> {
 }
 
 /** An anon client signed in as `user` — subsequent calls carry that user's JWT. */
-export async function signedInClient(user: TestUser): Promise<SupabaseClient> {
+export async function signedInClient(
+  user: TestUser,
+): Promise<SupabaseClient<Database>> {
   const client = anonClient();
   const { error } = await client.auth.signInWithPassword({
     email: user.email,

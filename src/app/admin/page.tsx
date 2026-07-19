@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { isPortalAdmin } from "@/lib/db/portal";
 import { listManagedFacilities } from "@/lib/db/facilities";
@@ -36,7 +37,12 @@ export default async function AdminPage() {
         <ul className="mt-6 divide-y divide-black/10">
           {facilities.map((facility) => (
             <li key={facility.id} className="py-4">
-              <span className="font-medium">{facility.name}</span>
+              <Link
+                href={`/admin/facilities/${facility.id}`}
+                className="font-medium underline-offset-4 hover:underline"
+              >
+                {facility.name}
+              </Link>
               {facility.city ? (
                 <span className="opacity-60"> — {facility.city}</span>
               ) : null}

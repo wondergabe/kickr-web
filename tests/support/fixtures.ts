@@ -187,3 +187,82 @@ export async function seedHostMatchEnv(): Promise<HostMatchEnv> {
     },
   };
 }
+
+export interface FacilityMgmtEnv {
+  manager: TestUser;
+  outsider: TestUser;
+  facilityId: string;
+  fieldId: string;
+  openSlotId: string;
+  claimedSlotId: string;
+  cleanup: () => Promise<void>;
+}
+
+/**
+ * Seeds a facility a manager manages, with a field, an open (repriceable) slot,
+ * and a claimed slot (which the reprice guard must refuse). Plus an outsider who
+ * manages nothing — for the authorization checks.
+ */
+export async function seedFacilityMgmtEnv(): Promise<FacilityMgmtEnv> {
+  const svc = serviceClient();
+
+  const manager = await createConfirmedUser({ email: uniqueEmail("mgr") });
+  const outsider = await createConfirmedUser({ email: uniqueEmail("out") });
+
+  const { data: fac, error: facErr } = await svc
+    .from("facilities")
+    .insert({ name: "Managed Facility" })
+    .select("id")
+    .single();
+  if (facErr || !fac) throw new Error(`seed facility failed: ${facErr?.message}`);
+  const facilityId = fac.id;
+
+  const { error: assignErr } = await svc
+    .from("facility_managers")
+    .insert({ facility_id: facilityId, user_id: manager.id, role: "manager" });
+  if (assignErr) throw new Error(`assign manager failed: ${assignErr.message}`);
+
+  const { data: fld, error: fldErr } = await svc
+    .from("fields")
+    .insert({ facility_id: facilityId, name: "Field 1", size: "11v11", default_price: 100 })
+    .select("id")
+    .single();
+  if (fldErr || !fld) throw new Error(`seed field failed: ${fldErr?.message}`);
+  const fieldId = fld.id;
+
+  const makeSlot = async (status: string, dayOffset: number): Promise<string> => {
+    const start = new Date(Date.now() + dayOffset * 24 * 3600 * 1000);
+    const end = new Date(start.getTime() + 90 * 60 * 1000);
+    const { data, error } = await svc
+      .from("slots")
+      .insert({
+        facility_id: facilityId,
+        field_id: fieldId,
+        start_time: start.toISOString(),
+        end_time: end.toISOString(),
+        field_size: "11v11",
+        base_price: 100,
+        status,
+      })
+      .select("id")
+      .single();
+    if (error || !data) throw new Error(`seed slot failed: ${error?.message}`);
+    return data.id;
+  };
+
+  const openSlotId = await makeSlot("open", 2);
+  const claimedSlotId = await makeSlot("claimed", 3);
+
+  return {
+    manager,
+    outsider,
+    facilityId,
+    fieldId,
+    openSlotId,
+    claimedSlotId,
+    cleanup: async () => {
+      await svc.from("facilities").delete().eq("id", facilityId);
+      await Promise.all([deleteUser(manager.id), deleteUser(outsider.id)]);
+    },
+  };
+}
