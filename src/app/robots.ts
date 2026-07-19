@@ -13,6 +13,7 @@ export default function robots(): MetadataRoute.Robots {
       `${SITE_URL}/sitemap.xml`,
       `${SITE_URL}/games/sitemap.xml`,
       `${SITE_URL}/venues/sitemap.xml`,
+      `${SITE_URL}/resources/sitemap.xml`,
     ],
     host: SITE_URL,
   };

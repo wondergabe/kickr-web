@@ -75,7 +75,7 @@ describe("isPublishableVenue", () => {
     expect(isPublishableVenue(realVenue)).toBe(true);
   });
 
-  it.each([
+  const venuePatches: [string, Partial<VenueRecord>][] = [
     ["blank quickAnswer", { quickAnswer: " " }],
     ["no description prose", { description: [] }],
     ["no amenities", { amenities: [] }],
@@ -85,7 +85,8 @@ describe("isPublishableVenue", () => {
       { address: { ...realVenue.address, postalCode: "" } },
     ],
     ["meta description over 160 chars", { metaDescription: "x".repeat(161) }],
-  ] as const)("rejects a venue with %s", (_label, patch) => {
+  ];
+  it.each(venuePatches)("rejects a venue with %s", (_label, patch) => {
     expect(isPublishableVenue({ ...realVenue, ...patch })).toBe(false);
   });
 });
@@ -97,12 +98,13 @@ describe("isPublishableCity", () => {
     expect(isPublishableCity(realCity, venuePool)).toBe(true);
   });
 
-  it.each([
+  const cityPatches: [string, Partial<CityRecord>][] = [
     ["only one intro paragraph", { intro: ["one"] }],
     ["fewer than three FAQs", { faqs: realCity.faqs.slice(0, 2) }],
     ["blank quickAnswer", { quickAnswer: "" }],
     ["bad slug", { slug: "Denver" }],
-  ] as const)("rejects a city with %s", (_label, patch) => {
+  ];
+  it.each(cityPatches)("rejects a city with %s", (_label, patch) => {
     expect(isPublishableCity({ ...realCity, ...patch }, venuePool)).toBe(false);
   });
 
