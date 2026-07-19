@@ -5,6 +5,8 @@ import {
   listUpcomingSlots,
   repriceSlot,
   getFacilityDashboard,
+  updateFieldDefaultPrice,
+  setSlotClosed,
 } from "./facilities";
 
 type Arg = Parameters<typeof listManagedFacilities>[0];
@@ -17,7 +19,7 @@ function fakeClient(result: { data: unknown; error: unknown }): Arg {
 // `then`) resolves to `result`. Covers both .from(...) chains and .rpc(...).
 function fakeDb(result: { data: unknown; error: unknown }): Arg {
   const chain: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "gte", "order", "limit"]) {
+  for (const m of ["select", "eq", "gte", "order", "limit", "update"]) {
     chain[m] = () => chain;
   }
   (chain as { then: (r: (v: unknown) => void) => void }).then = (r) => r(result);
@@ -111,5 +113,42 @@ describe("getFacilityDashboard", () => {
     await expect(
       getFacilityDashboard(fakeClient({ data: null, error: { message: "denied" } }), "f1"),
     ).rejects.toThrow(/denied/);
+  });
+});
+
+describe("updateFieldDefaultPrice", () => {
+  it("resolves when a row is updated", async () => {
+    await expect(
+      updateFieldDefaultPrice(fakeDb({ data: [{ id: "x" }], error: null }), "x", 120),
+    ).resolves.toBeUndefined();
+  });
+
+  it("throws when no row is updated (not permitted)", async () => {
+    await expect(
+      updateFieldDefaultPrice(fakeDb({ data: [], error: null }), "x", 120),
+    ).rejects.toThrow(/permission/i);
+  });
+
+  it("throws on a DB error", async () => {
+    await expect(
+      updateFieldDefaultPrice(fakeDb({ data: null, error: { message: "boom" } }), "x", 120),
+    ).rejects.toThrow(/boom/);
+  });
+});
+
+describe("setSlotClosed", () => {
+  it("resolves when a slot is toggled", async () => {
+    await expect(
+      setSlotClosed(fakeDb({ data: [{ id: "s" }], error: null }), "s", true),
+    ).resolves.toBeUndefined();
+  });
+
+  it("explains when no row matches the status filter", async () => {
+    await expect(
+      setSlotClosed(fakeDb({ data: [], error: null }), "s", true),
+    ).rejects.toThrow(/open slot can be closed/i);
+    await expect(
+      setSlotClosed(fakeDb({ data: [], error: null }), "s", false),
+    ).rejects.toThrow(/closed slot can be reopened/i);
   });
 });

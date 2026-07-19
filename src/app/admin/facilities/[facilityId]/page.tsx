@@ -6,6 +6,8 @@ import {
   getFacilityDashboard,
 } from "@/lib/db/facilities";
 import { RepriceForm } from "./RepriceForm";
+import { FieldPriceForm } from "./FieldPriceForm";
+import { SlotStatusForm } from "./SlotStatusForm";
 
 export const metadata = { title: "Facility" };
 
@@ -81,13 +83,19 @@ export default async function FacilityDetailPage({
         <ul className="mt-3 divide-y divide-black/10">
           {fields.map((field) => (
             <li key={field.id} className="py-3">
-              <span className="font-medium">{field.name}</span>
-              <span className="opacity-60">
-                {" · "}
-                {field.size}
-                {field.surface ? `, ${field.surface}` : ""} · default $
-                {field.default_price}
-              </span>
+              <div>
+                <span className="font-medium">{field.name}</span>
+                <span className="opacity-60">
+                  {" · "}
+                  {field.size}
+                  {field.surface ? `, ${field.surface}` : ""}
+                </span>
+              </div>
+              <FieldPriceForm
+                fieldId={field.id}
+                facilityId={facilityId}
+                currentPrice={field.default_price}
+              />
             </li>
           ))}
         </ul>
@@ -109,14 +117,29 @@ export default async function FacilityDetailPage({
                 </span>
               </div>
               {slot.status === "open" ? (
-                <RepriceForm
+                <div className="mt-1 space-y-2">
+                  <RepriceForm
+                    slotId={slot.id}
+                    facilityId={facilityId}
+                    currentPrice={slot.base_price}
+                  />
+                  <SlotStatusForm
+                    slotId={slot.id}
+                    facilityId={facilityId}
+                    closed={true}
+                    label="Close slot"
+                  />
+                </div>
+              ) : slot.status === "closed" ? (
+                <SlotStatusForm
                   slotId={slot.id}
                   facilityId={facilityId}
-                  currentPrice={slot.base_price}
+                  closed={false}
+                  label="Reopen slot"
                 />
               ) : (
                 <p className="mt-1 text-sm opacity-50">
-                  Only open, unreserved slots can be repriced.
+                  This slot has a game and can&rsquo;t be edited here.
                 </p>
               )}
             </li>

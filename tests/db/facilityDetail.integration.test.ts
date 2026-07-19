@@ -6,6 +6,8 @@ import {
   listUpcomingSlots,
   repriceSlot,
   getFacilityDashboard,
+  updateFieldDefaultPrice,
+  setSlotClosed,
 } from "@/lib/db/facilities";
 
 const canRun = !!process.env.SUPABASE_TEST_SERVICE_ROLE_KEY;
@@ -61,5 +63,43 @@ describe.runIf(canRun)("facility detail + slot repricing against kickr-test", ()
   it("a non-manager is refused the dashboard", async () => {
     const outsider = await signedInClient(env.outsider);
     await expect(getFacilityDashboard(outsider, env.facilityId)).rejects.toThrow();
+  });
+
+  it("a manager updates their field's default price; a non-manager can't", async () => {
+    const manager = await signedInClient(env.manager);
+    await expect(
+      updateFieldDefaultPrice(manager, env.fieldId, 150),
+    ).resolves.toBeUndefined();
+    const { data } = await serviceClient()
+      .from("fields")
+      .select("default_price")
+      .eq("id", env.fieldId)
+      .single();
+    expect(data?.default_price).toBe(150);
+
+    const outsider = await signedInClient(env.outsider);
+    await expect(updateFieldDefaultPrice(outsider, env.fieldId, 1)).rejects.toThrow();
+  });
+
+  it("a manager closes and reopens an open slot", async () => {
+    const manager = await signedInClient(env.manager);
+    const statusOf = async () =>
+      (
+        await serviceClient()
+          .from("slots")
+          .select("status")
+          .eq("id", env.openSlotId)
+          .single()
+      ).data?.status;
+
+    await expect(setSlotClosed(manager, env.openSlotId, true)).resolves.toBeUndefined();
+    expect(await statusOf()).toBe("closed");
+    await expect(setSlotClosed(manager, env.openSlotId, false)).resolves.toBeUndefined();
+    expect(await statusOf()).toBe("open");
+  });
+
+  it("a claimed slot cannot be closed (guard)", async () => {
+    const manager = await signedInClient(env.manager);
+    await expect(setSlotClosed(manager, env.claimedSlotId, true)).rejects.toThrow();
   });
 });

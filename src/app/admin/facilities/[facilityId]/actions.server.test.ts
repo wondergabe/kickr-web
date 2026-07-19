@@ -1,13 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const repriceSlot = vi.fn();
+const updateFieldDefaultPrice = vi.fn();
+const setSlotClosed = vi.fn();
 vi.mock("@/lib/db/facilities", () => ({
   repriceSlot: (...args: unknown[]) => repriceSlot(...args),
+  updateFieldDefaultPrice: (...args: unknown[]) => updateFieldDefaultPrice(...args),
+  setSlotClosed: (...args: unknown[]) => setSlotClosed(...args),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-import { repriceSlotAction } from "./actions";
+import {
+  repriceSlotAction,
+  updateFieldPriceAction,
+  toggleSlotAction,
+} from "./actions";
 
 function form(fields: Record<string, string>): FormData {
   const fd = new FormData();
@@ -46,5 +54,47 @@ describe("repriceSlotAction", () => {
       form({ slotId: "s1", facilityId: "f1", price: "120" }),
     );
     expect(res.error).toMatch(/not open/i);
+  });
+});
+
+describe("updateFieldPriceAction", () => {
+  it("rejects an invalid price without hitting the database", async () => {
+    const res = await updateFieldPriceAction(
+      {},
+      form({ fieldId: "fld1", facilityId: "f1", price: "-1" }),
+    );
+    expect(res).toEqual({ error: expect.stringMatching(/valid price/i) });
+    expect(updateFieldDefaultPrice).not.toHaveBeenCalled();
+  });
+
+  it("updates and returns ok", async () => {
+    updateFieldDefaultPrice.mockResolvedValue(undefined);
+    const res = await updateFieldPriceAction(
+      {},
+      form({ fieldId: "fld1", facilityId: "f1", price: "80" }),
+    );
+    expect(res).toEqual({ ok: true });
+    expect(updateFieldDefaultPrice).toHaveBeenCalledWith(expect.anything(), "fld1", 80);
+  });
+});
+
+describe("toggleSlotAction", () => {
+  it("closes a slot on request", async () => {
+    setSlotClosed.mockResolvedValue(undefined);
+    const res = await toggleSlotAction(
+      {},
+      form({ slotId: "s1", facilityId: "f1", closed: "true" }),
+    );
+    expect(res).toEqual({ ok: true });
+    expect(setSlotClosed).toHaveBeenCalledWith(expect.anything(), "s1", true);
+  });
+
+  it("surfaces the DB message when the toggle is refused", async () => {
+    setSlotClosed.mockRejectedValue(new Error("Only an open slot can be closed."));
+    const res = await toggleSlotAction(
+      {},
+      form({ slotId: "s1", facilityId: "f1", closed: "true" }),
+    );
+    expect(res.error).toMatch(/open slot can be closed/i);
   });
 });

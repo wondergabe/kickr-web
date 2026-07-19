@@ -94,3 +94,50 @@ export async function repriceSlot(
   });
   if (error) throw new Error(error.message);
 }
+
+/**
+ * Sets a field's default price. RLS gates ownership — a caller who doesn't manage
+ * the facility updates zero rows, which we surface as an error (not a silent no-op).
+ */
+export async function updateFieldDefaultPrice(
+  supabase: SupabaseClient<Database>,
+  fieldId: string,
+  newPrice: number,
+): Promise<void> {
+  const { data, error } = await supabase
+    .from("fields")
+    .update({ default_price: newPrice })
+    .eq("id", fieldId)
+    .select("id");
+  if (error) throw new Error(error.message);
+  if (!data || data.length === 0) {
+    throw new Error("You don't have permission to edit this field.");
+  }
+}
+
+/**
+ * Takes an open slot off the board (closed) or puts a closed one back. The status
+ * filter guarantees a claimed/reserved slot is never touched; RLS gates ownership.
+ */
+export async function setSlotClosed(
+  supabase: SupabaseClient<Database>,
+  slotId: string,
+  closed: boolean,
+): Promise<void> {
+  const from = closed ? "open" : "closed";
+  const to = closed ? "closed" : "open";
+  const { data, error } = await supabase
+    .from("slots")
+    .update({ status: to })
+    .eq("id", slotId)
+    .eq("status", from)
+    .select("id");
+  if (error) throw new Error(error.message);
+  if (!data || data.length === 0) {
+    throw new Error(
+      closed
+        ? "Only an open slot can be closed."
+        : "Only a closed slot can be reopened.",
+    );
+  }
+}
