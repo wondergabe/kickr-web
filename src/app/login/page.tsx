@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import { LoginForm } from "./LoginForm";
 import { safeReturnTo } from "@/lib/auth/adminGuard";
 
-export const metadata = { title: "Sign in" };
+// Private sign-in for facility managers: never indexed, never in a sitemap.
+export const metadata: Metadata = {
+  title: "Sign in",
+  robots: { index: false, follow: false },
+};
 
 export default async function LoginPage({
   searchParams,
