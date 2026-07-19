@@ -46,7 +46,10 @@ export function SiteHeader() {
             ))}
           </nav>
 
-          <div className="hidden md:block">
+          <div className="hidden items-center gap-1 md:flex">
+            <Button href="/login" variant="ghost" size="sm">
+              Log in
+            </Button>
             <Button href="/facilities" size="sm">
               List your facility
             </Button>
@@ -85,14 +88,25 @@ export function SiteHeader() {
                 {link.label}
               </Link>
             ))}
-            <Button
-              href="/facilities"
-              size="lg"
-              className="mt-2 w-full"
-              onClick={() => setOpen(false)}
-            >
-              List your facility
-            </Button>
+            <div className="mt-2 flex flex-col gap-2 border-t border-border/70 pt-3">
+              <Button
+                href="/login"
+                variant="secondary"
+                size="lg"
+                className="w-full"
+                onClick={() => setOpen(false)}
+              >
+                Log in
+              </Button>
+              <Button
+                href="/facilities"
+                size="lg"
+                className="w-full"
+                onClick={() => setOpen(false)}
+              >
+                List your facility
+              </Button>
+            </div>
           </Container>
         </div>
       )}
