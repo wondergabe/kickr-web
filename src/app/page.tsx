@@ -68,11 +68,10 @@ export default function Home() {
               </Reveal>
               <Reveal delay={60}>
                 <h1 className="mx-auto mt-6 max-w-xl text-balance text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:mx-0">
-                  Find a game.{" "}
+                  Find Pickup Soccer Games Near You —{" "}
                   <span className="bg-gradient-to-r from-brand to-accent bg-clip-text text-transparent">
-                    Lace up.
-                  </span>{" "}
-                  Play today.
+                    Join and Play Today
+                  </span>
                 </h1>
               </Reveal>
               <Reveal delay={120}>

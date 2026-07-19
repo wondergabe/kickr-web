@@ -139,7 +139,7 @@ function ScreenPlay() {
 const steps = [
   {
     n: 1,
-    title: "Find a game near you",
+    title: "Browse games nearby",
     body: "Open the app, pick your city and sport, and see every game running near you today.",
     Screen: ScreenFind,
   },
