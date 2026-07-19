@@ -723,6 +723,17 @@ export type Database = {
         }
         Returns: string
       }
+      host_update_match: {
+        Args: {
+          p_description?: string
+          p_gender_mix?: string
+          p_match_id: string
+          p_min_players?: number
+          p_player_cap?: number
+          p_skill_level?: string
+        }
+        Returns: undefined
+      }
       is_admin: { Args: never; Returns: boolean }
       is_facility_manager: { Args: { f_id: string }; Returns: boolean }
       is_peak_hour: { Args: { dow: number; hour: number }; Returns: boolean }

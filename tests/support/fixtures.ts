@@ -72,3 +72,118 @@ export async function seedPortalFixture(): Promise<PortalFixture> {
     },
   };
 }
+
+export interface HostMatchEnv {
+  host: TestUser;
+  otherHost: TestUser;
+  player1: TestUser;
+  player2: TestUser;
+  facilityId: string;
+  fieldId: string;
+  /** Creates a fresh open match owned by `host`; returns its id. */
+  newMatch: (opts?: { playerCap?: number; minPlayers?: number }) => Promise<string>;
+  /** Inserts a confirmed reservation for `player` on `matchId` (service role). */
+  addConfirmedReservation: (matchId: string, player: TestUser) => Promise<void>;
+  cleanup: () => Promise<void>;
+}
+
+/**
+ * Seeds the host-match write-path environment on kickr-test: a host, a non-owner
+ * host, two players, and a facility+field. `newMatch()` mints a fresh open match
+ * (each on its own slot) so write-path tests don't contaminate each other.
+ */
+export async function seedHostMatchEnv(): Promise<HostMatchEnv> {
+  const svc = serviceClient();
+
+  const host = await createConfirmedUser({ email: uniqueEmail("host") });
+  const otherHost = await createConfirmedUser({ email: uniqueEmail("host2") });
+  const player1 = await createConfirmedUser({ email: uniqueEmail("p1") });
+  const player2 = await createConfirmedUser({ email: uniqueEmail("p2") });
+
+  const { data: fac, error: facErr } = await svc
+    .from("facilities")
+    .insert({ name: "Match Fixture Facility" })
+    .select("id")
+    .single();
+  if (facErr || !fac) throw new Error(`seed facility failed: ${facErr?.message}`);
+  const facilityId = fac.id as string;
+
+  const { data: fld, error: fldErr } = await svc
+    .from("fields")
+    .insert({ facility_id: facilityId, name: "Field 1", size: "11v11" })
+    .select("id")
+    .single();
+  if (fldErr || !fld) throw new Error(`seed field failed: ${fldErr?.message}`);
+  const fieldId = fld.id as string;
+
+  let slotSeq = 0;
+
+  const newMatch: HostMatchEnv["newMatch"] = async (opts) => {
+    slotSeq += 1;
+    const start = new Date(Date.now() + (slotSeq + 1) * 24 * 3600 * 1000);
+    const end = new Date(start.getTime() + 90 * 60 * 1000);
+
+    const { data: slot, error: slotErr } = await svc
+      .from("slots")
+      .insert({
+        facility_id: facilityId,
+        field_id: fieldId,
+        start_time: start.toISOString(),
+        end_time: end.toISOString(),
+        field_size: "11v11",
+        base_price: 100,
+        status: "claimed",
+      })
+      .select("id")
+      .single();
+    if (slotErr || !slot) throw new Error(`seed slot failed: ${slotErr?.message}`);
+
+    const { data: match, error: matchErr } = await svc
+      .from("matches")
+      .insert({
+        slot_id: slot.id,
+        host_id: host.id,
+        skill_level: "all",
+        gender_mix: "coed",
+        player_cap: opts?.playerCap ?? 10,
+        min_players: opts?.minPlayers ?? 2,
+        description: "original",
+        status: "open",
+      })
+      .select("id")
+      .single();
+    if (matchErr || !match) throw new Error(`seed match failed: ${matchErr?.message}`);
+    return match.id as string;
+  };
+
+  const addConfirmedReservation: HostMatchEnv["addConfirmedReservation"] = async (
+    matchId,
+    player,
+  ) => {
+    const { error } = await svc
+      .from("reservations")
+      .insert({ match_id: matchId, player_id: player.id, status: "confirmed" });
+    if (error) throw new Error(`seed reservation failed: ${error.message}`);
+  };
+
+  return {
+    host,
+    otherHost,
+    player1,
+    player2,
+    facilityId,
+    fieldId,
+    newMatch,
+    addConfirmedReservation,
+    cleanup: async () => {
+      // Facility cascades slots -> matches -> reservations; users cascade too.
+      await svc.from("facilities").delete().eq("id", facilityId);
+      await Promise.all([
+        deleteUser(host.id),
+        deleteUser(otherHost.id),
+        deleteUser(player1.id),
+        deleteUser(player2.id),
+      ]);
+    },
+  };
+}
