@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { isPortalAdmin } from "@/lib/db/portal";
+import { listManagedFacilities } from "@/lib/db/facilities";
 
 export const metadata = { title: "Admin" };
 
@@ -22,12 +23,27 @@ export default async function AdminPage() {
     );
   }
 
+  const facilities = await listManagedFacilities(supabase);
+
   return (
     <section className="mx-auto max-w-3xl px-6 py-24">
-      <h1 className="text-2xl font-semibold tracking-tight">kickr admin</h1>
-      <p className="mt-3 text-base opacity-70">
-        You&rsquo;re signed in with facility access. Facility management lands here.
-      </p>
+      <h1 className="text-2xl font-semibold tracking-tight">Your facilities</h1>
+      {facilities.length === 0 ? (
+        <p className="mt-3 text-base opacity-70">
+          No facilities are assigned to your account yet.
+        </p>
+      ) : (
+        <ul className="mt-6 divide-y divide-black/10">
+          {facilities.map((facility) => (
+            <li key={facility.id} className="py-4">
+              <span className="font-medium">{facility.name}</span>
+              {facility.city ? (
+                <span className="opacity-60"> — {facility.city}</span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

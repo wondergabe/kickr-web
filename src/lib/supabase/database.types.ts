@@ -738,6 +738,22 @@ export type Database = {
       is_facility_manager: { Args: { f_id: string }; Returns: boolean }
       is_peak_hour: { Args: { dow: number; hour: number }; Returns: boolean }
       is_portal_admin: { Args: { uid?: string }; Returns: boolean }
+      list_managed_facilities: {
+        Args: never
+        Returns: {
+          address: string | null
+          city: string | null
+          contact_phone: string | null
+          created_at: string
+          id: string
+          latitude: number | null
+          longitude: number | null
+          name: string
+          photo_url: string | null
+          status: Database["public"]["Enums"]["facility_status"]
+          timezone: string
+        }[]
+      }
       match_is_free: { Args: { p_match_id: string }; Returns: boolean }
       matches_below_minimum: {
         Args: never
