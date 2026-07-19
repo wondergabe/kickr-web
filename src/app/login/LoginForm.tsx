@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import { login, type LoginState } from "@/app/login/actions";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -54,6 +55,16 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
           {pending ? "Signing in…" : "Sign in"}
         </Button>
       </form>
+
+      <p className="mt-4 text-center text-sm text-muted">
+        New here?{" "}
+        <Link
+          href="/signup"
+          className="font-medium text-brand-600 hover:underline"
+        >
+          Create an account
+        </Link>
+      </p>
     </Card>
   );
 }

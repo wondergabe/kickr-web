@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LoginForm } from "./LoginForm";
 import { safeReturnTo } from "@/lib/auth/adminGuard";
+import { KickrMark } from "@/components/brand/KickrMark";
 
 // Private sign-in for facility managers: never indexed, never in a sitemap.
 export const metadata: Metadata = {
@@ -17,16 +19,27 @@ export default async function LoginPage({
   const dest = safeReturnTo(returnTo);
 
   return (
-    <section className="mx-auto max-w-md px-6 py-24">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        Sign in to kickr admin
-      </h1>
-      <p className="mt-3 text-base opacity-70">
-        Facility managers sign in here to manage their venue.
-      </p>
-      <div className="mt-8">
-        <LoginForm returnTo={dest} />
-      </div>
-    </section>
+    <div className="flex min-h-dvh flex-col items-center justify-center px-5 py-12">
+      <main className="w-full max-w-md">
+        <div className="flex flex-col items-center text-center">
+          <KickrMark size={56} />
+          <h1 className="mt-5 text-2xl font-bold tracking-tight">
+            Sign in to the facility portal
+          </h1>
+          <p className="mt-2 text-base text-muted">
+            For facility managers — run your venue&rsquo;s pricing and slot
+            board.
+          </p>
+        </div>
+        <div className="mt-8">
+          <LoginForm returnTo={dest} />
+        </div>
+      </main>
+      <footer className="mt-10 text-sm text-secondary">
+        <Link href="/" className="transition-colors hover:text-foreground">
+          ← Back to getkickr.com
+        </Link>
+      </footer>
+    </div>
   );
 }

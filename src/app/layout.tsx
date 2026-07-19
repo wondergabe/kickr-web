@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { PublicChrome } from "@/components/site/PublicChrome";
 
 // Brand guide §06: kickr uses the system font — SF Pro on Apple, system-ui
 // elsewhere — for a native feel. No webfont; the stack lives in globals.css.
@@ -44,9 +45,14 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
-        <SiteHeader />
+        {/* Portal routes (/admin, /login) bring their own chrome. */}
+        <PublicChrome>
+          <SiteHeader />
+        </PublicChrome>
         <main className="flex-1">{children}</main>
-        <SiteFooter />
+        <PublicChrome>
+          <SiteFooter />
+        </PublicChrome>
       </body>
     </html>
   );
