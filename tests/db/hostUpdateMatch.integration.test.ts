@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
 import { seedHostMatchEnv, type HostMatchEnv } from "../support/fixtures";
 import { signedInClient, serviceClient } from "../support/testClients";
 
@@ -6,9 +8,15 @@ const canRun = !!process.env.SUPABASE_TEST_SERVICE_ROLE_KEY;
 
 describe.runIf(canRun)("host_update_match write-path against kickr-test (D1-D4)", () => {
   let env: HostMatchEnv;
+  // Signed in once and reused — Supabase Auth rate-limits the token endpoint,
+  // and the suite as a whole has to stay under it.
+  let hostC: SupabaseClient<Database>;
+  let otherC: SupabaseClient<Database>;
 
   beforeAll(async () => {
     env = await seedHostMatchEnv();
+    hostC = await signedInClient(env.host);
+    otherC = await signedInClient(env.otherHost);
   }, 60000);
 
   afterAll(async () => {
@@ -28,7 +36,7 @@ describe.runIf(canRun)("host_update_match write-path against kickr-test (D1-D4)"
   it("D1: the host edits allowlisted fields; protected columns stay untouched", async () => {
     const matchId = await env.newMatch({ playerCap: 10, minPlayers: 2 });
     const before = await readMatch(matchId);
-    const host = await signedInClient(env.host);
+    const host = hostC;
 
     const { error } = await host.rpc("host_update_match", {
       p_match_id: matchId,
@@ -51,7 +59,7 @@ describe.runIf(canRun)("host_update_match write-path against kickr-test (D1-D4)"
 
   it("D2: a direct PATCH of price_per_player by the host is rejected", async () => {
     const matchId = await env.newMatch();
-    const host = await signedInClient(env.host);
+    const host = hostC;
 
     const { error } = await host
       .from("matches")
@@ -64,7 +72,7 @@ describe.runIf(canRun)("host_update_match write-path against kickr-test (D1-D4)"
 
   it("D3: a non-owner host cannot edit the match", async () => {
     const matchId = await env.newMatch();
-    const other = await signedInClient(env.otherHost);
+    const other = otherC;
 
     const { error } = await other.rpc("host_update_match", {
       p_match_id: matchId,
@@ -78,7 +86,7 @@ describe.runIf(canRun)("host_update_match write-path against kickr-test (D1-D4)"
     const matchId = await env.newMatch({ playerCap: 5, minPlayers: 1 });
     await env.addConfirmedReservation(matchId, env.player1);
     await env.addConfirmedReservation(matchId, env.player2);
-    const host = await signedInClient(env.host);
+    const host = hostC;
 
     const { error } = await host.rpc("host_update_match", {
       p_match_id: matchId,
@@ -90,7 +98,7 @@ describe.runIf(canRun)("host_update_match write-path against kickr-test (D1-D4)"
 
   it("Guard 2: min_players cannot exceed player_cap", async () => {
     const matchId = await env.newMatch({ playerCap: 10, minPlayers: 2 });
-    const host = await signedInClient(env.host);
+    const host = hostC;
 
     const { error } = await host.rpc("host_update_match", {
       p_match_id: matchId,
@@ -106,7 +114,7 @@ describe.runIf(canRun)("host_update_match write-path against kickr-test (D1-D4)"
       .from("matches")
       .update({ status: "cancelled" })
       .eq("id", matchId);
-    const host = await signedInClient(env.host);
+    const host = hostC;
 
     const { error } = await host.rpc("host_update_match", {
       p_match_id: matchId,
@@ -124,7 +132,7 @@ describe.runIf(canRun)("host_update_match write-path against kickr-test (D1-D4)"
 
     // host_update_match takes no status arg — an allowlisted edit on a full match
     // succeeds and leaves status 'full' (trigger-owned column untouched).
-    const host = await signedInClient(env.host);
+    const host = hostC;
     const { error } = await host.rpc("host_update_match", {
       p_match_id: matchId,
       p_description: "full-desc",
