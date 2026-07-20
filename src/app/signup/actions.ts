@@ -44,7 +44,15 @@ export async function signup(
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  // Tag the account as a facility manager. The Confirm-signup email template
+  // branches on `.Data.role` ({{ if eq .Data.role "manager" }}) to send managers
+  // the portal confirmation email; iOS player signups aren't tagged and fall to
+  // the player branch, so no app change is needed.
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { role: "manager" } },
+  });
 
   if (error) {
     // Map the specific Supabase failure to something the user can act on.
