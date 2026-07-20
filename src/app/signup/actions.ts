@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { safeReturnTo } from "@/lib/auth/adminGuard";
 import { describePasswordProblem } from "./password";
+import { isPasswordPwned } from "./pwnedPassword";
 import { signupErrorMessage } from "./authErrors";
 
 export type SignUpState = {
@@ -41,6 +42,15 @@ export async function signup(
   const passwordProblem = describePasswordProblem(password);
   if (passwordProblem) {
     return { error: passwordProblem };
+  }
+  // Reject passwords known from public breaches (the free-plan stand-in for
+  // Supabase's Pro-only leaked-password protection). Fails open on any API
+  // hiccup, so this never blocks signup on a third-party outage.
+  if (await isPasswordPwned(password)) {
+    return {
+      error:
+        "This password has appeared in a known data breach. Please choose a different one.",
+    };
   }
 
   const supabase = await createClient();
