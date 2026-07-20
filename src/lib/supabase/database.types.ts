@@ -122,6 +122,62 @@ export type Database = {
         }
         Relationships: []
       }
+      facility_claims: {
+        Row: {
+          claimant_name: string
+          claimant_role: string
+          contact_email: string | null
+          contact_phone: string | null
+          created_at: string
+          facility_id: string
+          id: string
+          message: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          claimant_name: string
+          claimant_role: string
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          facility_id: string
+          id?: string
+          message?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          claimant_name?: string
+          claimant_role?: string
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          facility_id?: string
+          id?: string
+          message?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "facility_claims_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       facility_managers: {
         Row: {
           created_at: string
@@ -738,6 +794,36 @@ export type Database = {
       is_facility_manager: { Args: { f_id: string }; Returns: boolean }
       is_peak_hour: { Args: { dow: number; hour: number }; Returns: boolean }
       is_portal_admin: { Args: { uid?: string }; Returns: boolean }
+      is_portal_operator: { Args: never; Returns: boolean }
+      list_claimable_facilities: {
+        Args: { p_query?: string }
+        Returns: {
+          address: string
+          already_claimed: boolean
+          city: string
+          id: string
+          name: string
+        }[]
+      }
+      list_facility_claims: {
+        Args: never
+        Returns: {
+          claimant_name: string
+          claimant_role: string
+          contact_email: string
+          contact_phone: string
+          created_at: string
+          facility_city: string
+          facility_id: string
+          facility_name: string
+          id: string
+          message: string
+          review_note: string
+          reviewed_at: string
+          status: string
+          user_id: string
+        }[]
+      }
       list_managed_facilities: {
         Args: never
         Returns: {
@@ -753,6 +839,12 @@ export type Database = {
           status: Database["public"]["Enums"]["facility_status"]
           timezone: string
         }[]
+        SetofOptions: {
+          from: "*"
+          to: "facilities"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       match_is_free: { Args: { p_match_id: string }; Returns: boolean }
       matches_below_minimum: {
@@ -763,9 +855,43 @@ export type Database = {
           min_players: number
         }[]
       }
+      my_facility_claim: {
+        Args: never
+        Returns: {
+          claimant_name: string
+          claimant_role: string
+          contact_email: string
+          contact_phone: string
+          created_at: string
+          facility_city: string
+          facility_id: string
+          facility_name: string
+          id: string
+          message: string
+          review_note: string
+          reviewed_at: string
+          status: string
+          user_id: string
+        }[]
+      }
       publish_facility: { Args: { p_facility_id: string }; Returns: undefined }
       recompute_hosted_games: { Args: never; Returns: undefined }
       regenerate_slots: { Args: { p_field_id: string }; Returns: number }
+      review_facility_claim: {
+        Args: { p_approve: boolean; p_claim_id: string; p_note?: string }
+        Returns: undefined
+      }
+      submit_facility_claim: {
+        Args: {
+          p_email: string
+          p_facility_id: string
+          p_message: string
+          p_name: string
+          p_phone: string
+          p_role: string
+        }
+        Returns: string
+      }
       submit_venue_lead: { Args: { p: Json }; Returns: string }
       update_slot_price: {
         Args: { p_new_price: number; p_slot_id: string }
