@@ -2,6 +2,14 @@
 
 _Written by the portal-frontend session for the backend/portal-foundation session. The manager **sign-up + claim** UI is built and merged; it talks to a temporary frontend seam at `src/app/admin/claims/data.ts`. Implement the pieces below and the frontend swaps that seam for `@/lib/db/claims` — no UI changes needed._
 
+> **Status (2026-07-20): IMPLEMENTED on kickr-test.** Migration:
+> `supabase/pending/20260720154500_facility_claims.sql` (applied to kickr-test);
+> DB layer: `src/lib/db/claims.ts`; the seam at `src/app/admin/claims/data.ts`
+> is now a one-line re-export of it. Integration coverage:
+> `tests/db/facilityClaims.integration.test.ts` (§6 list + RLS deny paths).
+> **Prod promotion is still pending founder approval** — when applied, record
+> the migration in the iOS repo's `Game Finded/supabase/migrations/`.
+
 ## Why this exists
 
 Signing up creates a Supabase auth user with **no facility access** (`is_portal_admin` fails closed). To get access, a manager submits a **claim** on an existing facility; the **operator** reviews it and, on approval, a `facility_managers` row is created — that row _is_ the ownership verification. This is the same shape as the existing **`host_applications`** flow (pending/approved/rejected + `admin_review_host_application`), applied to facility management.

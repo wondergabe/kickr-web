@@ -157,9 +157,13 @@ Deliberately tracked, not hidden — full runbook in [DEPLOY.md](DEPLOY.md):
 2. **Universal links**: AASA serves `[APPLE_TEAM_ID].[BUNDLE_ID]` — must be the
    real appID before iOS deep links work.
 3. **App Store CTAs**: `lib/appLinks.ts` `APP_STORE_URL` is a placeholder id.
-4. **Facility-claims backend not implemented.** The claim UI runs on a
-   temporary seam (`src/app/admin/claims/data.ts`): reads return safe empties,
-   writes throw a labeled error — nothing silently succeeds. Backend contract:
+4. **Facility-claims backend: resolved on kickr-test; prod promotion pending.**
+   The `facility_claims` schema + RPCs are live on kickr-test
+   (`supabase/pending/20260720154500_facility_claims.sql`) with integration
+   coverage in `tests/db/facilityClaims.integration.test.ts`, and the claim UI
+   now runs on the real `src/lib/db/claims.ts` layer (the old seam is a
+   re-export). Prod does **not** have the migration yet — founder approval,
+   then apply and record it in the iOS repo's migrations. Contract:
    [CLAIMS_HANDOFF.md](CLAIMS_HANDOFF.md).
 5. **One rehearsal migration is deliberately held back** (revoking hosts'
    direct `matches` UPDATE) until the iOS app ships its `host_update_match`
@@ -183,7 +187,7 @@ Where scrutiny pays off most, in order:
    exchange, `safeReturnTo`, cookie handling in `lib/supabase/`.
 4. **Proxy host-split logic** (`src/proxy.ts` + `lib/routing/hosts.ts`) —
    redirect/rewrite matrix across apex/subdomain/dev hosts.
-5. **The claims seam** (§7.4) — confirm nothing writes where the backend
-   doesn't exist yet.
+5. **The claims flow** (§7.4) — RLS + operator-only gates on `facility_claims`
+   and its RPCs (`supabase/pending/20260720154500_facility_claims.sql`).
 6. **SEO gating** (`src/content/gating.ts`) — the "no unbacked claims" rule the
    whole content engine leans on.
