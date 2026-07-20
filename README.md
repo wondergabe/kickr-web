@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# kickr-web
 
-## Getting Started
+Marketing site and facility-manager portal for **kickr** (pickup soccer, Colorado) at
+[getkickr.com](https://getkickr.com). Players use the iOS app; this repo is the web
+surface: the public site (`/`, `/facilities`, `/host`, `/games`, `/venues`,
+`/resources`, legal pages) and the `/admin` portal where facility managers run their
+venues.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router) · React 19 · Tailwind v4 · Supabase
+(`@supabase/ssr`) — direct-to-Supabase with RLS, no API server. Shares its backend
+with the iOS app.
+
+## Quickstart
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Copy `.env.example` → `.env.local` (Supabase URL + publishable key — never the
+service-role key). Machine-specific setup quirks: [docs/BUILDING.md](docs/BUILDING.md) §1.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server |
+| `npm run verify` | Lint + typecheck + tests — the pre-commit gate |
+| `npm run test` / `test:watch` | Vitest (unit + server projects) |
+| `npm run build` | Production build |
 
-## Learn More
+## Repo map
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/app/         Routes (App Router) — marketing site + /admin portal
+src/components/  ui/ (kit) · site/ (sections) · brand/ · content/ (SEO blocks)
+src/content/     Data modules driving SEO pages (cities, venues, resources…)
+src/lib/         auth/ · db/ (typed data access) · seo/ · supabase/ · routing/
+tests/           DB-integration suite (runs against kickr-test, never prod)
+supabase/        kickr-test schema mirror + edge-function source backups (docs inside)
+docs/            BUILDING (handoff) · DEPLOY (runbook) · portal/claims contracts
+scripts/         Brand-asset generation
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Process
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**[CONTRIBUTING.md](CONTRIBUTING.md)** is the working agreement: TDD loop, test
+taxonomy, and the security architecture rules (RLS-first, secrets policy, migration
+flow). CI enforces `verify` + build on every push/PR. Agent-session context lives in
+`CLAUDE.md` / `AGENTS.md`.

@@ -40,6 +40,9 @@ yarn-error.log*
 .claude/
 dev.cmd
 
+# local design references (screenshots, scratch notes) — never shipped
+/design-refs/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

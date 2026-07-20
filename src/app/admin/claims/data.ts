@@ -4,12 +4,12 @@ import type { Database } from "@/lib/supabase/database.types";
 /*
  * ─────────────────────────────────────────────────────────────────────────────
  * TEMPORARY FRONTEND SEAM — replace with `@/lib/db/claims` once the backend
- * session ships it (see CLAIMS_HANDOFF.md). This module exists so the claim UI
+ * session ships it (see docs/CLAIMS_HANDOFF.md). This module exists so the claim UI
  * compiles and renders its real empty/pending states today, WITHOUT this session
  * writing the facility_claims table, its RLS, or the RPCs — that's the backend
  * session's job, and it's the security-critical half.
  *
- * Contract (each maps 1:1 to a backend RPC in CLAIMS_HANDOFF.md):
+ * Contract (each maps 1:1 to a backend RPC in docs/CLAIMS_HANDOFF.md):
  *   listClaimableFacilities → list_claimable_facilities(p_query)
  *   getMyClaim              → my_facility_claim()
  *   submitFacilityClaim     → submit_facility_claim(...)
@@ -62,7 +62,7 @@ export interface SubmitClaimInput {
 
 const NOT_CONNECTED =
   "Facility claims aren't connected to the database yet. The backend contract " +
-  "in CLAIMS_HANDOFF.md needs to be implemented before claims can be submitted.";
+  "in docs/CLAIMS_HANDOFF.md needs to be implemented before claims can be submitted.";
 
 type Client = SupabaseClient<Database>;
 
@@ -74,7 +74,7 @@ type Client = SupabaseClient<Database>;
  * client typeahead filter — kickr is Colorado-only and the list is small.
  *
  * `alreadyClaimed` stays false until the backend's facility_claims table exists;
- * at that point `list_claimable_facilities` (CLAIMS_HANDOFF.md) folds in the flag.
+ * at that point `list_claimable_facilities` (docs/CLAIMS_HANDOFF.md) folds in the flag.
  */
 export async function listClaimableFacilities(
   supabase: Client,
