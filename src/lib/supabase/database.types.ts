@@ -86,39 +86,57 @@ export type Database = {
           city: string | null
           contact_phone: string | null
           created_at: string
+          facility_type: string | null
           id: string
           latitude: number | null
           longitude: number | null
           name: string
+          offerings: Json | null
           photo_url: string | null
+          source: string | null
           status: Database["public"]["Enums"]["facility_status"]
+          tier: number | null
           timezone: string
+          verified: boolean
+          zip: string | null
         }
         Insert: {
           address?: string | null
           city?: string | null
           contact_phone?: string | null
           created_at?: string
+          facility_type?: string | null
           id?: string
           latitude?: number | null
           longitude?: number | null
           name: string
+          offerings?: Json | null
           photo_url?: string | null
+          source?: string | null
           status?: Database["public"]["Enums"]["facility_status"]
+          tier?: number | null
           timezone?: string
+          verified?: boolean
+          zip?: string | null
         }
         Update: {
           address?: string | null
           city?: string | null
           contact_phone?: string | null
           created_at?: string
+          facility_type?: string | null
           id?: string
           latitude?: number | null
           longitude?: number | null
           name?: string
+          offerings?: Json | null
           photo_url?: string | null
+          source?: string | null
           status?: Database["public"]["Enums"]["facility_status"]
+          tier?: number | null
           timezone?: string
+          verified?: boolean
+          zip?: string | null
         }
         Relationships: []
       }
@@ -831,13 +849,19 @@ export type Database = {
           city: string | null
           contact_phone: string | null
           created_at: string
+          facility_type: string | null
           id: string
           latitude: number | null
           longitude: number | null
           name: string
+          offerings: Json | null
           photo_url: string | null
+          source: string | null
           status: Database["public"]["Enums"]["facility_status"]
+          tier: number | null
           timezone: string
+          verified: boolean
+          zip: string | null
         }[]
         SetofOptions: {
           from: "*"
