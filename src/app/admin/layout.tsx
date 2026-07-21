@@ -73,9 +73,14 @@ export default async function AdminLayout({
       <footer className="border-t border-border/60 py-6">
         <Container className="flex flex-wrap items-center justify-between gap-2 text-sm text-secondary">
           <span>kickr facility portal</span>
-          <Link href="/" className="hover:text-foreground">
-            getkickr.com
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link href="/privacy" className="hover:text-foreground">
+              Privacy
+            </Link>
+            <Link href="/" className="hover:text-foreground">
+              getkickr.com
+            </Link>
+          </div>
         </Container>
       </footer>
     </div>
