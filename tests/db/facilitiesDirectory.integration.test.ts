@@ -69,10 +69,11 @@ describe.runIf(canRun)("facilities directory columns + Utah sweep seed (kickr-te
 
   it("the seed is idempotent (re-running must not duplicate)", async () => {
     // Two rows sharing a name+city would break the name+city anti-join guarantee.
-    const { data } = await svc
+    const { data, error } = await svc
       .from("facilities")
       .select("name, city")
       .eq("source", SOURCE);
+    expect(error).toBeNull();
     const keys = (data as Array<{ name: string; city: string | null }>).map(
       (r) => `${r.name.toLowerCase()}|${(r.city ?? "").toLowerCase()}`,
     );
