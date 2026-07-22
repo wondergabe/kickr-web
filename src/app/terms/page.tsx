@@ -63,7 +63,7 @@ export default function TermsPage() {
       <p>
         Facilities and hosts set their pricing and availability and are responsible
         for the safety, condition, and lawful operation of their venue and games.
-        Payouts are made on the agreed wholesale rate on a regular schedule.
+        Payouts are made on the agreed rate on a regular schedule.
         Additional facility terms may apply and will be provided at onboarding.
       </p>
 

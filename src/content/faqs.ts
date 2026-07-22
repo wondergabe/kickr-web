@@ -60,11 +60,11 @@ export const hostFaqs: Faq[] = [
 export const facilityFaqs: Faq[] = [
   {
     q: "How much does it cost?",
-    a: "Nothing upfront. You set your wholesale rate; players pay a retail price that includes kickr’s margin. You’re paid on your rate.",
+    a: "Nothing upfront. You set your rate, players pay when they book, and you’re paid on the rate you set.",
   },
   {
     q: "How do payouts work?",
-    a: "Players pay when they book. You’re paid out on your wholesale price on a regular schedule — no cash at the door, no chasing anyone down.",
+    a: "Players pay when they book. You’re paid out on a regular schedule — no cash at the door, no chasing anyone down.",
   },
   {
     q: "Do I keep control of my schedule and pricing?",

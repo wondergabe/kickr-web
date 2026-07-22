@@ -23,7 +23,7 @@ import {
 export const metadata: Metadata = {
   title: "For facilities",
   description:
-    "Turn your empty field hours into booked, paid pickup games. kickr handles discovery, rosters, payments, and refunds — you set the wholesale price.",
+    "Turn your empty field hours into booked, paid pickup games. kickr handles discovery, rosters, payments, and refunds — you set your price.",
   alternates: { canonical: "/facilities" },
   openGraph: {
     title: "kickr for facilities — fill your empty field hours",
@@ -42,7 +42,7 @@ const benefits = [
   {
     Icon: IconCard,
     title: "Payments handled",
-    body: "Players pay a flat retail price at booking. You’re paid on your wholesale rate — no roster-wrangling, no cash at the door.",
+    body: "Players pay when they book. You’re paid for every game that runs — no roster-wrangling, no cash at the door.",
   },
   {
     Icon: IconRefresh,
@@ -59,7 +59,7 @@ const benefits = [
 const money = [
   {
     step: "You set the price",
-    body: "Publish the field time you want to fill at your wholesale rate. kickr adds the retail margin players pay.",
+    body: "Publish the field time you want to fill and set your rate. You stay in control of your pricing.",
   },
   {
     step: "We fill the slots",
@@ -95,7 +95,7 @@ export default function FacilitiesPage() {
             path: "/facilities",
             name: "kickr for facilities",
             description:
-              "Turn your empty field hours into booked, paid pickup games. kickr handles discovery, rosters, payments, and refunds — you set the wholesale price.",
+              "Turn your empty field hours into booked, paid pickup games. kickr handles discovery, rosters, payments, and refunds — you set your price.",
           }),
           faqPageNode("/facilities", facilityFaqs),
           breadcrumbListNode("/facilities", [
@@ -112,8 +112,8 @@ export default function FacilitiesPage() {
             Fill your empty field hours.
           </h1>
           <p className="mt-5 text-lg text-muted">
-            kickr turns your open slots into booked, paid pickup games. You set the
-            wholesale price — we handle discovery, rosters, payments, and refunds.
+            kickr turns your open slots into booked, paid pickup games. You set your
+            price — we handle discovery, rosters, payments, and refunds.
             Request early access and we’ll set your venue up.
           </p>
         </Reveal>
