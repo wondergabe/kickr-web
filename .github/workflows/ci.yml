@@ -32,8 +32,11 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Test
-        run: npm run test
+      - name: Test (unit)
+        # Only the unit project runs in CI. The `server` project holds networked
+        # integration tests that hit kickr-test and need Supabase test credentials
+        # (SUPABASE_TEST_URL, …) — those are a local/manual suite, not run in CI.
+        run: npx vitest run --project unit
 
       - name: Build
         run: npm run build
