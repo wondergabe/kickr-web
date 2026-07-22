@@ -22,6 +22,24 @@ Required keys on every record: `id`, `name`, `tier`, `facility_type`, `city`, `s
 
 Last crawl: 2026-07-20.
 
+## Loading into Supabase
+
+The crawl is an **outbound prospecting list**, so it loads into its own table —
+`public.facility_seed_leads` — **not** `public.facilities` (live venues) or
+`public.venue_leads` (inbound, self-submitted contact-form leads). Vetted leads are later
+promoted into `public.facilities` via `promoted_facility_id`.
+
+Apply in order (Supabase SQL editor or MCP `execute_sql`, kickr-test first per this folder's
+prod-gating convention):
+
+1. **Schema** — `../pending/20260721090000_facility_seed_leads.sql` (creates the table +
+   admin-only RLS, mirroring `venue_leads`).
+2. **Data** — `kickr_co_facilities.sql` (idempotent upsert of all 77 rows, keyed on `slug`;
+   safe to re-run).
+
+`kickr_co_facilities.sql` is a **generated** artifact — the JSON is the source of truth. After
+editing the JSON, regenerate with `node scripts/gen-facility-seed-sql.mjs` and commit both files.
+
 ### Known follow-ups before/after loading
 
 - **Field gaps left as `null`** (not guessed): street addresses for Edwards Field House, Aurora
