@@ -7,6 +7,9 @@ import {
   getFacilityDashboard,
   updateFieldDefaultPrice,
   setSlotClosed,
+  listUnverifiedFacilities,
+  verifyFacility,
+  updateFacilityMetadata,
 } from "./facilities";
 
 type Arg = Parameters<typeof listManagedFacilities>[0];
@@ -150,5 +153,45 @@ describe("setSlotClosed", () => {
     await expect(
       setSlotClosed(fakeDb({ data: [], error: null }), "s", false),
     ).rejects.toThrow(/closed slot can be reopened/i);
+  });
+});
+
+function client(result: { data?: unknown; error?: unknown }) {
+  const rpc = vi.fn().mockResolvedValue(result);
+  return { rpc } as never;
+}
+
+describe("verification lib/db wrappers", () => {
+  it("listUnverifiedFacilities calls the RPC and returns rows", async () => {
+    const c = client({ data: [{ id: "f1" }], error: null });
+    const rows = await listUnverifiedFacilities(c);
+    expect((c as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc).toHaveBeenCalledWith("list_unverified_facilities");
+    expect(rows).toEqual([{ id: "f1" }]);
+  });
+
+  it("verifyFacility forwards p_ params", async () => {
+    const c = client({ data: null, error: null });
+    await verifyFacility(c, "f1", true);
+    expect((c as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc).toHaveBeenCalledWith("verify_facility", {
+      p_facility_id: "f1",
+      p_verified: true,
+    });
+  });
+
+  it("updateFacilityMetadata maps camelCase input to p_ params", async () => {
+    const c = client({ data: null, error: null });
+    await updateFacilityMetadata(c, {
+      facilityId: "f1", name: "N", address: "A", city: "C", zip: "Z",
+      facilityType: "futsal", tier: 2, offerings: ["x"],
+    });
+    expect((c as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc).toHaveBeenCalledWith("update_facility_metadata", {
+      p_facility_id: "f1", p_name: "N", p_address: "A", p_city: "C", p_zip: "Z",
+      p_facility_type: "futsal", p_tier: 2, p_offerings: ["x"],
+    });
+  });
+
+  it("write wrappers throw on RPC error", async () => {
+    const c = client({ data: null, error: { message: "boom" } });
+    await expect(verifyFacility(c, "f1", true)).rejects.toThrow("boom");
   });
 });

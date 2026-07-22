@@ -141,3 +141,68 @@ export async function setSlotClosed(
     );
   }
 }
+
+export interface FacilityMetadataInput {
+  facilityId: string;
+  name: string;
+  address: string | null;
+  city: string | null;
+  zip: string | null;
+  facilityType: string | null;
+  tier: number | null;
+  offerings: string[];
+}
+
+/**
+ * Operator-only: every facility awaiting verification, via the guarded
+ * list_unverified_facilities RPC (mirrors the claims queue's operator gating).
+ */
+export async function listUnverifiedFacilities(
+  supabase: SupabaseClient<Database>,
+): Promise<Facility[]> {
+  const { data, error } = await supabase.rpc("list_unverified_facilities");
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Facility[];
+}
+
+/**
+ * Operator-only: marks a facility verified/unverified via the guarded
+ * verify_facility RPC. Throws the DB's message verbatim on violation.
+ */
+export async function verifyFacility(
+  supabase: SupabaseClient<Database>,
+  facilityId: string,
+  verified: boolean,
+): Promise<void> {
+  const { error } = await supabase.rpc("verify_facility", {
+    p_facility_id: facilityId,
+    p_verified: verified,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Operator-only: edits a facility's directory metadata via the guarded
+ * update_facility_metadata RPC. Throws the DB's message verbatim on violation.
+ */
+export async function updateFacilityMetadata(
+  supabase: SupabaseClient<Database>,
+  input: FacilityMetadataInput,
+): Promise<void> {
+  const { error } = await supabase.rpc("update_facility_metadata", {
+    p_facility_id: input.facilityId,
+    p_name: input.name,
+    // The generated Args type marks these non-null, but the RPC (and the
+    // underlying columns) genuinely accept null — see
+    // supabase/pending/20260721140000_facility_verification.sql, which
+    // checks `p_tier is not null` / `p_facility_type is not null` in-body.
+    // Typegen just doesn't express param nullability; cast to match reality.
+    p_address: input.address as string,
+    p_city: input.city as string,
+    p_zip: input.zip as string,
+    p_facility_type: input.facilityType as string,
+    p_tier: input.tier as number,
+    p_offerings: input.offerings,
+  });
+  if (error) throw new Error(error.message);
+}
