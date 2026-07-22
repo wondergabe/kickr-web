@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { seedPortalFixture, type PortalFixture } from "../support/fixtures";
-import { serviceClient, signedInClient } from "../support/testClients";
+import { anonClient, serviceClient, signedInClient } from "../support/testClients";
 
 const canRun = !!process.env.SUPABASE_TEST_SERVICE_ROLE_KEY;
 
@@ -45,12 +45,15 @@ describe.runIf(canRun)("facility verification RPCs against kickr-test (Slice 2)"
 
     expect((await managerC.rpc("list_unverified_facilities")).error).not.toBeNull();
     expect((await hostC.rpc("list_unverified_facilities")).error).not.toBeNull();
+    expect((await anonClient().rpc("list_unverified_facilities")).error).not.toBeNull();
   });
 
   it("verify_facility: operator flips verified + stamps verified_at/by; non-operators denied", async () => {
     const denied = await hostC.rpc("verify_facility", { p_facility_id: targetId, p_verified: true });
     expect(denied.error).not.toBeNull();
     expect(denied.error?.message).toMatch(/not authorized/i);
+    expect((await managerC.rpc("verify_facility", { p_facility_id: targetId, p_verified: true })).error).not.toBeNull();
+    expect((await anonClient().rpc("verify_facility", { p_facility_id: targetId, p_verified: true })).error).not.toBeNull();
 
     const ok = await operatorC.rpc("verify_facility", { p_facility_id: targetId, p_verified: true });
     expect(ok.error).toBeNull();
@@ -108,5 +111,14 @@ describe.runIf(canRun)("facility verification RPCs against kickr-test (Slice 2)"
       p_facility_type: null, p_tier: null, p_offerings: null,
     } as unknown as UpdateMetadataArgs);
     expect(deniedHost.error?.message).toMatch(/not authorized/i);
+
+    // manager (a portal admin, but NOT an operator) and anon are also denied.
+    // Fully-populated non-null payload so no cast is needed.
+    const fullArgs = {
+      p_facility_id: targetId, p_name: "Hax", p_address: "A", p_city: "C", p_zip: "Z",
+      p_facility_type: "multi", p_tier: 2, p_offerings: ["x"],
+    };
+    expect((await managerC.rpc("update_facility_metadata", fullArgs)).error).not.toBeNull();
+    expect((await anonClient().rpc("update_facility_metadata", fullArgs)).error).not.toBeNull();
   });
 });
