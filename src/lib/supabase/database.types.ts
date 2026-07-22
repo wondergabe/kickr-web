@@ -98,6 +98,8 @@ export type Database = {
           tier: number | null
           timezone: string
           verified: boolean
+          verified_at: string | null
+          verified_by: string | null
           zip: string | null
         }
         Insert: {
@@ -117,6 +119,8 @@ export type Database = {
           tier?: number | null
           timezone?: string
           verified?: boolean
+          verified_at?: string | null
+          verified_by?: string | null
           zip?: string | null
         }
         Update: {
@@ -136,6 +140,8 @@ export type Database = {
           tier?: number | null
           timezone?: string
           verified?: boolean
+          verified_at?: string | null
+          verified_by?: string | null
           zip?: string | null
         }
         Relationships: []
@@ -861,6 +867,38 @@ export type Database = {
           tier: number | null
           timezone: string
           verified: boolean
+          verified_at: string | null
+          verified_by: string | null
+          zip: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "facilities"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      list_unverified_facilities: {
+        Args: never
+        Returns: {
+          address: string | null
+          city: string | null
+          contact_phone: string | null
+          created_at: string
+          facility_type: string | null
+          id: string
+          latitude: number | null
+          longitude: number | null
+          name: string
+          offerings: Json | null
+          photo_url: string | null
+          source: string | null
+          status: Database["public"]["Enums"]["facility_status"]
+          tier: number | null
+          timezone: string
+          verified: boolean
+          verified_at: string | null
+          verified_by: string | null
           zip: string | null
         }[]
         SetofOptions: {
@@ -917,8 +955,25 @@ export type Database = {
         Returns: string
       }
       submit_venue_lead: { Args: { p: Json }; Returns: string }
+      update_facility_metadata: {
+        Args: {
+          p_address: string
+          p_city: string
+          p_facility_id: string
+          p_facility_type: string
+          p_name: string
+          p_offerings: Json
+          p_tier: number
+          p_zip: string
+        }
+        Returns: undefined
+      }
       update_slot_price: {
         Args: { p_new_price: number; p_slot_id: string }
+        Returns: undefined
+      }
+      verify_facility: {
+        Args: { p_facility_id: string; p_verified: boolean }
         Returns: undefined
       }
     }
