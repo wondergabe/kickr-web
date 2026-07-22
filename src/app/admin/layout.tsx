@@ -54,6 +54,14 @@ export default async function AdminLayout({
                   Claims
                 </Link>
               ) : null}
+              {operator ? (
+                <Link
+                  href="/admin/facilities/verify"
+                  className="hidden text-sm font-medium text-muted transition-colors hover:text-foreground sm:block"
+                >
+                  Verify
+                </Link>
+              ) : null}
               {user?.email ? (
                 <span
                   className="hidden max-w-56 truncate text-sm text-muted sm:block"
