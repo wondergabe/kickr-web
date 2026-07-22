@@ -94,7 +94,7 @@ export default function Home() {
 
             {/* Device */}
             <Reveal delay={160} className="flex justify-center lg:justify-end">
-              <PhoneMockup />
+              <PhoneMockup animated />
             </Reveal>
           </div>
         </Section>

@@ -92,3 +92,173 @@ body {
     animation: kickr-float 8.5s ease-in-out infinite;
   }
 }
+
+/*
+ * Hero app demo — an autonomous, looping product tour inside the phone:
+ * browse the feed, tap a game, press Join, land on "you're in". Pure CSS,
+ * transform/opacity only. Stacked screens crossfade + slide; two "tap" cursors
+ * press the game card and the Join button in time with the transitions.
+ * Reduced-motion viewers just see the static feed (base state below).
+ */
+.demo-join,
+.demo-done,
+.demo-cursor-1,
+.demo-cursor-2 {
+  opacity: 0;
+}
+
+@keyframes kickr-demo-feed {
+  0%,
+  20% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  26%,
+  92% {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  98%,
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes kickr-demo-join {
+  0%,
+  20% {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  26%,
+  50% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  56%,
+  100% {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+@keyframes kickr-demo-done {
+  0%,
+  50% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  56%,
+  90% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+@keyframes kickr-demo-hl {
+  0%,
+  12% {
+    box-shadow: 0 0 0 0 rgba(28, 168, 97, 0);
+    transform: scale(1);
+  }
+  17% {
+    box-shadow: 0 0 0 2px rgba(28, 168, 97, 0.55);
+    transform: scale(0.99);
+  }
+  23%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(28, 168, 97, 0);
+    transform: scale(1);
+  }
+}
+@keyframes kickr-demo-joinbtn {
+  0%,
+  42% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(0.95);
+  }
+  49%,
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes kickr-demo-cursor1 {
+  0%,
+  6% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  10% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  16% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  20% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  25%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@keyframes kickr-demo-cursor2 {
+  0%,
+  38% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  41% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  45% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  49% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  54%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .demo-anim .demo-feed {
+    animation: kickr-demo-feed 11s ease-in-out infinite;
+    will-change: opacity, transform;
+  }
+  .demo-anim .demo-join {
+    animation: kickr-demo-join 11s ease-in-out infinite;
+    will-change: opacity, transform;
+  }
+  .demo-anim .demo-done {
+    animation: kickr-demo-done 11s ease-in-out infinite;
+    will-change: opacity, transform;
+  }
+  .demo-anim .demo-hl {
+    animation: kickr-demo-hl 11s ease-in-out infinite;
+  }
+  .demo-anim .demo-joinbtn {
+    animation: kickr-demo-joinbtn 11s ease-in-out infinite;
+  }
+  .demo-anim .demo-cursor-1 {
+    animation: kickr-demo-cursor1 11s ease-in-out infinite;
+  }
+  .demo-anim .demo-cursor-2 {
+    animation: kickr-demo-cursor2 11s ease-in-out infinite;
+  }
+}
