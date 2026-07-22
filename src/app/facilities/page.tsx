@@ -58,8 +58,8 @@ const benefits = [
 
 const money = [
   {
-    step: "You set the price",
-    body: "Publish the field time you want to fill and set your rate. You stay in control of your pricing.",
+    step: "You set the details",
+    body: "Publish the field time you want to fill, at the times and prices that work for you. Nothing goes live without you.",
   },
   {
     step: "We fill the slots",
@@ -67,7 +67,7 @@ const money = [
   },
   {
     step: "You get paid",
-    body: "Regular payouts on your rate. No cash at the door, no chasing players, no reconciliation.",
+    body: "Steady payouts on a regular schedule. No cash at the door, no chasing players, no reconciliation.",
   },
 ];
 
@@ -136,12 +136,12 @@ export default function FacilitiesPage() {
         </div>
       </Section>
 
-      {/* How the money works */}
+      {/* Simple and on your terms */}
       <Section>
         <Reveal className="max-w-2xl">
-          <Eyebrow>How the money works</Eyebrow>
+          <Eyebrow>Simple and on your terms</Eyebrow>
           <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-            You keep the pricing power.
+            You stay in control.
           </h2>
         </Reveal>
         <div className="mt-10 grid gap-5 sm:grid-cols-3">
