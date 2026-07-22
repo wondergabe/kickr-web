@@ -25,7 +25,7 @@ const roster = [
 // spots open, momentum up — never "sold out".
 const games = [
   {
-    venue: "Riverside Sports Dome",
+    venue: "Summit Indoor Soccer",
     city: "Centennial",
     time: "7:00 PM",
     distance: "0.8 mi",
@@ -38,8 +38,8 @@ const games = [
     hot: false,
   },
   {
-    venue: "Eastside Turf Center",
-    city: "Denver",
+    venue: "Foothills Sports Dome",
+    city: "Littleton",
     time: "8:30 PM",
     distance: "2.4 mi",
     format: "7v7",
@@ -141,7 +141,7 @@ function FeedScreen() {
           <span className="text-[10px] font-medium text-muted">in 2h 15m</span>
         </div>
         <p className="mt-1.5 text-[14px] font-extrabold leading-tight tracking-tight">
-          Marina Turf
+          Front Range Fieldhouse
         </p>
         <p className="text-[11px] text-muted">5v5 · Tonight at 7:00 PM</p>
       </div>
@@ -256,7 +256,7 @@ function JoinScreen() {
         <p className="text-[10px] font-semibold uppercase tracking-wide text-brand-600">
           Tonight · 7:00 PM
         </p>
-        <p className="mt-0.5 text-lg font-extrabold tracking-tight">Marina Turf</p>
+        <p className="mt-0.5 text-lg font-extrabold tracking-tight">Front Range Fieldhouse</p>
         <p className="text-[11px] text-muted">5v5 · Indoor · All levels</p>
       </div>
 
@@ -302,7 +302,7 @@ function DoneScreen() {
         <IconCheck className="h-8 w-8" />
       </span>
       <p className="mt-4 text-xl font-extrabold tracking-tight">You’re in!</p>
-      <p className="mt-1 text-[13px] font-bold">Marina Turf</p>
+      <p className="mt-1 text-[13px] font-bold">Front Range Fieldhouse</p>
       <p className="text-[11px] text-muted">Tonight · 7:00 PM · 5v5</p>
       <span className="mt-4 rounded-full bg-brand/12 px-3 py-1 text-[11px] font-semibold text-brand-600">
         See you on the pitch

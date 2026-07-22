@@ -141,7 +141,7 @@ export function LaunchBanner() {
                   </span>
                   <div className="text-left leading-tight">
                     <p className="text-[13px] font-bold">You’re in</p>
-                    <p className="text-[11px] text-white/75">Marina Turf · 7:00 PM</p>
+                    <p className="text-[11px] text-white/75">Front Range Fieldhouse</p>
                   </div>
                 </div>
               </FloatingChip>

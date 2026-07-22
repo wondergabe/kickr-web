@@ -139,7 +139,7 @@ export default function Home() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted">Tonight · 7:00 PM</p>
-                  <p className="mt-0.5 font-semibold">Marina Turf · 5-a-side</p>
+                  <p className="mt-0.5 font-semibold">Front Range Fieldhouse · 5-a-side</p>
                 </div>
                 <Badge live>Filling up</Badge>
               </div>

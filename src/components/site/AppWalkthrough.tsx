@@ -19,9 +19,9 @@ function MiniPhone({ children }: { children: React.ReactNode }) {
 
 /* — Screen 1: the games feed — */
 const feed = [
-  { venue: "Marina Turf", time: "7:00 PM", meta: "5v5 · 0.8 mi", count: "7/10" },
-  { venue: "Riverside Dome", time: "8:30 PM", meta: "7v7 · 2.4 mi", count: "9/14" },
-  { venue: "Eastside Center", time: "9:15 PM", meta: "5v5 · 3.1 mi", count: "4/10" },
+  { venue: "Front Range Fieldhouse", time: "7:00 PM", meta: "5v5 · 0.8 mi", count: "7/10" },
+  { venue: "Summit Indoor Soccer", time: "8:30 PM", meta: "7v7 · 2.4 mi", count: "9/14" },
+  { venue: "Foothills Sports Dome", time: "9:15 PM", meta: "5v5 · 3.1 mi", count: "4/10" },
 ];
 
 function ScreenFind() {
@@ -124,7 +124,7 @@ function ScreenPlay() {
       </div>
       <div className="mt-2 rounded-xl bg-brand/8 p-2.5">
         <p className="text-[9px] font-semibold text-brand-700">
-          You&apos;re confirmed for Marina Turf
+          You&apos;re confirmed for Front Range Fieldhouse
         </p>
         <p className="text-[8px] text-muted">Tonight · 7:00 PM · bring your boots</p>
       </div>
