@@ -140,8 +140,8 @@ src/                  app code (see §3 layers)
 tests/                db-integration suite + support (env loader, fixtures, clients)
 supabase/             baseline.sql (verified schema), pending/ (rehearsal SQL),
                       functions/ (edge-function source backups) — READMEs inside
-docs/                 BUILDING (handoff/history) · DEPLOY (launch runbook) ·
-                      CLAIMS_HANDOFF + PORTAL_HANDOFF (session contracts) · this file
+docs/                 this file · DEPLOY (launch runbook) ·
+                      PROD_PROMOTION_FACILITIES (migration promotion) · APP_STORE_* (ASO/privacy)
 scripts/              gen-brand-assets.mjs (icons/OG image from the brand mark)
 .github/              CI + PR template (TDD/security checklist)
 CONTRIBUTING.md       the process: TDD loop, test taxonomy, security rules
@@ -163,8 +163,8 @@ Deliberately tracked, not hidden — full runbook in [DEPLOY.md](DEPLOY.md):
    coverage in `tests/db/facilityClaims.integration.test.ts`, and the claim UI
    now runs on the real `src/lib/db/claims.ts` layer (the old seam is a
    re-export). Prod does **not** have the migration yet — founder approval,
-   then apply and record it in the iOS repo's migrations. Contract:
-   [CLAIMS_HANDOFF.md](CLAIMS_HANDOFF.md).
+   then apply and record it in the iOS repo's migrations (see
+   [PROD_PROMOTION_FACILITIES.md](PROD_PROMOTION_FACILITIES.md) Bundle B).
 5. **One rehearsal migration is deliberately held back** (revoking hosts'
    direct `matches` UPDATE) until the iOS app ships its `host_update_match`
    swap — kickr-test-only until then.

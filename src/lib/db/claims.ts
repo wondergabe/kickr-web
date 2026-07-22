@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 
 /*
- * Facility claims — the manager self-onboarding flow (docs/CLAIMS_HANDOFF.md).
+ * Facility claims — the manager self-onboarding flow.
  * Each function maps 1:1 to a SECURITY DEFINER RPC on the shared Supabase
  * project (migration: supabase/pending/20260720154500_facility_claims.sql).
  * Write violations throw the database's message verbatim — the UI surfaces it.

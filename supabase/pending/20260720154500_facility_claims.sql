@@ -2,7 +2,7 @@
 -- Reaches prod ONLY after founder approval, recorded as a dated migration in the
 -- iOS repo's Game Finded/supabase/migrations/ (the single migration home).
 --
--- Facility claims: the manager self-onboarding gate (docs/CLAIMS_HANDOFF.md).
+-- Facility claims: the manager self-onboarding gate.
 -- A fresh signup has no portal access; they claim an existing facility, the
 -- operator reviews, and approval inserts the facility_managers row — that row IS
 -- the grant. Modeled on the host_applications flow (pending/approved/rejected +

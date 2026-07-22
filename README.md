@@ -18,7 +18,8 @@ npm run dev        # http://localhost:3000
 ```
 
 Copy `.env.example` → `.env.local` (Supabase URL + publishable key — never the
-service-role key). Machine-specific setup quirks: [docs/BUILDING.md](docs/BUILDING.md) §1.
+service-role key). Node 24; on Windows the repo lives outside iCloud to keep
+`node_modules` off sync.
 
 ## Scripts
 
@@ -38,7 +39,7 @@ src/content/     Data modules driving SEO pages (cities, venues, resources…)
 src/lib/         auth/ · db/ (typed data access) · seo/ · supabase/ · routing/
 tests/           DB-integration suite (runs against kickr-test, never prod)
 supabase/        kickr-test schema mirror + edge-function source backups (docs inside)
-docs/            BUILDING (handoff) · DEPLOY (runbook) · portal/claims contracts
+docs/            ARCHITECTURE (system deep-dive) · DEPLOY + PROD_PROMOTION (runbooks) · APP_STORE (ASO/privacy)
 scripts/         Brand-asset generation
 ```
 

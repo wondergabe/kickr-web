@@ -53,7 +53,7 @@ function submitArgs(facilityId: string, overrides?: Record<string, string>) {
   };
 }
 
-describe.runIf(canRun)("facility claims against kickr-test (CLAIMS_HANDOFF)", () => {
+describe.runIf(canRun)("facility claims against kickr-test", () => {
   let fx: PortalFixture;
   // Extra claimants so each review path owns its own state.
   let approvee: TestUser;

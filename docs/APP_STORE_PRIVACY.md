@@ -47,8 +47,8 @@ Advertising, Developer's Advertising/Marketing, or Analytics.
 - **Health & Fitness (Health, Fitness)** — `game_stats` (goals/assists/self-rating) is
   gameplay data, **not** HealthKit or the Motion & Fitness API. Do not select.
 - **Diagnostics (Crash Data, Performance Data)** — no Sentry / Crashlytics / analytics SDK
-  in the codebase (`docs/BUILDING.md:143`: "No analytics. No error monitoring."). Select
-  only if the iOS app itself links a crash/telemetry SDK.
+  in this codebase (no analytics, no error monitoring). Select only if the iOS app itself
+  links a crash/telemetry SDK.
 - **Browsing History / Search History** — nothing stored per user (no search-log or
   view-history table).
 - **Advertising Data, Contacts, Sensitive Info, Surroundings, Body** — none.
