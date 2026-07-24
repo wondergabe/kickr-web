@@ -12,8 +12,9 @@ import {
   itemListNode,
   type JsonLdNode,
 } from "@/lib/seo/schema";
+import { applyPageMetaOverride } from "@/lib/seo/pageMeta";
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: "Venues hosting pickup soccer",
   description:
     "The fields and facilities where kickr pickup soccer runs — addresses, surfaces, and formats. Venues go live as their games do.",
@@ -25,6 +26,10 @@ export const metadata: Metadata = {
     url: "https://getkickr.com/venues",
   },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return applyPageMetaOverride("/venues", baseMetadata);
+}
 
 const crumbs: Crumb[] = [{ label: "Home", href: "/" }, { label: "Venues" }];
 

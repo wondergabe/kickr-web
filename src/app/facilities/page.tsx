@@ -11,7 +11,7 @@ import {
   IconChart,
   IconRefresh,
 } from "@/components/ui/icons";
-import { facilityFaqs } from "@/content/faqs";
+import { facilityFaqs as staticFacilityFaqs } from "@/content/faqs";
 import { JsonLd } from "@/lib/seo/JsonLd";
 import {
   graph,
@@ -19,8 +19,14 @@ import {
   breadcrumbListNode,
   facilitiesServiceNode,
 } from "@/lib/seo/schema";
+import { applyPageMetaOverride } from "@/lib/seo/pageMeta";
+import { publicClient } from "@/lib/supabase/public";
+import { listFaqs } from "@/lib/db/seo";
 
-export const metadata: Metadata = {
+// Editable in /admin/seo → revalidated on save; this is a time-based backstop.
+export const revalidate = 300;
+
+const baseMetadata: Metadata = {
   title: "For facilities",
   description:
     "Turn your empty field hours into booked, paid pickup games. kickr handles discovery, rosters, payments, and refunds — you set your price.",
@@ -32,6 +38,22 @@ export const metadata: Metadata = {
     url: "https://getkickr.com/facilities",
   },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return applyPageMetaOverride("/facilities", baseMetadata);
+}
+
+/** DB-backed FAQs (mapped to the {q,a} shape FAQ/faqPageNode expect), falling
+ *  back to the static snapshot on any DB hiccup. */
+async function loadFacilityFaqs() {
+  try {
+    const rows = await listFaqs(publicClient, "facilities");
+    if (rows.length === 0) return staticFacilityFaqs;
+    return rows.map((r) => ({ q: r.question, a: r.answer }));
+  } catch {
+    return staticFacilityFaqs;
+  }
+}
 
 const benefits = [
   {
@@ -86,7 +108,9 @@ const steps = [
   },
 ];
 
-export default function FacilitiesPage() {
+export default async function FacilitiesPage() {
+  const facilityFaqs = await loadFacilityFaqs();
+
   return (
     <>
       <JsonLd

@@ -311,3 +311,45 @@ export async function deleteSpoke(
   });
   if (error) throw new Error(error.message);
 }
+
+// ── Display gates ────────────────────────────────────────────────────────────
+// The DB already refuses to persist a blank title/quick-answer/meta-description
+// (table + RPC checks); these gate the one thing it doesn't enforce — that a
+// guide has enough substance to be worth a page — so a draft with zero
+// sections saved mid-edit never ships as thin content.
+
+/** A pillar is displayable once it has at least one real section. */
+export function isDisplayablePillar(pillar: SeoPillar): boolean {
+  return pillar.sections.length >= 1 && pillar.sections.some((s) => s.paragraphs.length > 0);
+}
+
+/** A spoke is displayable once it has at least one real section. */
+export function isDisplayableSpoke(spoke: SeoSpoke): boolean {
+  return spoke.sections.length >= 1 && spoke.sections.some((s) => s.paragraphs.length > 0);
+}
+
+// ── Safe reads for public pages ─────────────────────────────────────────────
+// A DB hiccup (or, pre-prod-promotion, the migration simply not being live yet)
+// must never crash a build or 500 a public page — degrade to "no guides yet"
+// instead, same as the empty-state /resources already renders when nothing is
+// published. Every other function in this module intentionally throws; these
+// two exist specifically for public route/generateStaticParams call sites.
+
+export async function listPillarsSafe(supabase: Client): Promise<SeoPillar[]> {
+  try {
+    return await listPillars(supabase);
+  } catch {
+    return [];
+  }
+}
+
+export async function listSpokesSafe(
+  supabase: Client,
+  pillarSlug?: string,
+): Promise<SeoSpoke[]> {
+  try {
+    return await listSpokes(supabase, pillarSlug);
+  } catch {
+    return [];
+  }
+}

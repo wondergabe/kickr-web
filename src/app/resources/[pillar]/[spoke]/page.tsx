@@ -4,29 +4,50 @@ import { Section, Eyebrow } from "@/components/ui/Section";
 import { Breadcrumbs, type Crumb } from "@/components/content/Breadcrumbs";
 import { QuickAnswer } from "@/components/content/QuickAnswer";
 import { RelatedLinks } from "@/components/content/RelatedLinks";
-import { publishablePillars, publishableSpokes } from "@/content/resources";
+import { publicClient } from "@/lib/supabase/public";
+import {
+  listPillarsSafe,
+  listSpokesSafe,
+  isDisplayablePillar,
+  isDisplayableSpoke,
+} from "@/lib/db/seo";
 import { JsonLd } from "@/lib/seo/JsonLd";
 import { graph, breadcrumbListNode, articleNode } from "@/lib/seo/schema";
+import { applyPageMetaOverride } from "@/lib/seo/pageMeta";
 
 /**
  * Spoke article — answers ONE long-tail query, links UP to its pillar with
  * descriptive anchor text. Never links sideways to sibling spokes.
+ * dynamicParams: a spoke the operator adds after the last build still
+ * resolves on first request, then caches like the rest.
  */
-export const dynamicParams = false;
+export const dynamicParams = true;
+export const revalidate = 300;
 
-export function generateStaticParams() {
-  return publishableSpokes().map((s) => ({
-    pillar: s.pillarSlug,
-    spoke: s.slug,
-  }));
+export async function generateStaticParams() {
+  const [pillars, spokes] = await Promise.all([
+    listPillarsSafe(publicClient),
+    listSpokesSafe(publicClient),
+  ]);
+  const livePillarSlugs = new Set(
+    pillars.filter(isDisplayablePillar).map((p) => p.slug),
+  );
+  return spokes
+    .filter((s) => livePillarSlugs.has(s.pillarSlug) && isDisplayableSpoke(s))
+    .map((s) => ({ pillar: s.pillarSlug, spoke: s.slug }));
 }
 
-function getSpoke(pillarSlug: string, spokeSlug: string) {
-  const spoke = publishableSpokes().find(
-    (s) => s.pillarSlug === pillarSlug && s.slug === spokeSlug,
-  );
-  const pillar = publishablePillars().find((p) => p.slug === pillarSlug);
-  return spoke && pillar ? { spoke, pillar } : undefined;
+async function getSpoke(pillarSlug: string, spokeSlug: string) {
+  const [pillars, spokes] = await Promise.all([
+    listPillarsSafe(publicClient),
+    listSpokesSafe(publicClient, pillarSlug),
+  ]);
+  const pillar = pillars.find((p) => p.slug === pillarSlug);
+  const spoke = spokes.find((s) => s.slug === spokeSlug);
+  if (!pillar || !isDisplayablePillar(pillar) || !spoke || !isDisplayableSpoke(spoke)) {
+    return undefined;
+  }
+  return { pillar, spoke };
 }
 
 export async function generateMetadata({
@@ -35,10 +56,10 @@ export async function generateMetadata({
   params: Promise<{ pillar: string; spoke: string }>;
 }): Promise<Metadata> {
   const { pillar: pillarSlug, spoke: spokeSlug } = await params;
-  const found = getSpoke(pillarSlug, spokeSlug);
+  const found = await getSpoke(pillarSlug, spokeSlug);
   if (!found) return {};
   const path = `/resources/${found.pillar.slug}/${found.spoke.slug}`;
-  return {
+  return applyPageMetaOverride(path, {
     title: found.spoke.title,
     description: found.spoke.metaDescription,
     alternates: { canonical: path },
@@ -48,7 +69,7 @@ export async function generateMetadata({
       url: `https://getkickr.com${path}`,
       type: "article",
     },
-  };
+  });
 }
 
 export default async function SpokePage({
@@ -57,7 +78,7 @@ export default async function SpokePage({
   params: Promise<{ pillar: string; spoke: string }>;
 }) {
   const { pillar: pillarSlug, spoke: spokeSlug } = await params;
-  const found = getSpoke(pillarSlug, spokeSlug);
+  const found = await getSpoke(pillarSlug, spokeSlug);
   if (!found) notFound();
 
   const { spoke, pillar } = found;
@@ -78,7 +99,7 @@ export default async function SpokePage({
             headline: spoke.title,
             description: spoke.metaDescription,
             datePublished: spoke.datePublished,
-            updated: spoke.updated,
+            updated: spoke.updatedAt,
           }),
           breadcrumbListNode(path, crumbs),
         )}
@@ -92,8 +113,8 @@ export default async function SpokePage({
         </h1>
         <p className="mt-4 text-sm text-muted">
           Updated{" "}
-          <time dateTime={spoke.updated}>
-            {new Date(`${spoke.updated}T00:00:00Z`).toLocaleDateString("en-US", {
+          <time dateTime={spoke.updatedAt}>
+            {new Date(spoke.updatedAt).toLocaleDateString("en-US", {
               year: "numeric",
               month: "long",
               day: "numeric",

@@ -15,13 +15,31 @@ import {
   IconCalendarCheck,
   IconUsers,
 } from "@/components/ui/icons";
-import { playerFaqs } from "@/content/faqs";
+import { playerFaqs as staticPlayerFaqs } from "@/content/faqs";
 import { JsonLd } from "@/lib/seo/JsonLd";
 import { graph, faqPageNode, breadcrumbListNode } from "@/lib/seo/schema";
+import { applyPageMetaOverride } from "@/lib/seo/pageMeta";
+import { publicClient } from "@/lib/supabase/public";
+import { listFaqs } from "@/lib/db/seo";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-};
+// Editable in /admin/seo → revalidated on save; this is a time-based backstop.
+export const revalidate = 300;
+
+export async function generateMetadata(): Promise<Metadata> {
+  return applyPageMetaOverride("/", { alternates: { canonical: "/" } });
+}
+
+/** DB-backed FAQs (mapped to the {q,a} shape FAQ/faqPageNode expect), falling
+ *  back to the static snapshot on any DB hiccup. */
+async function loadPlayerFaqs() {
+  try {
+    const rows = await listFaqs(publicClient, "home");
+    if (rows.length === 0) return staticPlayerFaqs;
+    return rows.map((r) => ({ q: r.question, a: r.answer }));
+  } catch {
+    return staticPlayerFaqs;
+  }
+}
 
 const playerValues = [
   {
@@ -41,7 +59,9 @@ const playerValues = [
   },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const playerFaqs = await loadPlayerFaqs();
+
   return (
     <>
       <JsonLd

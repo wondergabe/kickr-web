@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/site/LegalPage";
+import { applyPageMetaOverride } from "@/lib/seo/pageMeta";
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: "Privacy Policy",
   description:
     "How kickr collects, uses, and protects your information across the kickr app and website.",
   openGraph: { title: "kickr — Privacy Policy", url: "https://getkickr.com/privacy" },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return applyPageMetaOverride("/privacy", baseMetadata);
+}
 
 // NOTE (pre-launch): This is a solid, kickr-specific starting policy — NOT legal
 // advice. Have counsel review it, and fill every [bracketed] value, before you
@@ -15,7 +20,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="July 21, 2026"
+      updated="July 24, 2026"
       intro="This policy explains what information kickr collects, why we collect it, and the choices you have. It covers both the kickr app and this website."
     >
       <p>
@@ -47,8 +52,10 @@ export default function PrivacyPage() {
         <li>
           <strong>Device and usage data.</strong> Basic technical data (device
           type, app version, and, with permission, approximate location to show
-          nearby games). The website currently uses no advertising or
-          cross-site tracking cookies.
+          nearby games). On the website we also collect behavioral usage data
+          through analytics and advertising partners, as described in{" "}
+          <a href="#analytics-and-advertising">Analytics and advertising</a>{" "}
+          below.
         </li>
       </ul>
 
@@ -68,6 +75,27 @@ export default function PrivacyPage() {
         delivery — and only as needed to provide the service. Facilities and hosts
         see the limited information necessary to run a game (such as your display
         name on a roster). We may disclose information if required by law.
+      </p>
+
+      <h2 id="analytics-and-advertising">Analytics and advertising</h2>
+      <p>
+        We partner with Microsoft Clarity and Microsoft Advertising to capture
+        how you use and interact with our website through behavioral metrics,
+        heatmaps, and session replay to improve and market our
+        products/services. Website usage data is captured using first and
+        third-party cookies and other tracking technologies to determine the
+        popularity of products/services and online activity. Additionally, we
+        use this information for site optimization, fraud/security purposes, and
+        advertising. For more information about how Microsoft collects and uses
+        your data, visit the{" "}
+        <a
+          href="https://www.microsoft.com/privacy/privacystatement"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Microsoft Privacy Statement
+        </a>
+        .
       </p>
 
       <h2>Data retention</h2>

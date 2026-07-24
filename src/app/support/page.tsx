@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/site/LegalPage";
+import { applyPageMetaOverride } from "@/lib/seo/pageMeta";
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: "Support",
   description:
     "Get help with kickr — bookings, refunds, facilities, and account questions.",
   openGraph: { title: "kickr — Support", url: "https://getkickr.com/support" },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return applyPageMetaOverride("/support", baseMetadata);
+}
 
 export default function SupportPage() {
   return (

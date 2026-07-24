@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/site/LegalPage";
+import { applyPageMetaOverride } from "@/lib/seo/pageMeta";
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: "Terms of Service",
   description: "The terms that govern your use of the kickr app and website.",
   openGraph: { title: "kickr — Terms of Service", url: "https://getkickr.com/terms" },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return applyPageMetaOverride("/terms", baseMetadata);
+}
 
 // NOTE (pre-launch): Starting terms tailored to kickr — NOT legal advice. Have
 // counsel review and fill every [bracketed] value before publishing.

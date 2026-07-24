@@ -3,7 +3,8 @@ import { Section, Eyebrow } from "@/components/ui/Section";
 import { Breadcrumbs, type Crumb } from "@/components/content/Breadcrumbs";
 import { QuickAnswer } from "@/components/content/QuickAnswer";
 import { HubIndex } from "@/components/content/HubIndex";
-import { publishablePillars, spokesOfPillar } from "@/content/resources";
+import { publicClient } from "@/lib/supabase/public";
+import { listPillarsSafe, listSpokesSafe, isDisplayablePillar } from "@/lib/db/seo";
 import { JsonLd } from "@/lib/seo/JsonLd";
 import {
   graph,
@@ -11,8 +12,12 @@ import {
   itemListNode,
   type JsonLdNode,
 } from "@/lib/seo/schema";
+import { applyPageMetaOverride } from "@/lib/seo/pageMeta";
 
-export const metadata: Metadata = {
+// Editable in /admin/seo → revalidated on save; this is a time-based backstop.
+export const revalidate = 300;
+
+const baseMetadata: Metadata = {
   title: "Guides",
   description:
     "kickr's guides to pickup soccer — how games work, what to bring, how many players you need, and how to keep a run alive.",
@@ -25,10 +30,20 @@ export const metadata: Metadata = {
   },
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  return applyPageMetaOverride("/resources", baseMetadata);
+}
+
 const crumbs: Crumb[] = [{ label: "Home", href: "/" }, { label: "Guides" }];
 
-export default function ResourcesIndexPage() {
-  const livePillars = publishablePillars();
+export default async function ResourcesIndexPage() {
+  const [pillars, spokes] = await Promise.all([
+    listPillarsSafe(publicClient),
+    listSpokesSafe(publicClient),
+  ]);
+  const livePillars = pillars.filter(isDisplayablePillar);
+  const spokeCount = (pillarSlug: string) =>
+    spokes.filter((s) => s.pillarSlug === pillarSlug).length;
 
   const nodes: JsonLdNode[] = [breadcrumbListNode("/resources", crumbs)];
   if (livePillars.length > 0) {
@@ -68,7 +83,7 @@ export default function ResourcesIndexPage() {
             href: `/resources/${p.slug}`,
             title: p.title,
             description: p.metaDescription,
-            meta: `${spokesOfPillar(p.slug).length + 1} guides`,
+            meta: `${spokeCount(p.slug) + 1} guides`,
           }))}
         />
       </Section>

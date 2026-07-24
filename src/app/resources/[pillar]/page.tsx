@@ -4,23 +4,35 @@ import { Section, Eyebrow } from "@/components/ui/Section";
 import { Breadcrumbs, type Crumb } from "@/components/content/Breadcrumbs";
 import { QuickAnswer } from "@/components/content/QuickAnswer";
 import { RelatedLinks } from "@/components/content/RelatedLinks";
-import { publishablePillars, spokesOfPillar } from "@/content/resources";
+import { publicClient } from "@/lib/supabase/public";
+import { listPillarsSafe, listSpokesSafe, isDisplayablePillar } from "@/lib/db/seo";
 import { JsonLd } from "@/lib/seo/JsonLd";
 import {
   graph,
   breadcrumbListNode,
   collectionPageNode,
 } from "@/lib/seo/schema";
+import { applyPageMetaOverride } from "@/lib/seo/pageMeta";
 
-/** Pillar page — comprehensive topic coverage, linking DOWN to all spokes. */
-export const dynamicParams = false;
+/**
+ * Pillar page — comprehensive topic coverage, linking DOWN to all spokes.
+ * Pre-renders every currently-displayable pillar at build time; a pillar the
+ * operator adds afterward still resolves (dynamicParams) and is then cached
+ * like the rest, refreshed by /admin/seo's revalidatePath or this revalidate
+ * window.
+ */
+export const dynamicParams = true;
+export const revalidate = 300;
 
-export function generateStaticParams() {
-  return publishablePillars().map((p) => ({ pillar: p.slug }));
+export async function generateStaticParams() {
+  const pillars = await listPillarsSafe(publicClient);
+  return pillars.filter(isDisplayablePillar).map((p) => ({ pillar: p.slug }));
 }
 
-function getPillar(slug: string) {
-  return publishablePillars().find((p) => p.slug === slug);
+async function getPillar(slug: string) {
+  const pillars = await listPillarsSafe(publicClient);
+  const pillar = pillars.find((p) => p.slug === slug);
+  return pillar && isDisplayablePillar(pillar) ? pillar : undefined;
 }
 
 export async function generateMetadata({
@@ -29,10 +41,10 @@ export async function generateMetadata({
   params: Promise<{ pillar: string }>;
 }): Promise<Metadata> {
   const { pillar: slug } = await params;
-  const pillar = getPillar(slug);
+  const pillar = await getPillar(slug);
   if (!pillar) return {};
   const path = `/resources/${pillar.slug}`;
-  return {
+  return applyPageMetaOverride(path, {
     title: pillar.title,
     description: pillar.metaDescription,
     alternates: { canonical: path },
@@ -41,7 +53,7 @@ export async function generateMetadata({
       description: pillar.metaDescription,
       url: `https://getkickr.com${path}`,
     },
-  };
+  });
 }
 
 export default async function PillarPage({
@@ -50,11 +62,11 @@ export default async function PillarPage({
   params: Promise<{ pillar: string }>;
 }) {
   const { pillar: slug } = await params;
-  const pillar = getPillar(slug);
+  const pillar = await getPillar(slug);
   if (!pillar) notFound();
 
   const path = `/resources/${pillar.slug}`;
-  const children = spokesOfPillar(pillar.slug);
+  const children = await listSpokesSafe(publicClient, pillar.slug);
   const crumbs: Crumb[] = [
     { label: "Home", href: "/" },
     { label: "Guides", href: "/resources" },
@@ -69,7 +81,7 @@ export default async function PillarPage({
             path,
             name: pillar.title,
             description: pillar.metaDescription,
-            updated: pillar.updated,
+            updated: pillar.updatedAt,
           }),
           breadcrumbListNode(path, crumbs),
         )}
