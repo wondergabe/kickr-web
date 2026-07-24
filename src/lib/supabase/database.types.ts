@@ -629,6 +629,137 @@ export type Database = {
           },
         ]
       }
+      seo_faqs: {
+        Row: {
+          answer: string
+          id: string
+          page_group: string
+          question: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          answer: string
+          id?: string
+          page_group: string
+          question: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          answer?: string
+          id?: string
+          page_group?: string
+          question?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      seo_page_meta: {
+        Row: {
+          description: string | null
+          path: string
+          title: string | null
+          updated_at: string
+        }
+        Insert: {
+          description?: string | null
+          path: string
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          description?: string | null
+          path?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      seo_resource_pillars: {
+        Row: {
+          anchor: string
+          intro: string[]
+          meta_description: string
+          quick_answer: string
+          sections: Json
+          slug: string
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          anchor: string
+          intro?: string[]
+          meta_description: string
+          quick_answer: string
+          sections?: Json
+          slug: string
+          sort_order?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          anchor?: string
+          intro?: string[]
+          meta_description?: string
+          quick_answer?: string
+          sections?: Json
+          slug?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      seo_resource_spokes: {
+        Row: {
+          anchor: string
+          date_published: string
+          meta_description: string
+          pillar_slug: string
+          quick_answer: string
+          sections: Json
+          slug: string
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          anchor: string
+          date_published?: string
+          meta_description: string
+          pillar_slug: string
+          quick_answer: string
+          sections?: Json
+          slug: string
+          sort_order?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          anchor?: string
+          date_published?: string
+          meta_description?: string
+          pillar_slug?: string
+          quick_answer?: string
+          sections?: Json
+          slug?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seo_resource_spokes_pillar_slug_fkey"
+            columns: ["pillar_slug"]
+            isOneToOne: false
+            referencedRelation: "seo_resource_pillars"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
       slots: {
         Row: {
           base_price: number
@@ -751,6 +882,13 @@ export type Database = {
         Returns: undefined
       }
       create_facility_full: { Args: { payload: Json }; Returns: string }
+      delete_seo_faq: { Args: { p_id: string }; Returns: undefined }
+      delete_seo_page_meta: { Args: { p_path: string }; Returns: undefined }
+      delete_seo_pillar: { Args: { p_slug: string }; Returns: undefined }
+      delete_seo_spoke: {
+        Args: { p_pillar_slug: string; p_slug: string }
+        Returns: undefined
+      }
       facility_dashboard: {
         Args: { p_facility_id: string }
         Returns: {
@@ -792,6 +930,13 @@ export type Database = {
         }[]
       }
       generate_slots: { Args: { days_ahead?: number }; Returns: number }
+      get_seo_page_meta: {
+        Args: { p_path: string }
+        Returns: {
+          description: string
+          title: string
+        }[]
+      }
       host_match: {
         Args: {
           p_description: string
@@ -877,6 +1022,44 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      list_seo_faqs: {
+        Args: { p_group: string }
+        Returns: {
+          answer: string
+          id: string
+          question: string
+          sort_order: number
+        }[]
+      }
+      list_seo_pillars: {
+        Args: never
+        Returns: {
+          anchor: string
+          intro: string[]
+          meta_description: string
+          quick_answer: string
+          sections: Json
+          slug: string
+          sort_order: number
+          title: string
+          updated_at: string
+        }[]
+      }
+      list_seo_spokes: {
+        Args: { p_pillar_slug?: string }
+        Returns: {
+          anchor: string
+          date_published: string
+          meta_description: string
+          pillar_slug: string
+          quick_answer: string
+          sections: Json
+          slug: string
+          sort_order: number
+          title: string
+          updated_at: string
+        }[]
       }
       list_unverified_facilities: {
         Args: never
@@ -970,6 +1153,47 @@ export type Database = {
       }
       update_slot_price: {
         Args: { p_new_price: number; p_slot_id: string }
+        Returns: undefined
+      }
+      upsert_seo_faq: {
+        Args: {
+          p_answer: string
+          p_group: string
+          p_id?: string
+          p_question: string
+          p_sort_order?: number
+        }
+        Returns: string
+      }
+      upsert_seo_page_meta: {
+        Args: { p_description: string; p_path: string; p_title: string }
+        Returns: undefined
+      }
+      upsert_seo_pillar: {
+        Args: {
+          p_anchor: string
+          p_intro: string[]
+          p_meta_description: string
+          p_quick_answer: string
+          p_sections: Json
+          p_slug: string
+          p_sort_order?: number
+          p_title: string
+        }
+        Returns: undefined
+      }
+      upsert_seo_spoke: {
+        Args: {
+          p_anchor: string
+          p_date_published?: string
+          p_meta_description: string
+          p_pillar_slug: string
+          p_quick_answer: string
+          p_sections: Json
+          p_slug: string
+          p_sort_order?: number
+          p_title: string
+        }
         Returns: undefined
       }
       verify_facility: {
