@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -62,6 +63,12 @@ export default function RootLayout({
           <SiteFooter />
         </PublicChrome>
       </body>
+      {/* GA4 via Google tag (gtag.js). Loads after hydration and tracks
+          App Router client-side route changes automatically. Production only
+          so local dev traffic stays out of the GA4 property. */}
+      {process.env.NODE_ENV === "production" && (
+        <GoogleAnalytics gaId="G-M03CE9QXR9" />
+      )}
     </html>
   );
 }
