@@ -59,23 +59,23 @@ export const hostFaqs: Faq[] = [
 /** Rendered on `/facilities` (B2B landing). */
 export const facilityFaqs: Faq[] = [
   {
-    q: "How much does it cost?",
-    a: "Nothing upfront. You set your rate, players pay when they book, and you’re paid on the rate you set.",
+    q: "How much does it cost to partner with kickr?",
+    a: "Nothing upfront. You open the field hours you’d like to fill, and you’re paid for that time on a regular schedule — whether or not a game fills.",
   },
   {
     q: "How do payouts work?",
-    a: "Players pay when they book. You’re paid out on a regular schedule — no cash at the door, no chasing anyone down.",
+    a: "You’re paid for the field time you give us on a regular schedule, whether or not a game fills. No cash at the door, no chasing anyone down.",
   },
   {
-    q: "Do I keep control of my schedule and pricing?",
-    a: "Completely. You publish only the slots you want to fill, at the times and prices you choose. Nothing goes live without you.",
+    q: "Do I keep control of my schedule?",
+    a: "Completely. You open only the slots you want to fill, at the times that work for you. Nothing goes live without you.",
   },
   {
     q: "What happens with no-shows and refunds?",
-    a: "kickr handles it. Waitlists auto-promote, games that miss their minimum auto-cancel, and refunds go out automatically.",
+    a: "kickr handles it — waitlists auto-promote, games that miss their minimum auto-cancel, and refunds go out automatically. Either way, you’re paid for the time you opened up.",
   },
   {
-    q: "How do I get started?",
-    a: "Request access below. We’ll set up your venue — fields, hours, and pricing — and get your first slots live.",
+    q: "How do we get started?",
+    a: "Request an invite below. We’ll set up your venue — fields, hours, and formats — and bring your first games.",
   },
 ];

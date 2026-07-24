@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { WaitlistForm } from "@/components/WaitlistForm";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { Card, IconTile } from "@/components/ui/Card";
 import { Section, Eyebrow } from "@/components/ui/Section";
 import { Reveal } from "@/components/ui/Reveal";
@@ -29,12 +30,12 @@ export const revalidate = 300;
 const baseMetadata: Metadata = {
   title: "For facilities",
   description:
-    "Turn your empty field hours into booked, paid pickup games. kickr handles discovery, rosters, payments, and refunds — you set your price.",
+    "Partner with kickr to bring reliable pickup soccer to your fields. We fill your open hours with real games and run the logistics — and you’re paid for the field time you give us, whether or not a game fills.",
   alternates: { canonical: "/facilities" },
   openGraph: {
-    title: "kickr for facilities — fill your empty field hours",
+    title: "kickr for facilities — fill your fields with pickup soccer",
     description:
-      "Turn open field time into booked, paid pickup games. You set the price; kickr handles discovery, rosters, payments, and refunds.",
+      "Partner with kickr to fill your open field hours with reliable pickup games. We bring the players and run the logistics; you’re paid for the time, whether or not a game fills.",
     url: "https://getkickr.com/facilities",
   },
 };
@@ -58,53 +59,53 @@ async function loadFacilityFaqs() {
 const benefits = [
   {
     Icon: IconCalendarCheck,
-    title: "Publish in minutes",
-    body: "Open up field time from your phone. kickr turns each slot into a discoverable pickup game players can book.",
+    title: "You set the terms",
+    body: "Open only the hours you want to fill, at the times that suit you. Nothing goes live without your say-so.",
   },
   {
     Icon: IconCard,
-    title: "Payments handled",
-    body: "Players pay when they book. You’re paid for every game that runs — no roster-wrangling, no cash at the door.",
+    title: "Paid regardless",
+    body: "You’re paid for the field time you give us — whether or not a game fills. kickr carries the demand risk, not you.",
   },
   {
     Icon: IconRefresh,
-    title: "Rosters & refunds, automatic",
-    body: "Waitlists promote themselves, games that miss their minimum auto-cancel, and refunds go out without a support ticket.",
+    title: "We run the logistics",
+    body: "Discovery, rosters, waitlists, reminders, and refunds are all handled. You just keep the lights on.",
   },
   {
     Icon: IconChart,
-    title: "Dead-hours insights",
-    body: "See which slots fill and which sit empty, so you can price and schedule the hours that were going to waste.",
+    title: "See what’s working",
+    body: "See which hours draw the most players, so you can shape your schedule around real demand.",
   },
 ];
 
-const money = [
+const partnership = [
   {
-    step: "You set the details",
-    body: "Publish the field time you want to fill, at the times and prices that work for you. Nothing goes live without you.",
+    step: "You open the hours",
+    body: "Tell us the field time you’d like to fill. You choose the slots, formats, and times — nothing goes live without you.",
   },
   {
-    step: "We fill the slots",
-    body: "Discovery, rosters, and waitlists are handled — your open hours become booked pickup games.",
+    step: "We bring the games",
+    body: "kickr surfaces your open hours to players nearby and fills them with real, reliable pickup games.",
   },
   {
-    step: "You get paid",
-    body: "Steady payouts on a regular schedule. No cash at the door, no chasing players, no reconciliation.",
+    step: "You’re paid for the time",
+    body: "You’re paid for the hours you give us on a regular schedule — whether or not a game fills. No cash at the door, no chasing anyone.",
   },
 ];
 
 const steps = [
   {
     title: "Tell us about your facility",
-    body: "Request access below. We’ll set your venue up and map your fields, hours, and pricing.",
+    body: "Request an invite below and we’ll set your venue up — fields, hours, and formats.",
   },
   {
-    title: "Publish your open slots",
-    body: "Release the field time you want to fill. Each slot becomes a bookable pickup game.",
+    title: "Open your first hours",
+    body: "Release the field time you’d like to fill. Each slot becomes a bookable pickup game.",
   },
   {
-    title: "Watch empty hours fill",
-    body: "Players discover, book, and pay. You keep your fields busy and get paid on your terms.",
+    title: "We fill them with games",
+    body: "Players discover, book, and play. You keep your fields active and get paid for the time.",
   },
 ];
 
@@ -133,13 +134,19 @@ export default async function FacilitiesPage() {
         <Reveal className="max-w-2xl">
           <Badge dot>For facilities</Badge>
           <h1 className="mt-6 text-balance text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">
-            Fill your empty field hours.
+            Fill your fields with reliable pickup soccer.
           </h1>
           <p className="mt-5 text-lg text-muted">
-            kickr turns your open slots into booked, paid pickup games. You set your
-            price — we handle discovery, rosters, payments, and refunds.
-            Request early access and we’ll set your venue up.
+            kickr partners with indoor soccer facilities to turn open field time
+            into real, reliable pickup games. We bring the players and run the
+            logistics — discovery, rosters, and payments — and you’re paid for the
+            hours you give us, whether or not a game fills.
           </p>
+          <div className="mt-8">
+            <Button href="#request-access" size="lg">
+              Request an invite
+            </Button>
+          </div>
         </Reveal>
       </Section>
 
@@ -163,13 +170,13 @@ export default async function FacilitiesPage() {
       {/* Simple and on your terms */}
       <Section>
         <Reveal className="max-w-2xl">
-          <Eyebrow>Simple and on your terms</Eyebrow>
+          <Eyebrow>How the partnership works</Eyebrow>
           <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-            You stay in control.
+            We bring the games. You stay in control.
           </h2>
         </Reveal>
         <div className="mt-10 grid gap-5 sm:grid-cols-3">
-          {money.map((m, i) => (
+          {partnership.map((m, i) => (
             <Reveal key={m.step} delay={i * 90}>
               <Card className="h-full">
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand/12 text-base font-bold text-brand">
@@ -223,19 +230,19 @@ export default async function FacilitiesPage() {
       <Section id="request-access">
         <div className="grid items-start gap-10 lg:grid-cols-2">
           <div>
-            <Eyebrow>Early access</Eyebrow>
+            <Eyebrow>Partner with kickr</Eyebrow>
             <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-              Get your facility on kickr.
+              Bring kickr to your facility.
             </h2>
             <p className="mt-4 text-lg text-muted">
-              We’re onboarding facilities now. Tell us about your venue and we’ll
-              reach out to get you set up.
+              We’re partnering with facilities now. Tell us about your venue and
+              we’ll reach out to get you set up.
             </p>
             <ul className="mt-6 space-y-3 text-foreground">
               {[
-                "Publish open field time in minutes",
-                "Automatic rosters, waitlists, and refunds",
-                "Dead-hours insights so you price smart",
+                "We bring the players — you open the hours",
+                "Paid for your field time, whether or not a game fills",
+                "Rosters, waitlists, reminders, and refunds handled",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3">
                   <span className="mt-1 text-brand">✓</span>
