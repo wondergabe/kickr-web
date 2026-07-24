@@ -50,6 +50,35 @@ Caveat: its timestamp (`...200720154500`) is **before** prod's head, so the CLI 
 out-of-order. **Rename it to a fresh current timestamp** (e.g. `20260721200000_facility_claims.sql`)
 when you drop it into the iOS repo, the same way `portal_operators` was renumbered on prod.
 
+## Bundle C — SEO content editing (operator-editable page meta / FAQs / guides)
+
+Powers the **/admin/seo** editor and the DB-backed public FAQ + /resources
+content. Two migrations, both timestamped after prod's head, so they slot in
+without renumbering. Apply in filename order:
+
+| # | file (in `kickr-web/supabase/pending/`) | effect |
+|---|---|---|
+| 1 | `20260724080000_seo_content.sql` | tables `seo_page_meta`, `seo_faqs`, `seo_resource_pillars`, `seo_resource_spokes` (RLS on, no direct grants) + public read RPCs + `is_portal_operator()`-gated write RPCs |
+| 2 | `20260724080100_seo_content_seed.sql` | seeds the tables with the FAQ/resources content already live (so the editor opens on parity, not blank) |
+
+Depends only on `is_portal_operator()` (already on prod). **Until this bundle is
+on prod, the web app degrades gracefully** — `listPillarsSafe`/`listSpokesSafe`
+swallow the "function not found" error and public pages fall back to their empty
+state / the `src/content/faqs.ts` snapshot, so shipping the web app before this
+promotion is safe. After applying, /resources reads from the DB and /admin/seo
+becomes usable by any `portal_operator`.
+
+Verify on prod after applying:
+
+```sql
+-- tables present (expect 4 rows)
+select tablename from pg_tables where schemaname='public' and tablename like 'seo_%';
+-- seed landed (expect 10 faqs, 1 pillar, 2 spokes)
+select (select count(*) from seo_faqs) faqs,
+       (select count(*) from seo_resource_pillars) pillars,
+       (select count(*) from seo_resource_spokes) spokes;
+```
+
 ## Steps (Mac, in the iOS repo)
 
 ```bash
