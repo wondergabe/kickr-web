@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -67,7 +68,18 @@ export default function RootLayout({
           App Router client-side route changes automatically. Production only
           so local dev traffic stays out of the GA4 property. */}
       {process.env.NODE_ENV === "production" && (
-        <GoogleAnalytics gaId="G-M03CE9QXR9" />
+        <>
+          <GoogleAnalytics gaId="G-M03CE9QXR9" />
+          {/* Microsoft Clarity (gtag.js-style loader). afterInteractive so it
+              loads post-hydration without blocking first paint. */}
+          <Script id="ms-clarity" strategy="afterInteractive">
+            {`(function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "xrd2yhcdhf");`}
+          </Script>
+        </>
       )}
     </html>
   );
