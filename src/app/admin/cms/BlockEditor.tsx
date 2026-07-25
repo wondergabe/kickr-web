@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BlockRenderer } from "@/components/cms/BlockRenderer";
 import { CmsPageHeader } from "@/components/cms/CmsPageHeader";
 import { BLOCK_MENU, BLOCK_REGISTRY } from "@/lib/cms/blocks/registry";
@@ -32,51 +32,56 @@ export function BlockEditor({
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [device, setDevice] = useState<"mobile" | "desktop">("desktop");
 
-  const commit = useCallback(
-    (next: Block[]) => {
-      setBlocks(next);
-      onChange(next);
-    },
-    [onChange],
-  );
+  // Every mutation is a functional update: two clicks landing in the same batch
+  // would otherwise both read the pre-click array and one would be lost.
+  // `onChange` is reported from an effect so the mutators stay side-effect-free.
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+  useEffect(() => {
+    onChangeRef.current(blocks);
+  }, [blocks]);
 
   const add = (type: BlockType) => {
     const block = BLOCK_REGISTRY[type].defaults();
-    commit([...blocks, block]);
+    setBlocks((prev) => [...prev, block]);
     setExpanded(block.id);
     setMode("edit");
   };
 
   const setField = (id: string, key: string, value: unknown) =>
-    commit(blocks.map((b) => (b.id === id ? ({ ...b, [key]: value } as Block) : b)));
+    setBlocks((prev) => prev.map((b) => (b.id === id ? ({ ...b, [key]: value } as Block) : b)));
 
-  const move = (id: string, by: number) => {
-    const i = blocks.findIndex((b) => b.id === id);
-    const to = i + by;
-    if (i < 0 || to < 0 || to >= blocks.length) return;
-    const next = [...blocks];
-    [next[i], next[to]] = [next[to], next[i]];
-    commit(next);
-  };
+  const move = (id: string, by: number) =>
+    setBlocks((prev) => {
+      const i = prev.findIndex((b) => b.id === id);
+      const to = i + by;
+      if (i < 0 || to < 0 || to >= prev.length) return prev;
+      const next = [...prev];
+      [next[i], next[to]] = [next[to], next[i]];
+      return next;
+    });
 
   const duplicate = (id: string) => {
-    const i = blocks.findIndex((b) => b.id === id);
-    if (i < 0) return;
-    // Deep copy so the twin's list items aren't the original's list items.
-    const copy = { ...structuredClone(blocks[i]), id: newBlockId() } as Block;
-    commit([...blocks.slice(0, i + 1), copy, ...blocks.slice(i + 1)]);
-    setExpanded(copy.id);
+    const copyId = newBlockId();
+    setBlocks((prev) => {
+      const i = prev.findIndex((b) => b.id === id);
+      if (i < 0) return prev;
+      // Deep copy so the twin's list items aren't the original's list items.
+      const copy = { ...structuredClone(prev[i]), id: copyId } as Block;
+      return [...prev.slice(0, i + 1), copy, ...prev.slice(i + 1)];
+    });
+    setExpanded(copyId);
   };
 
-  const remove = (id: string) => commit(blocks.filter((b) => b.id !== id));
+  const remove = (id: string) => setBlocks((prev) => prev.filter((b) => b.id !== id));
 
   const segBtn = (active: boolean) =>
     [
       "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
       active ? "bg-brand text-white" : "text-muted hover:text-foreground",
     ].join(" ");
-
-  const previewBlocks = useMemo(() => blocks, [blocks]);
 
   return (
     <div className="overflow-hidden rounded-card border border-border bg-card">
@@ -198,7 +203,7 @@ export function BlockEditor({
               title={title || "Untitled page"}
               spacing={blocks.length > 0 ? "sm" : "md"}
             />
-            <BlockRenderer blocks={previewBlocks} />
+            <BlockRenderer blocks={blocks} />
           </DevicePreview>
           <p className="mt-2 text-center text-xs text-secondary">
             {device === "mobile" ? "Phone width (390px)" : "Desktop width"} · exactly how the page
