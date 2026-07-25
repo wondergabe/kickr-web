@@ -1,11 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { savePageAction, deletePageAction, type CmsFormState } from "./actions";
+import { BlockEditor } from "./BlockEditor";
 import { Editor } from "./Editor";
 import { Button } from "@/components/ui/Button";
 import { slugProblem, slugify } from "@/lib/cms/slug";
+import type { Block } from "@/lib/cms/blocks/types";
 import type { CmsPage } from "@/lib/db/cms";
 
 const initial: CmsFormState = {};
@@ -20,7 +22,19 @@ export function PageForm({ page }: { page?: CmsPage }) {
   const [slug, setSlug] = useState(page?.slug ?? "");
   const [title, setTitle] = useState(page?.title ?? "");
   const [bodyHtml, setBodyHtml] = useState(page?.bodyHtml ?? "");
+  const [blocks, setBlocks] = useState<Block[]>(page?.bodyJson ?? []);
   const [status, setStatus] = useState(page?.status ?? "draft");
+
+  // New pages are built from blocks. A page written before the builder keeps its
+  // single-body editor until the operator chooses to convert it — silently
+  // re-housing someone's existing page is not ours to do.
+  const [usingBuilder, setUsingBuilder] = useState(isNew || (page?.bodyJson.length ?? 0) > 0);
+
+  const convertToBlocks = useCallback(() => {
+    const html = bodyHtml.trim();
+    setBlocks(html ? [{ id: crypto.randomUUID(), type: "richText", html }] : []);
+    setUsingBuilder(true);
+  }, [bodyHtml]);
 
   // A newly-created page: move to its real edit URL so refresh/links work.
   useEffect(() => {
@@ -35,7 +49,8 @@ export function PageForm({ page }: { page?: CmsPage }) {
   return (
     <div className="space-y-6">
       <form action={action} className="space-y-4">
-        <input type="hidden" name="bodyHtml" value={bodyHtml} />
+        <input type="hidden" name="bodyHtml" value={usingBuilder ? "" : bodyHtml} />
+        <input type="hidden" name="bodyJson" value={JSON.stringify(usingBuilder ? blocks : [])} />
         <input type="hidden" name="status" value={status} />
 
         <div>
@@ -112,9 +127,24 @@ export function PageForm({ page }: { page?: CmsPage }) {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-muted">Body</label>
+          <label className="block text-xs font-medium text-muted">Page</label>
           <div className="mt-1">
-            <Editor initialHtml={page?.bodyHtml ?? ""} onChange={setBodyHtml} />
+            {usingBuilder ? (
+              <BlockEditor initialBlocks={blocks} title={title} onChange={setBlocks} />
+            ) : (
+              <div className="space-y-2">
+                <Editor initialHtml={page?.bodyHtml ?? ""} onChange={setBodyHtml} />
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button type="button" variant="secondary" size="sm" onClick={convertToBlocks}>
+                    Rebuild with blocks
+                  </Button>
+                  <span className="text-xs text-secondary">
+                    Moves this page into the block builder. Your writing becomes the first text
+                    block — nothing is saved until you hit publish.
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

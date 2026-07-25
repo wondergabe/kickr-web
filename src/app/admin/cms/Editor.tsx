@@ -7,7 +7,7 @@ import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import { Callout, CtaButton } from "./extensions";
 import { CmsProse } from "@/components/cms/CmsProse";
-import { browserClient } from "@/lib/supabase/browser";
+import { uploadCmsMedia, UPLOAD_FAILED } from "./upload";
 
 /** Toolbar button. `active` reflects the current selection's marks/nodes. */
 function TBtn({
@@ -109,15 +109,22 @@ function Toolbar({
 }
 
 /**
- * WYSIWYG body editor with curated mobile-safe blocks and a live device preview.
- * Emits HTML via `onChange`; the server action sanitizes before persisting.
+ * WYSIWYG rich-text editor with curated mobile-safe blocks and a live device
+ * preview. Emits HTML via `onChange`; the server action sanitizes before
+ * persisting.
+ *
+ * `compact` drops the preview toggle and shrinks the writing area — the mode for
+ * a rich-text *field inside a block*, where the page builder already previews
+ * the whole page and a second preview of one field would only be noise.
  */
 export function Editor({
   initialHtml,
   onChange,
+  compact = false,
 }: {
   initialHtml: string;
   onChange: (html: string) => void;
+  compact?: boolean;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -146,7 +153,7 @@ export function Editor({
     editorProps: {
       attributes: {
         class:
-          "min-h-[24rem] px-4 py-3 outline-none " +
+          `${compact ? "min-h-[10rem]" : "min-h-[24rem]"} px-4 py-3 outline-none ` +
           "[&_h2]:mt-6 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-4 [&_h3]:text-xl [&_h3]:font-semibold " +
           "[&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:mt-3 [&_ol]:list-decimal [&_ol]:pl-6 " +
           "[&_blockquote]:mt-3 [&_blockquote]:border-l-4 [&_blockquote]:border-brand/30 [&_blockquote]:pl-4 [&_blockquote]:italic " +
@@ -180,19 +187,10 @@ export function Editor({
       setUploadError(null);
       setUploading(true);
       try {
-        const supabase = browserClient();
-        const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-        const key = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-        const { error } = await supabase.storage
-          .from("cms-media")
-          .upload(key, file, { cacheControl: "31536000", upsert: false });
-        if (error) throw error;
-        const { data } = supabase.storage.from("cms-media").getPublicUrl(key);
-        editor.chain().focus().setImage({ src: data.publicUrl, alt: file.name }).run();
+        const url = await uploadCmsMedia(file);
+        editor.chain().focus().setImage({ src: url, alt: file.name }).run();
       } catch (e) {
-        setUploadError(
-          e instanceof Error ? e.message : "Upload failed — are you signed in as the operator?",
-        );
+        setUploadError(e instanceof Error ? e.message : UPLOAD_FAILED);
       } finally {
         setUploading(false);
       }
@@ -217,7 +215,14 @@ export function Editor({
   return (
     <div className="overflow-hidden rounded-card border border-border bg-card">
       {/* Sticky control bar: formatting (edit mode) + edit/preview switch. */}
-      <div className="sticky top-16 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/85 px-2 py-1.5 backdrop-blur">
+      <div
+        className={[
+          "z-10 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/85 px-2 py-1.5 backdrop-blur",
+          // A nested field editor must not stick — several of them on one screen
+          // would pin a stack of toolbars under the header.
+          compact ? "" : "sticky top-16",
+        ].join(" ")}
+      >
         {mode === "edit" ? (
           <Toolbar
             editor={editor}
@@ -235,14 +240,20 @@ export function Editor({
             </button>
           </div>
         )}
-        <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
-          <button type="button" className={segBtn(mode === "edit")} onClick={() => setMode("edit")}>
-            Edit
-          </button>
-          <button type="button" className={segBtn(mode === "preview")} onClick={() => setMode("preview")}>
-            Preview
-          </button>
-        </div>
+        {!compact && (
+          <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
+            <button type="button" className={segBtn(mode === "edit")} onClick={() => setMode("edit")}>
+              Edit
+            </button>
+            <button
+              type="button"
+              className={segBtn(mode === "preview")}
+              onClick={() => setMode("preview")}
+            >
+              Preview
+            </button>
+          </div>
+        )}
       </div>
 
       <input
