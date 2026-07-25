@@ -1,20 +1,35 @@
 import type { MetadataRoute } from "next";
 import { absoluteUrl } from "@/lib/seo/site";
 import { staticPages } from "@/content/pages";
+import { publicClient } from "@/lib/supabase/public";
+import { listPublishedPagesSafe } from "@/lib/db/cms";
+
+// Published CMS pages come from the DB; refresh on a timer (admin publish also
+// revalidatePath's this route).
+export const revalidate = 300;
 
 /**
- * Root sitemap: the static marketing/legal pages only. Programmatic hubs ship
- * their own per-hub sitemaps (src/app/<hub>/sitemap.ts); robots.ts lists all
- * of them.
+ * Root sitemap: the static marketing/legal pages plus any operator-published
+ * standalone CMS pages (/{slug}). Programmatic hubs ship their own per-hub
+ * sitemaps; robots.ts lists all of them.
  *
- * <lastmod> comes from each record's `updated` field — never `new Date()`,
- * which would stamp every route on every build and make lastmod meaningless.
+ * <lastmod> comes from each record's real updated date — never `new Date()`.
  */
-export default function sitemap(): MetadataRoute.Sitemap {
-  return staticPages.map((page) => ({
-    url: absoluteUrl(page.path),
-    lastModified: page.updated,
-    changeFrequency: page.changeFrequency,
-    priority: page.priority,
-  }));
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const cmsPages = await listPublishedPagesSafe(publicClient);
+
+  return [
+    ...staticPages.map((page) => ({
+      url: absoluteUrl(page.path),
+      lastModified: page.updated,
+      changeFrequency: page.changeFrequency,
+      priority: page.priority,
+    })),
+    ...cmsPages.map((page) => ({
+      url: absoluteUrl(`/${page.slug}`),
+      lastModified: page.updatedAt,
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
+  ];
 }
