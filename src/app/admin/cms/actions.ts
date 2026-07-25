@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { upsertPage, setPageStatus, deletePage, type CmsStatus } from "@/lib/db/cms";
 import { sanitizeCmsHtml } from "@/lib/cms/sanitize";
+import { parseAndSanitizeBlocks } from "@/lib/cms/blocks/sanitizeBlocks";
 import { slugProblem } from "@/lib/cms/slug";
 
 export type CmsFormState = { ok?: boolean; error?: string; slug?: string };
@@ -16,7 +17,14 @@ function revalidateForSlug(slug: string) {
   revalidatePath("/admin/cms");
 }
 
-/** Create or update a page. Body HTML is sanitized here before it is stored. */
+/**
+ * Create or update a page. The body arrives as the block editor's JSON and is
+ * sanitized here — this is the only door into the table, so a block that can't
+ * render safely never reaches the database.
+ *
+ * `bodyHtml` is still accepted for pages authored before the page builder; the
+ * renderer prefers blocks and falls back to it when there are none.
+ */
 export async function savePageAction(
   _prev: CmsFormState,
   formData: FormData,
@@ -25,7 +33,11 @@ export async function savePageAction(
   const title = String(formData.get("title") ?? "");
   const metaDescription = String(formData.get("metaDescription") ?? "");
   const ogImageUrl = String(formData.get("ogImageUrl") ?? "");
-  const bodyHtml = sanitizeCmsHtml(String(formData.get("bodyHtml") ?? ""));
+  const bodyJson = parseAndSanitizeBlocks(String(formData.get("bodyJson") ?? "[]"));
+  // Once a page has blocks it is a built page; the legacy body would only be
+  // dead weight the renderer never reaches.
+  const bodyHtml =
+    bodyJson.length > 0 ? "" : sanitizeCmsHtml(String(formData.get("bodyHtml") ?? ""));
   const status = (String(formData.get("status") ?? "draft") as CmsStatus);
 
   const problem = slugProblem(slug);
@@ -37,7 +49,7 @@ export async function savePageAction(
   const supabase = await createClient();
   try {
     await upsertPage(supabase, {
-      slug, title, metaDescription, ogImageUrl, bodyHtml, bodyJson: [], status,
+      slug, title, metaDescription, ogImageUrl, bodyHtml, bodyJson, status,
     });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not save." };
