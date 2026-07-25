@@ -20,7 +20,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="July 24, 2026"
+      updated="July 25, 2026"
       intro="This policy explains what information kickr collects, why we collect it, and the choices you have. It covers both the kickr app and this website."
     >
       <p>
@@ -96,6 +96,23 @@ export default function PrivacyPage() {
           Microsoft Privacy Statement
         </a>
         .
+      </p>
+
+      <h2 id="email">Email</h2>
+      <p>
+        We send email through Resend. When we email you — a waitlist reply, a
+        launch update, or an outreach message to a facility — we record whether
+        links in that message are clicked, so we can tell which messages are
+        useful and follow up appropriately. Those links route through a kickr
+        tracking subdomain before redirecting you to the destination. We do not
+        use tracking pixels to record whether a message was opened.
+      </p>
+      <p>
+        Mail providers and corporate security filters often fetch links
+        automatically to scan them, so this data is approximate and we do not
+        treat it as proof that any particular person read a message. Every
+        marketing email includes an unsubscribe link, and unsubscribing stops
+        further email from us.
       </p>
 
       <h2>Data retention</h2>
