@@ -70,6 +70,14 @@ export default async function AdminLayout({
                   SEO
                 </Link>
               ) : null}
+              {operator ? (
+                <Link
+                  href="/admin/cms"
+                  className="hidden text-sm font-medium text-muted transition-colors hover:text-foreground sm:block"
+                >
+                  Pages
+                </Link>
+              ) : null}
               {user?.email ? (
                 <span
                   className="hidden max-w-56 truncate text-sm text-muted sm:block"

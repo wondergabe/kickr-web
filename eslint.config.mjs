@@ -29,6 +29,8 @@ const eslintConfig = defineConfig([
     // Supabase Edge Functions are Deno code with their own tooling — not part of
     // the Next build, and they use the `Deno` global tsc/eslint here don't know.
     "supabase/functions/**",
+    // Standalone tooling/hooks dir (not part of the Next app source).
+    "claude-seo/**",
   ]),
 ]);
 

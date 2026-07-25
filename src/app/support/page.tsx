@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPage } from "@/components/site/LegalPage";
 import { applyPageMetaOverride } from "@/lib/seo/pageMeta";
 
@@ -43,15 +44,15 @@ export default function SupportPage() {
         </li>
         <li>
           <strong>Running a facility.</strong> Want to list open field time? See{" "}
-          <a href="/facilities">kickr for facilities</a> or email{" "}
+          <Link href="/facilities">kickr for facilities</Link> or email{" "}
           <a href="mailto:hello@getkickr.com">hello@getkickr.com</a>.
         </li>
       </ul>
 
       <h2>Privacy and terms</h2>
       <p>
-        Read our <a href="/privacy">Privacy Policy</a> and{" "}
-        <a href="/terms">Terms of Service</a> for how kickr works and how we handle
+        Read our <Link href="/privacy">Privacy Policy</Link> and{" "}
+        <Link href="/terms">Terms of Service</Link> for how kickr works and how we handle
         your information.
       </p>
     </LegalPage>
