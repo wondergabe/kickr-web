@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LoginForm } from "./LoginForm";
 import { safeReturnTo } from "@/lib/auth/adminGuard";
 import { KickrMark } from "@/components/brand/KickrMark";
+import { PlayerAccountNotice } from "./playerAccount";
 
 // Private sign-in for facility managers: never indexed, never in a sitemap.
 export const metadata: Metadata = {
@@ -13,9 +14,9 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ returnTo?: string }>;
+  searchParams: Promise<{ returnTo?: string; player?: string }>;
 }) {
-  const { returnTo } = await searchParams;
+  const { returnTo, player } = await searchParams;
   const dest = safeReturnTo(returnTo);
 
   return (
@@ -32,6 +33,13 @@ export default async function LoginPage({
           </p>
         </div>
         <div className="mt-8">
+          {/* Set by the password-reset bounce: the reset completed, but the
+              account has no facility side, so it never got a portal session. */}
+          {player ? (
+            <div className="mb-4">
+              <PlayerAccountNotice />
+            </div>
+          ) : null}
           <LoginForm returnTo={dest} />
         </div>
       </main>

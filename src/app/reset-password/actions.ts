@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { describePasswordProblem } from "@/app/signup/password";
+import { hasPortalAccess } from "@/lib/auth/portalAccess";
 
 export type ResetPasswordState = { error?: string };
 
@@ -38,6 +39,15 @@ export async function updatePassword(
         error.message ||
         "Could not update your password. Request a new link and try again.",
     };
+  }
+
+  // Recovery mints a session for whoever holds the link, and app players share
+  // this auth pool — so the same portal/player rule as sign-in applies. Their
+  // new password is set (they asked for it; it works in the app); what they
+  // don't get is a portal session.
+  if (!(await hasPortalAccess(supabase, user))) {
+    await supabase.auth.signOut();
+    redirect("/login?player=1");
   }
 
   redirect("/admin");

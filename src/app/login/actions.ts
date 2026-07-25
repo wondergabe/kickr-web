@@ -3,8 +3,17 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { safeReturnTo } from "@/lib/auth/adminGuard";
+import { hasPortalAccess } from "@/lib/auth/portalAccess";
+import { PLAYER_ACCOUNT_MESSAGE } from "./playerAccount";
 
-export type LoginState = { error?: string };
+export type LoginState = {
+  error?: string;
+  /**
+   * Set when the credentials were correct but the account has no facility side
+   * — the form uses it to point them at the app instead of at a retry.
+   */
+  playerAccount?: boolean;
+};
 
 /**
  * Signs a user in with email + password (spec A2/A3/A6).
@@ -27,10 +36,22 @@ export async function login(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
 
   if (error) {
     return { error: "Invalid email or password." };
+  }
+
+  // Right credentials, wrong product. The app and the portal share one Supabase
+  // auth pool, so a player's app login works here too — refuse it and drop the
+  // session rather than landing them in a portal with nothing for them. An
+  // account that is both (plays in the app, manages a venue here) passes.
+  if (!(await hasPortalAccess(supabase, data.user))) {
+    await supabase.auth.signOut();
+    return { error: PLAYER_ACCOUNT_MESSAGE, playerAccount: true };
   }
 
   redirect(returnTo);

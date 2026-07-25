@@ -6,6 +6,7 @@ import { login, type LoginState } from "@/app/login/actions";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui/Field";
+import { PlayerAccountNotice } from "./playerAccount";
 
 const initialState: LoginState = {};
 
@@ -45,13 +46,22 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
           </div>
         </div>
 
-        {state.error && (
-          <p
-            role="alert"
-            className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-700"
-          >
-            {state.error}
-          </p>
+        {/* A player account isn't a failed sign-in — the password was right, the
+            product is wrong — so it gets the notice with a way out, not a red
+            "try again" banner. */}
+        {state.playerAccount ? (
+          <div className="mt-4">
+            <PlayerAccountNotice />
+          </div>
+        ) : (
+          state.error && (
+            <p
+              role="alert"
+              className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-700"
+            >
+              {state.error}
+            </p>
+          )
         )}
 
         <Button
