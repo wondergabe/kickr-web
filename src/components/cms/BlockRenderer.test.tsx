@@ -1,0 +1,147 @@
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { BlockRenderer } from "./BlockRenderer";
+import { BLOCK_REGISTRY } from "@/lib/cms/blocks/registry";
+import { BLOCK_TYPES, type Block } from "@/lib/cms/blocks/types";
+
+describe("BlockRenderer", () => {
+  it("renders a hero's eyebrow, heading, sub-line and CTA", () => {
+    const { container } = render(
+      <BlockRenderer
+        blocks={[
+          {
+            id: "h1",
+            type: "hero",
+            eyebrow: "kickr",
+            heading: "Play tonight",
+            subheading: "Games that actually run.",
+            ctaLabel: "Find a game",
+            ctaHref: "/games",
+            align: "left",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { level: 2, name: "Play tonight" })).toBeInTheDocument();
+    expect(screen.getByText("Games that actually run.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Find a game" })).toHaveAttribute("href", "/games");
+    // No CTA fields → no button at all.
+    expect(container.querySelector("a[href='']")).toBeNull();
+  });
+
+  it("stacks the feature grid on phones and splits it only from sm: up", () => {
+    const { container } = render(
+      <BlockRenderer
+        blocks={[
+          {
+            id: "f1",
+            type: "featureGrid",
+            heading: "Why kickr",
+            columns: 3,
+            items: [
+              { icon: "calendar", title: "Games that run", text: "Enough players, every time." },
+              { icon: "🏟️", title: "Real pitches", text: "Indoor turf, booked and paid for." },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    const grid = container.querySelector(".grid");
+    expect(grid?.className).toContain("sm:grid-cols-2");
+    expect(grid?.className).toContain("lg:grid-cols-3");
+    // Mobile-first: no unprefixed multi-column class.
+    expect(grid?.className).not.toMatch(/(^|\s)grid-cols-/);
+    expect(screen.getByText("Real pitches")).toBeInTheDocument();
+    // An unknown icon key falls through as an emoji rather than disappearing.
+    expect(screen.getByText("🏟️")).toBeInTheDocument();
+  });
+
+  it("puts the image column last on desktop when imagePosition is right", () => {
+    const { container } = render(
+      <BlockRenderer
+        blocks={[
+          {
+            id: "i1",
+            type: "imageText",
+            imageUrl: "https://cdn.example.com/turf.jpg",
+            imagePosition: "right",
+            heading: "Indoor turf",
+            html: "<p>Booked and paid for.</p>",
+          },
+        ]}
+      />,
+    );
+
+    const img = container.querySelector("img");
+    expect(img).toHaveAttribute("src", "https://cdn.example.com/turf.jpg");
+    expect(img?.className).toContain("w-full");
+    expect(img?.className).toContain("h-auto");
+    expect(img?.closest("div")?.className).toContain("lg:order-2");
+  });
+
+  it("renders FAQ answers into the DOM so the schema stays honest", () => {
+    render(
+      <BlockRenderer
+        blocks={[
+          {
+            id: "q1",
+            type: "faq",
+            heading: "Common questions",
+            items: [{ q: "How long is a game?", a: "Sixty minutes." }],
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("How long is a game?")).toBeInTheDocument();
+    expect(screen.getByText("Sixty minutes.")).toBeInTheDocument();
+  });
+
+  it("renders rich text and a CTA banner", () => {
+    render(
+      <BlockRenderer
+        blocks={[
+          { id: "r1", type: "richText", html: "<p>Just some words.</p>" },
+          {
+            id: "c1",
+            type: "ctaBanner",
+            heading: "Ready to play?",
+            ctaLabel: "Get the app",
+            ctaHref: "/download",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Just some words.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Get the app" })).toHaveAttribute("href", "/download");
+  });
+
+  it("skips an unknown block type instead of crashing", () => {
+    const { container } = render(
+      <BlockRenderer
+        blocks={[
+          { id: "x1", type: "carousel" } as unknown as Block,
+          { id: "r1", type: "richText", html: "<p>Still here.</p>" },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Still here.")).toBeInTheDocument();
+    expect(container.textContent).not.toContain("carousel");
+  });
+
+  it("never emits an <h1> — the page title owns it", () => {
+    const blocks = BLOCK_TYPES.map((type) => BLOCK_REGISTRY[type].defaults());
+    const { container } = render(<BlockRenderer blocks={blocks} />);
+    expect(container.querySelectorAll("h1")).toHaveLength(0);
+  });
+
+  it("renders every registry default without throwing", () => {
+    for (const type of BLOCK_TYPES) {
+      const { container } = render(<BlockRenderer blocks={[BLOCK_REGISTRY[type].defaults()]} />);
+      expect(container).toBeTruthy();
+    }
+  });
+});
