@@ -33,13 +33,13 @@ describe.runIf(canRun)("CMS pages against kickr-test", () => {
   it("blocks anon and non-operator writes", async () => {
     const anonRes = await anon.rpc("upsert_cms_page", {
       p_slug: draftSlug, p_title: "x", p_meta_description: "", p_og_image_url: "",
-      p_body_html: "<p>x</p>", p_status: "draft",
+      p_body_html: "<p>x</p>", p_body_json: [], p_status: "draft",
     });
     expect(anonRes.error).not.toBeNull();
 
     const mgrRes = await managerC.rpc("upsert_cms_page", {
       p_slug: draftSlug, p_title: "x", p_meta_description: "", p_og_image_url: "",
-      p_body_html: "<p>x</p>", p_status: "draft",
+      p_body_html: "<p>x</p>", p_body_json: [], p_status: "draft",
     });
     expect(mgrRes.error?.message).toMatch(/not authorized/i);
   });
@@ -47,13 +47,13 @@ describe.runIf(canRun)("CMS pages against kickr-test", () => {
   it("operator creates a draft and a published page", async () => {
     const d = await operatorC.rpc("upsert_cms_page", {
       p_slug: draftSlug, p_title: "Draft page", p_meta_description: "A draft.",
-      p_og_image_url: "", p_body_html: "<p>draft body</p>", p_status: "draft",
+      p_og_image_url: "", p_body_html: "<p>draft body</p>", p_body_json: [], p_status: "draft",
     });
     expect(d.error).toBeNull();
 
     const p = await operatorC.rpc("upsert_cms_page", {
       p_slug: pubSlug, p_title: "Published page", p_meta_description: "Live.",
-      p_og_image_url: "", p_body_html: "<h2>Hello</h2><p>live body</p>", p_status: "published",
+      p_og_image_url: "", p_body_html: "<h2>Hello</h2><p>live body</p>", p_body_json: [], p_status: "published",
     });
     expect(p.error).toBeNull();
   });
@@ -72,6 +72,29 @@ describe.runIf(canRun)("CMS pages against kickr-test", () => {
 
     const draft = await anon.rpc("get_cms_page", { p_slug: draftSlug });
     expect(draft.data ?? []).toHaveLength(0);
+  });
+
+  it("round-trips page-builder blocks through body_json", async () => {
+    const blocks = [
+      { id: "b1", type: "hero", heading: "Play tonight", align: "center" },
+      { id: "b2", type: "faq", items: [{ q: "How long?", a: "60 minutes." }] },
+    ];
+    const saved = await operatorC.rpc("upsert_cms_page", {
+      p_slug: pubSlug, p_title: "Published page", p_meta_description: "Live.",
+      p_og_image_url: "", p_body_html: "", p_body_json: blocks, p_status: "published",
+    });
+    expect(saved.error).toBeNull();
+
+    const { data } = await anon.rpc("get_cms_page", { p_slug: pubSlug });
+    expect(data?.[0]?.body_json).toEqual(blocks);
+  });
+
+  it("rejects a body_json that is not an array of blocks", async () => {
+    const bad = await operatorC.rpc("upsert_cms_page", {
+      p_slug: pubSlug, p_title: "Published page", p_meta_description: "",
+      p_og_image_url: "", p_body_html: "", p_body_json: { nope: true }, p_status: "published",
+    });
+    expect(bad.error?.message).toMatch(/array of blocks/i);
   });
 
   it("operator can get the draft (preview) and list all pages", async () => {
@@ -102,13 +125,13 @@ describe.runIf(canRun)("CMS pages against kickr-test", () => {
   it("rejects a bad slug and an over-long meta description", async () => {
     const badSlug = await operatorC.rpc("upsert_cms_page", {
       p_slug: "Bad Slug", p_title: "x", p_meta_description: "", p_og_image_url: "",
-      p_body_html: "", p_status: "draft",
+      p_body_html: "", p_body_json: [], p_status: "draft",
     });
     expect(badSlug.error?.message).toMatch(/kebab-case/i);
 
     const longMeta = await operatorC.rpc("upsert_cms_page", {
       p_slug: `${draftSlug}-2`, p_title: "x", p_meta_description: "x".repeat(161),
-      p_og_image_url: "", p_body_html: "", p_status: "draft",
+      p_og_image_url: "", p_body_html: "", p_body_json: [], p_status: "draft",
     });
     expect(longMeta.error).not.toBeNull();
   });

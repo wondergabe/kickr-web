@@ -83,6 +83,7 @@ export type Database = {
       cms_pages: {
         Row: {
           body_html: string
+          body_json: Json
           created_at: string
           meta_description: string | null
           og_image_url: string | null
@@ -94,6 +95,7 @@ export type Database = {
         }
         Insert: {
           body_html?: string
+          body_json?: Json
           created_at?: string
           meta_description?: string | null
           og_image_url?: string | null
@@ -105,6 +107,7 @@ export type Database = {
         }
         Update: {
           body_html?: string
+          body_json?: Json
           created_at?: string
           meta_description?: string | null
           og_image_url?: string | null
@@ -923,6 +926,7 @@ export type Database = {
         Args: { p_slug: string }
         Returns: {
           body_html: string
+          body_json: Json
           meta_description: string
           og_image_url: string
           published_at: string
@@ -962,6 +966,7 @@ export type Database = {
           p_meta_description: string
           p_og_image_url: string
           p_body_html: string
+          p_body_json: Json
           p_status: string
         }
         Returns: undefined

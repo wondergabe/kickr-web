@@ -36,7 +36,9 @@ export async function savePageAction(
 
   const supabase = await createClient();
   try {
-    await upsertPage(supabase, { slug, title, metaDescription, ogImageUrl, bodyHtml, status });
+    await upsertPage(supabase, {
+      slug, title, metaDescription, ogImageUrl, bodyHtml, bodyJson: [], status,
+    });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not save." };
   }

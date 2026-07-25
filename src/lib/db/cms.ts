@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/supabase/database.types";
+import type { Database, Json } from "@/lib/supabase/database.types";
+import { coerceBlocks, type Block } from "@/lib/cms/blocks/types";
 
 /*
  * CMS pages — operator-authored standalone pages at /{slug}, edited in the
@@ -20,7 +21,10 @@ export type CmsPage = {
   title: string;
   metaDescription: string | null;
   ogImageUrl: string | null;
+  /** Legacy single-body HTML — rendered only when `bodyJson` is empty. */
   bodyHtml: string;
+  /** The page builder's blocks; empty for pages authored before the builder. */
+  bodyJson: Block[];
   status: CmsStatus;
   publishedAt: string | null;
   updatedAt: string;
@@ -66,6 +70,7 @@ export async function getPage(supabase: Client, slug: string): Promise<CmsPage |
     metaDescription: r.meta_description,
     ogImageUrl: r.og_image_url,
     bodyHtml: r.body_html,
+    bodyJson: coerceBlocks(r.body_json),
     status: r.status as CmsStatus,
     publishedAt: r.published_at,
     updatedAt: r.updated_at,
@@ -94,6 +99,8 @@ export type UpsertPageInput = {
   ogImageUrl: string;
   /** Already sanitized by the caller (server action). */
   bodyHtml: string;
+  /** Already sanitized + validated by the caller (sanitizeBlocks). */
+  bodyJson: Block[];
   status: CmsStatus;
 };
 
@@ -104,6 +111,7 @@ export async function upsertPage(supabase: Client, input: UpsertPageInput): Prom
     p_meta_description: input.metaDescription,
     p_og_image_url: input.ogImageUrl,
     p_body_html: input.bodyHtml,
+    p_body_json: input.bodyJson as unknown as Json,
     p_status: input.status,
   });
   if (error) throw new Error(error.message);
