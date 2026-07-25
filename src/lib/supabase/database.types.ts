@@ -80,6 +80,42 @@ export type Database = {
           },
         ]
       }
+      cms_pages: {
+        Row: {
+          body_html: string
+          created_at: string
+          meta_description: string | null
+          og_image_url: string | null
+          published_at: string | null
+          slug: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          body_html?: string
+          created_at?: string
+          meta_description?: string | null
+          og_image_url?: string | null
+          published_at?: string | null
+          slug: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body_html?: string
+          created_at?: string
+          meta_description?: string | null
+          og_image_url?: string | null
+          published_at?: string | null
+          slug?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       facilities: {
         Row: {
           address: string | null
@@ -882,6 +918,54 @@ export type Database = {
         Returns: undefined
       }
       create_facility_full: { Args: { payload: Json }; Returns: string }
+      delete_cms_page: { Args: { p_slug: string }; Returns: undefined }
+      get_cms_page: {
+        Args: { p_slug: string }
+        Returns: {
+          body_html: string
+          meta_description: string
+          og_image_url: string
+          published_at: string
+          slug: string
+          status: string
+          title: string
+          updated_at: string
+        }[]
+      }
+      list_all_cms_pages: {
+        Args: never
+        Returns: {
+          published_at: string
+          slug: string
+          status: string
+          title: string
+          updated_at: string
+        }[]
+      }
+      list_published_cms_pages: {
+        Args: never
+        Returns: {
+          published_at: string
+          slug: string
+          title: string
+          updated_at: string
+        }[]
+      }
+      set_cms_page_status: {
+        Args: { p_slug: string; p_status: string }
+        Returns: undefined
+      }
+      upsert_cms_page: {
+        Args: {
+          p_slug: string
+          p_title: string
+          p_meta_description: string
+          p_og_image_url: string
+          p_body_html: string
+          p_status: string
+        }
+        Returns: undefined
+      }
       delete_seo_faq: { Args: { p_id: string }; Returns: undefined }
       delete_seo_page_meta: { Args: { p_path: string }; Returns: undefined }
       delete_seo_pillar: { Args: { p_slug: string }; Returns: undefined }
