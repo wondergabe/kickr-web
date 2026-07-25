@@ -44,6 +44,24 @@ describe("sanitizeCmsHtml", () => {
     expect(out).toContain("<p>keep</p>");
   });
 
+  it("keeps the curated block markers (callout aside, button link class)", () => {
+    const callout = sanitizeCmsHtml('<aside class="cms-callout"><p>note</p></aside>');
+    expect(callout).toContain('class="cms-callout"');
+    expect(callout).toContain("<p>note</p>");
+
+    const button = sanitizeCmsHtml('<a class="cms-button" href="https://x.com">Go</a>');
+    expect(button).toContain('class="cms-button"');
+    expect(button).toContain('href="https://x.com"');
+  });
+
+  it("strips class values outside the curated allowlist", () => {
+    const out = sanitizeCmsHtml('<aside class="cms-callout evil"><p>x</p></aside>');
+    expect(out).toContain("cms-callout");
+    expect(out).not.toContain("evil");
+    // A bare paragraph can't carry an arbitrary class.
+    expect(sanitizeCmsHtml('<p class="hack">x</p>')).not.toContain("hack");
+  });
+
   it("handles null/empty input", () => {
     expect(sanitizeCmsHtml("")).toBe("");
     // @ts-expect-error exercising the runtime guard

@@ -30,10 +30,18 @@ export function sanitizeCmsHtml(dirty: string): string {
       "img",
       "figure",
       "figcaption",
+      "aside",
     ],
     allowedAttributes: {
-      a: ["href", "title", "target", "rel"],
+      a: ["href", "title", "target", "rel", "class"],
       img: ["src", "alt", "width", "height"],
+      aside: ["class"],
+    },
+    // Only the curated block marker classes survive — nothing else, so a page
+    // can't smuggle in arbitrary styling that breaks the responsive layout.
+    allowedClasses: {
+      aside: ["cms-callout"],
+      a: ["cms-button"],
     },
     // Only http(s) links/images, plus mailto for links.
     allowedSchemes: ["http", "https", "mailto"],

@@ -21,6 +21,9 @@ export function CmsProse({ html }: { html: string }) {
         "[&_code]:rounded [&_code]:bg-brand/8 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-sm",
         "[&_pre]:overflow-x-auto [&_pre]:rounded-card [&_pre]:bg-foreground/5 [&_pre]:p-4",
         "[&_hr]:my-8 [&_hr]:border-border",
+        // Curated blocks — mobile-first, can't break the layout.
+        "[&_.cms-callout]:my-6 [&_.cms-callout]:rounded-card [&_.cms-callout]:border [&_.cms-callout]:border-brand/20 [&_.cms-callout]:bg-brand/[0.06] [&_.cms-callout]:p-5 [&_.cms-callout>*]:mt-0",
+        "[&_.cms-button]:mt-6 [&_.cms-button]:inline-flex [&_.cms-button]:items-center [&_.cms-button]:justify-center [&_.cms-button]:rounded-full [&_.cms-button]:bg-brand [&_.cms-button]:px-5 [&_.cms-button]:py-2.5 [&_.cms-button]:font-semibold [&_.cms-button]:text-white [&_.cms-button]:no-underline hover:[&_.cms-button]:bg-brand-600",
       ].join(" ")}
       dangerouslySetInnerHTML={{ __html: html }}
     />
