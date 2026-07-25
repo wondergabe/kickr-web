@@ -7,16 +7,23 @@
 > Run these from the **iOS repo on the Mac** (which is linked to prod + has the CLI),
 > not from kickr-web. This repo is not linked to any Supabase project.
 
-## What prod already has (verified 2026-07-21, read-only)
+## What prod already has (re-verified 2026-07-25, read-only)
 
-- ✅ `portal_operators_and_role_gate` (`is_portal_operator()`) — prod version `20260719090024`
+- ✅ `portal_operators_and_role_gate` — prod version `20260719090024`. **Correction to the
+  2026-07-21 note:** that migration shipped the `portal_operators` table and
+  `is_portal_admin()`, *not* `is_portal_operator()`. The operator gate did not exist on prod
+  until Bundle B landed, which is why `/admin`'s Claims, Verify and SEO links were all
+  invisible to the operator (`isOperator()` fails closed).
 - ✅ `list_managed_facilities` — prod `20260719090102`
 - ✅ `restrict_profiles_privilege_columns`, `restrict_execute_on_privileged_functions`,
   `harden_storage_and_function_search_path` — all on prod
-- ❌ `facility_claims` — **NOT on prod** (still held). Needed only for *claimability*.
+- ✅ **Bundle B (`facility_claims` + `is_portal_operator()`) — on prod as of 2026-07-25.**
 - ❌ everything in "Bundle A" below — **NOT on prod**.
+- ❌ Bundle C (SEO) — **NOT on prod**.
 
-Because `is_portal_operator()` is already on prod, the verification RPCs will apply cleanly.
+Prod's recorded migration head is `20260723085511` (`terms_acceptances_revoke_anon`); note that
+prod also carries app-side work that never existed in kickr-test (`favorite_facilities`,
+`terms_acceptances`, `avatars_bucket_public`).
 
 ## Bundle A — Facilities directory + verification queue (recommended)
 
@@ -39,16 +46,30 @@ Result on prod: 56 facilities (33 UT + 23 CO) as **`draft`** (→ *not* shown to
 renders only `active` facilities), plus the operator verification queue backend. Every seed is
 idempotent, so re-running is safe.
 
-## Bundle B — Claimability (optional, bigger call)
+## Bundle B — Claimability ✅ DONE (prod, 2026-07-25)
 
-Only if you want the seeded facilities to be **claimable** by owners + the claims review queue
-live on prod:
+- `20260720154500_facility_claims.sql` — applied to prod by hand through the Supabase SQL
+  editor. Post-apply verification (read-only): table + `facility_claims_one_pending` partial
+  unique index + RLS on + 3 policies + 6 functions, all `security definer` with `search_path`
+  pinned empty, EXECUTE granted to `authenticated`/`service_role` only (`is_portal_operator`
+  also to `anon`, by design — it's a policy guard that returns false when signed out).
 
-- `20260720154500_facility_claims.sql`
+**Two loose ends this created — both belong to the iOS repo:**
 
-Caveat: its timestamp (`...200720154500`) is **before** prod's head, so the CLI will treat it as
-out-of-order. **Rename it to a fresh current timestamp** (e.g. `20260721200000_facility_claims.sql`)
-when you drop it into the iOS repo, the same way `portal_operators` was renumbered on prod.
+1. The file must land in `Game Finded/supabase/migrations/` under a timestamp **after** prod's
+   head `20260723085511` — use `20260725000000_facility_claims.sql`. (The original
+   `20260720154500` name would be treated as out-of-order, the same way `portal_operators`
+   was renumbered.)
+2. A SQL-editor apply does **not** write a `supabase_migrations.schema_migrations` row, so the
+   CLI still thinks the migration is unapplied and `supabase db push` would try to re-run it
+   and fail on `relation "facility_claims" already exists`. Mark it applied once:
+
+   ```bash
+   supabase migration repair --status applied 20260725000000
+   ```
+
+   (Equivalent by hand: `insert into supabase_migrations.schema_migrations (version, name)
+   values ('20260725000000','facility_claims') on conflict do nothing;`)
 
 ## Bundle C — SEO content editing (operator-editable page meta / FAQs / guides)
 

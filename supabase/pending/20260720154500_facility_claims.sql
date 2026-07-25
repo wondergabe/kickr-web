@@ -1,6 +1,13 @@
--- PENDING PROD migration — applied to kickr-test only (dress rehearsal).
--- Reaches prod ONLY after founder approval, recorded as a dated migration in the
--- iOS repo's Game Finded/supabase/migrations/ (the single migration home).
+-- Dress-rehearsed on kickr-test 2026-07-20. Founder-approved for prod
+-- 2026-07-25 and applied by hand via the Supabase SQL editor; copy this file
+-- verbatim into the iOS repo's Game Finded/supabase/migrations/ (the single
+-- migration home) as the dated record.
+--
+-- Prod compatibility was checked before promotion: purely additive (no ALTER or
+-- DROP of anything existing), prod already has portal_operators, and both
+-- projects share the same facility_status enum (draft/active/archived) that
+-- list_claimable_facilities filters on. Rollback = drop the table + the six
+-- functions created here.
 --
 -- Facility claims: the manager self-onboarding gate.
 -- A fresh signup has no portal access; they claim an existing facility, the
@@ -34,9 +41,21 @@ create unique index facility_claims_one_pending
 
 alter table public.facility_claims enable row level security;
 
--- Table privileges: anon touches nothing; authenticated may only INSERT/SELECT
--- (both further scoped by RLS). All status changes go through the review RPC —
--- there is deliberately no UPDATE/DELETE grant or policy.
+-- Table privileges: anon touches nothing. All status changes go through the
+-- review RPC — there is deliberately no UPDATE/DELETE *policy*, which is what
+-- actually blocks them: with RLS on and no such policy, an UPDATE or DELETE by
+-- `authenticated` matches zero rows.
+--
+-- Verified on prod 2026-07-25: the `grant select, insert ... to authenticated`
+-- below is a no-op in practice. Supabase's default privileges already grant ALL
+-- on new public-schema tables to `authenticated`, and `revoke ... from public,
+-- anon` does not touch that grant — so this table shows the same
+-- SELECT/INSERT/UPDATE/DELETE/TRUNCATE set as every other table in the project
+-- (facilities, host_applications, payments, portal_operators all match). RLS
+-- covers everything except TRUNCATE, which PostgREST never issues and which no
+-- client can reach without a direct Postgres connection as that role. To make
+-- the grants match the intent, a follow-up would need
+-- `revoke all on public.facility_claims from authenticated;` BEFORE the grant.
 revoke all on public.facility_claims from public, anon;
 grant select, insert on public.facility_claims to authenticated;
 grant all on public.facility_claims to service_role;

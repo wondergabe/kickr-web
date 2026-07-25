@@ -69,7 +69,7 @@ authorization at the database (§4).
 | Marketing | `/`, `/facilities`, `/host` | Player landing, B2B (indoor facilities) landing + waitlist, host page |
 | SEO engine | `/games`, `/games/[city]`, `/venues`, `/venues/[venue]`, `/resources`, `/resources/[pillar]`, `/resources/[pillar]/[spoke]` | Driven by data modules in `src/content/` with **honest gating** (`gating.ts`) — a page only renders/indexes claims the data can back. JSON-LD via `lib/seo/schema.ts`; split sitemaps + robots |
 | Legal | `/privacy`, `/terms`, `/support` | Drafts — contain `[bracketed]` placeholders, counsel review required (§7) |
-| Auth | `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/auth/confirm` | Server Actions only (no browser Supabase client). Signup enforces password policy + rejects HaveIBeenPwned-breached passwords (k-anonymity range API). Login errors intentionally generic (anti-enumeration); signup reveals already-registered by founder's choice |
+| Auth | `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/auth/confirm` | Server Actions only (no browser Supabase client). Signup enforces password policy + rejects HaveIBeenPwned-breached passwords (k-anonymity range API). Login errors intentionally generic (anti-enumeration); signup reveals already-registered by founder's choice. **Portal-only sign-in** (`lib/auth/portalAccess.ts`): the app and the site share one auth pool, so an account with no facility side is refused and signed straight back out — players belong in the app |
 | Portal | `/admin`, `/admin/facilities/[facilityId]`, `/admin/claim`, `/admin/claims` | Dashboard, facility management, manager claim flow, operator claim review |
 | Machine | `/.well-known/apple-app-site-association`, `sitemap.ts`, `robots.ts` | Universal links (appID placeholder — §7) |
 
@@ -100,8 +100,14 @@ hide behind. The enforcement mechanisms, in order:
 3. **Fail-closed role gates.** Portal access requires `is_portal_admin` /
    `can_manage_facility` to affirmatively pass. A fresh signup has *no* access
    until the operator approves a facility claim (`facility_managers` row is the
-   grant). Recent hardening (commit `22d7af1`): profiles privilege-escalation
-   fix, storage + `search_path` hardening, EXECUTE grants restricted.
+   grant). The site's sign-in surfaces add a product gate on top of that: the
+   iOS app and the portal share one Supabase auth pool, so `hasPortalAccess`
+   (portal sign-up tag OR `is_portal_admin` OR a claim on file) decides whether
+   a correct password opens the portal at all — a player account is signed back
+   out immediately, while one email that is *both* player and manager keeps
+   working on both surfaces. Recent hardening (commit `22d7af1`): profiles
+   privilege-escalation fix, storage + `search_path` hardening, EXECUTE grants
+   restricted.
 4. **Key hygiene.** Browser env carries only the publishable/anon key. The
    service-role key exists solely as an Edge Function secret. `.env*` is
    git-ignored; CI builds with inert placeholders.
@@ -157,14 +163,18 @@ Deliberately tracked, not hidden — full runbook in [DEPLOY.md](DEPLOY.md):
 2. **Universal links**: AASA serves `[APPLE_TEAM_ID].[BUNDLE_ID]` — must be the
    real appID before iOS deep links work.
 3. **App Store CTAs**: `lib/appLinks.ts` `APP_STORE_URL` is a placeholder id.
-4. **Facility-claims backend: resolved on kickr-test; prod promotion pending.**
-   The `facility_claims` schema + RPCs are live on kickr-test
-   (`supabase/pending/20260720154500_facility_claims.sql`) with integration
-   coverage in `tests/db/facilityClaims.integration.test.ts`, and the claim UI
-   now runs on the real `src/lib/db/claims.ts` layer (the old seam is a
-   re-export). Prod does **not** have the migration yet — founder approval,
-   then apply and record it in the iOS repo's migrations (see
-   [PROD_PROMOTION_FACILITIES.md](PROD_PROMOTION_FACILITIES.md) Bundle B).
+4. ~~**Facility-claims backend**~~ — **resolved (prod, 2026-07-25).** The
+   `facility_claims` schema + RPCs
+   (`supabase/pending/20260720154500_facility_claims.sql`) are live on
+   kickr-test *and* prod, with integration coverage in
+   `tests/db/facilityClaims.integration.test.ts`; the claim UI runs on the real
+   `src/lib/db/claims.ts` layer (the old seam is a re-export). Verified on prod
+   after promotion: table + partial unique index + 3 RLS policies + 6 functions,
+   `search_path` pinned empty, EXECUTE limited to `authenticated`/`service_role`
+   (`is_portal_operator` also to `anon`, by design). **Still open:** three other
+   migrations remain unpromoted, so `/admin/facilities/verify` and `/admin/seo`
+   are dark on prod — see
+   [PROD_PROMOTION_FACILITIES.md](PROD_PROMOTION_FACILITIES.md).
 5. **One rehearsal migration is deliberately held back** (revoking hosts'
    direct `matches` UPDATE) until the iOS app ships its `host_update_match`
    swap — kickr-test-only until then.
