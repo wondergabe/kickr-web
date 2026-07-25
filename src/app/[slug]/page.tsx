@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Section, Eyebrow } from "@/components/ui/Section";
+import { Container } from "@/components/ui/Container";
 import { Breadcrumbs, type Crumb } from "@/components/content/Breadcrumbs";
 import { CmsProse } from "@/components/cms/CmsProse";
+import { CmsPageHeader } from "@/components/cms/CmsPageHeader";
+import { BlockRenderer } from "@/components/cms/BlockRenderer";
 import { publicClient } from "@/lib/supabase/public";
 import { listPublishedPagesSafe, getPageSafe } from "@/lib/db/cms";
 import { isReservedSlug } from "@/lib/cms/slug";
@@ -10,6 +12,7 @@ import { JsonLd } from "@/lib/seo/JsonLd";
 import {
   graph,
   breadcrumbListNode,
+  faqPageNode,
   WEBSITE_ID,
   ORG_ID,
   type JsonLdNode,
@@ -73,6 +76,13 @@ export default async function CmsStandalonePage({
 
   const path = `/${page.slug}`;
   const crumbs: Crumb[] = [{ label: "Home", href: "/" }, { label: page.title }];
+  const built = page.bodyJson.length > 0;
+
+  // Only claim an FAQPage when the page actually shows the questions — the FAQ
+  // block renders its answers into the DOM, so this stays honest.
+  const faqs = page.bodyJson
+    .filter((block) => block.type === "faq")
+    .flatMap((block) => block.items);
 
   const webPage: JsonLdNode = {
     "@type": "WebPage",
@@ -88,19 +98,26 @@ export default async function CmsStandalonePage({
 
   return (
     <>
-      <JsonLd data={graph(webPage, breadcrumbListNode(path, crumbs))} />
-      <Section spacing="md">
-        <div className="mx-auto max-w-3xl">
-          <Breadcrumbs items={crumbs} />
-          <Eyebrow>kickr</Eyebrow>
-          <h1 className="mt-3 text-4xl font-extrabold tracking-tight sm:text-5xl">
-            {page.title}
-          </h1>
-          <div className="mt-10">
+      <JsonLd
+        data={graph(
+          webPage,
+          breadcrumbListNode(path, crumbs),
+          ...(faqs.length > 0 ? [faqPageNode(path, faqs)] : []),
+        )}
+      />
+      <CmsPageHeader title={page.title} spacing={built ? "sm" : "md"}>
+        <Breadcrumbs items={crumbs} />
+      </CmsPageHeader>
+      {built ? (
+        <BlockRenderer blocks={page.bodyJson} />
+      ) : (
+        // Pages authored before the page builder still render their single body.
+        <Container>
+          <div className="mx-auto max-w-3xl pb-16 sm:pb-24">
             <CmsProse html={page.bodyHtml} />
           </div>
-        </div>
-      </Section>
+        </Container>
+      )}
     </>
   );
 }

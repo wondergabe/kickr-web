@@ -194,7 +194,10 @@ export function BlockEditor({
         <div className="bg-foreground/[0.03] p-4">
           {/* Real breakpoints, because the preview is its own viewport. */}
           <DevicePreview width={device === "mobile" ? 390 : null}>
-            <CmsPageHeader title={title || "Untitled page"} />
+            <CmsPageHeader
+              title={title || "Untitled page"}
+              spacing={blocks.length > 0 ? "sm" : "md"}
+            />
             <BlockRenderer blocks={previewBlocks} />
           </DevicePreview>
           <p className="mt-2 text-center text-xs text-secondary">

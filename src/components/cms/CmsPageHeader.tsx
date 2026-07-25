@@ -11,13 +11,16 @@ import { Section, Eyebrow } from "@/components/ui/Section";
  */
 export function CmsPageHeader({
   title,
+  spacing = "md",
   children,
 }: {
   title: string;
+  /** Built pages pass "sm" — their first block brings its own generous top padding. */
+  spacing?: "sm" | "md";
   children?: React.ReactNode;
 }) {
   return (
-    <Section spacing="md">
+    <Section spacing={spacing}>
       <div className="mx-auto max-w-3xl">
         {children}
         <Eyebrow>kickr</Eyebrow>
