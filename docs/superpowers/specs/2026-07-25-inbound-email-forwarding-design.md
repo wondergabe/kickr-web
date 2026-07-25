@@ -11,8 +11,14 @@ support page, terms, privacy policy, and footer. Nothing reads those mailboxes.
 Resend is already configured to receive: the `getkickr.com` domain is verified with
 receiving **enabled**, MX points at Resend (`inbound-smtp.us-east-1.amazonaws.com`),
 and an `email.received` webhook exists. But that webhook points at the site root
-(`https://www.getkickr.com/`), which renders the homepage and discards the payload.
-Every email sent to the domain is currently dropped on the floor.
+(`https://www.getkickr.com/`), which renders the homepage and ignores the payload.
+
+Mail is **not** lost: Resend stores every received message and shows it in the
+dashboard's Receiving tab regardless of what the webhook does. The problem is
+narrower — nothing notifies the founder that mail arrived, and Resend's dashboard
+offers no reply UI (replying is API-only, requiring hand-set `In-Reply-To` and
+`References` headers). So a published address behaves like a log to be polled
+rather than an inbox.
 
 ## Goal
 

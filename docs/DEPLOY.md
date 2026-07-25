@@ -52,13 +52,21 @@ so nothing incomplete ships by accident. Search the repo for `[` brackets:
 ## 3b. Inbound email (you)
 
 The site publishes `hello@getkickr.com` and `privacy@getkickr.com`. MX for the
-domain points at Resend, so there is no mailbox behind those addresses — a
-webhook forwards everything into Gmail instead
-(`src/app/api/webhooks/resend/route.ts`).
+domain points at Resend, so there is no mailbox behind those addresses.
+
+Received mail is always visible in **Resend → Receiving**, webhook or not — it is
+never lost. What that tab cannot do is notify you that something arrived, or let
+you reply (replying is API-only, with hand-set `In-Reply-To` and `References`
+headers). The webhook at `src/app/api/webhooks/resend/route.ts` forwards each
+message into Gmail so a published address behaves like a real inbox instead of a
+log you have to remember to check.
+
+Setup below is therefore optional-but-recommended: skip it and mail still
+arrives in Resend; complete it and mail reaches you where you already work.
 
 1. Resend → **Webhooks** → set the `email.received` endpoint to
    `https://www.getkickr.com/api/webhooks/resend`.
-   (It previously pointed at the site root, which silently discarded every email.)
+   (It previously pointed at the site root, which ignored the payload.)
 2. Copy that webhook's **signing secret** into `RESEND_WEBHOOK_SECRET` in Vercel.
 3. Add `RESEND_API_KEY` in Vercel.
 4. Send a test email to `hello@getkickr.com` and confirm it arrives in Gmail with
