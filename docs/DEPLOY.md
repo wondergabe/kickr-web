@@ -34,6 +34,11 @@ so nothing incomplete ships by accident. Search the repo for `[` brackets:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the publishable key — safe to expose; RLS-protected)
    > Never add the Supabase **service-role** key here — this is a browser-exposed app.
+
+   Plus the two **server-only** Resend vars for inbound mail forwarding (no
+   `NEXT_PUBLIC_` prefix, so they stay out of the browser bundle):
+   - `RESEND_API_KEY` — from Resend → API Keys
+   - `RESEND_WEBHOOK_SECRET` — the signing secret on the webhook in Resend → Webhooks
 4. **Deploy.** You'll get a `*.vercel.app` URL to smoke-test first.
 
 ## 3. Point the domain (you)
@@ -43,6 +48,26 @@ so nothing incomplete ships by accident. Search the repo for `[` brackets:
    - `getkickr.com` → **A** record to Vercel's IP (Vercel displays the current value), or an ALIAS/ANAME if your registrar supports it.
    - `www` → **CNAME** to `cname.vercel-dns.com`.
 3. Wait for DNS to propagate; Vercel issues the SSL cert automatically.
+
+## 3b. Inbound email (you)
+
+The site publishes `hello@getkickr.com` and `privacy@getkickr.com`. MX for the
+domain points at Resend, so there is no mailbox behind those addresses — a
+webhook forwards everything into Gmail instead
+(`src/app/api/webhooks/resend/route.ts`).
+
+1. Resend → **Webhooks** → set the `email.received` endpoint to
+   `https://www.getkickr.com/api/webhooks/resend`.
+   (It previously pointed at the site root, which silently discarded every email.)
+2. Copy that webhook's **signing secret** into `RESEND_WEBHOOK_SECRET` in Vercel.
+3. Add `RESEND_API_KEY` in Vercel.
+4. Send a test email to `hello@getkickr.com` and confirm it arrives in Gmail with
+   the subject tagged `[hello@]` and **Reply** addressed to the original sender.
+
+> Do not point any forwarding destination at an `@getkickr.com` address. Resend
+> receives the whole domain, so a forward aimed back at it re-triggers the
+> webhook in a loop. The handler guards against this, but the guard is the last
+> line, not the first.
 
 ## 4. Post-deploy verification
 

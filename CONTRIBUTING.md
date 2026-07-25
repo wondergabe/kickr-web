@@ -48,6 +48,13 @@ There is no API server to hide behind — every client talks to Supabase directl
 - **Keys.** Browser-exposed env (`.env.local`, `NEXT_PUBLIC_*`) carries only the
   publishable/anon key. The service-role key exists **only** as an edge-function
   secret (`supabase secrets set`) — never in this repo, never in any env file here.
+- **Server-only secrets.** One exception to "no API server": the Resend inbound
+  webhook (`src/app/api/webhooks/resend`) holds `RESEND_API_KEY` and
+  `RESEND_WEBHOOK_SECRET` server-side. It authenticates by svix signature (as
+  `stripe-webhook` does by Stripe signature), touches no Supabase client and no
+  user data, and fails closed when either var is absent. Any future route of this
+  shape must clear the same bar: unprefixed env, signature-authenticated, no RLS
+  bypass.
 - **Data access.** Every table gets RLS; writes go through narrow `SECURITY DEFINER`
   RPCs that validate inputs server-side (pattern: `submit_venue_lead`). No broad
   INSERT/UPDATE policies to anon. Privileged columns are protected against

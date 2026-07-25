@@ -50,6 +50,31 @@ POST /api/webhooks/resend
   └─ send forward                                      ─────────> 200
 ```
 
+### Why not the SDK's built-in `receiving.forward()`
+
+The Resend SDK ships `emails.receiving.forward({ emailId, to, from })`, which
+looks like it replaces this entire handler. Reading its implementation, it does
+`get()` → download raw MIME → parse → re-post to `/emails`. Two omissions rule it
+out:
+
+- **It sets no `reply_to`.** The forward arrives from `gabe@getkickr.com`, so
+  Reply in Gmail would address a domain with no mailbox — the reply goes back to
+  Resend, re-triggers this webhook, and never reaches the person who wrote in.
+- **It keeps the subject verbatim.** No way to tell which address was hit, and in
+  `passthrough` mode no indication of the original sender anywhere in the message.
+
+Composing the forward ourselves costs one extra API call and buys a working Reply,
+a tagged subject, and a visible sender.
+
+### Inline attachments
+
+`receiving.get()` defaults to `html_format: 'data_uri'`, so inline images are
+already embedded in the HTML body. Downloading them again from the attachments
+API would duplicate the bytes — charging them twice against the size budget and
+putting an attachment chip on every signature logo. Inline-disposition
+attachments are therefore skipped whenever an HTML body exists to embed them in,
+and kept when it does not.
+
 ### Why a route handler rather than a Supabase edge function
 
 The existing webhook in this repo (`stripe-webhook`) is a Supabase edge function,
