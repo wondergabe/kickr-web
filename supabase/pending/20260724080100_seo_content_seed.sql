@@ -18,16 +18,16 @@ insert into public.seo_faqs (page_group, question, answer, sort_order) values
    $$In a tap with Apple Pay when you reserve your spot. Refunds go back the same way, automatically.$$, 3),
   ('home', $$Where is kickr available?$$,
    $$We’re launching city by city. Get the app to see games near you as we roll out to your area.$$, 4),
-  ('facilities', $$How much does it cost?$$,
-   $$Nothing upfront. You set your rate, players pay when they book, and you’re paid on the rate you set.$$, 0),
+  ('facilities', $$How much does it cost to partner with kickr?$$,
+   $$Nothing upfront. You open the field hours you’d like to fill, and you’re paid for that time on a regular schedule — whether or not a game fills.$$, 0),
   ('facilities', $$How do payouts work?$$,
-   $$Players pay when they book. You’re paid out on a regular schedule — no cash at the door, no chasing anyone down.$$, 1),
-  ('facilities', $$Do I keep control of my schedule and pricing?$$,
-   $$Completely. You publish only the slots you want to fill, at the times and prices you choose. Nothing goes live without you.$$, 2),
+   $$You’re paid for the field time you give us on a regular schedule, whether or not a game fills. No cash at the door, no chasing anyone down.$$, 1),
+  ('facilities', $$Do I keep control of my schedule?$$,
+   $$Completely. You open only the slots you want to fill, at the times that work for you. Nothing goes live without you.$$, 2),
   ('facilities', $$What happens with no-shows and refunds?$$,
-   $$kickr handles it. Waitlists auto-promote, games that miss their minimum auto-cancel, and refunds go out automatically.$$, 3),
-  ('facilities', $$How do I get started?$$,
-   $$Request access below. We’ll set up your venue — fields, hours, and pricing — and get your first slots live.$$, 4);
+   $$kickr handles it — waitlists auto-promote, games that miss their minimum auto-cancel, and refunds go out automatically. Either way, you’re paid for the time you opened up.$$, 3),
+  ('facilities', $$How do we get started?$$,
+   $$Request an invite below. We’ll set up your venue — fields, hours, and formats — and bring your first games.$$, 4);
 
 insert into public.seo_resource_pillars
   (slug, title, meta_description, quick_answer, anchor, intro, sections, sort_order, updated_at)
