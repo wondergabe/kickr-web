@@ -99,5 +99,8 @@ describe("isCmsPath", () => {
     expect(isCmsPath("/login")).toBe(false);
     expect(isCmsPath("/facilities")).toBe(false);
     expect(isCmsPath("/")).toBe(false);
+    // guards against a prefix false-positive
+    expect(isCmsPath("/cmsfoo")).toBe(false);
+    expect(isCmsPath("/seodata")).toBe(false);
   });
 });

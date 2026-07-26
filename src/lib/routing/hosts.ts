@@ -84,8 +84,7 @@ export function isPortalPath(pathname: string): boolean {
  * public website. Served ONLY on the `cms.` host; 404 everywhere else.
  *
  * `/cms/login` is a static segment and therefore wins over `/cms/[slug]`, which
- * means `login` is a reserved CMS page slug. See the test in
- * `src/proxy.server.test.ts` that pins this.
+ * means `login` is a reserved CMS page slug.
  */
 export function isCmsPath(pathname: string): boolean {
   return (
