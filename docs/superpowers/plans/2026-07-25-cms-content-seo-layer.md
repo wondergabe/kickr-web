@@ -1571,7 +1571,7 @@ Server-only. This is the safety layer the raw-HTML block depends on, so it is bu
 **Interfaces:**
 - Produces: `sanitizeCustomHtml(html: string): string`, `scopeCss(css: string, blockId: string): string`, `CSS_PROBLEM: string | null` via `cssProblem(css: string): string | null`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `src/lib/cms/customHtml.test.ts`:
 
@@ -1630,12 +1630,12 @@ describe("cssProblem", () => {
 });
 ```
 
-- [ ] **Step 2: Run them and confirm they fail**
+- [x] **Step 2: Run them and confirm they fail**
 
 Run: `npx vitest run src/lib/cms/customHtml.test.ts`
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Create `src/lib/cms/customHtml.ts`:
 
@@ -1703,16 +1703,16 @@ export function scopeCss(css: string, blockId: string): string {
 }
 ```
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `npx vitest run src/lib/cms/customHtml.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Verify `@scope` support**
+- [x] **Step 5: Verify `@scope` support**
 
 Check the site's browser floor (`browserslist` in `package.json`, or the project's stated support policy) against `@scope` availability. If the floor is below `@scope` support, replace `scopeCss`'s body with a selector prefixer that rewrites each rule's selector to `[data-cms-html="{id}"] {selector}` — **keep the signature and the tests' contract identical**, updating only the expected string in the `scopeCss` tests.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/lib/cms/customHtml.ts src/lib/cms/customHtml.test.ts
@@ -1731,7 +1731,7 @@ git commit -m "CMS SEO layer 4: custom-HTML sanitiser + scoped CSS"
 - Consumes: `sanitizeCustomHtml`, `scopeCss`, `cssProblem` from Task 10
 - Produces: `CustomHtmlBlock = { id; type: "customHtml"; html: string; css: string }`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```tsx
 it("renders customHtml inside its scoping wrapper", () => {
@@ -1755,12 +1755,12 @@ it("renders customHtml inside its scoping wrapper", () => {
 });
 ```
 
-- [ ] **Step 2: Run it and confirm it fails**
+- [x] **Step 2: Run it and confirm it fails**
 
 Run: `npx vitest run src/components/cms/BlockRenderer.test.tsx`
 Expected: FAIL — unknown block type.
 
-- [ ] **Step 3: Add the type**
+- [x] **Step 3: Add the type**
 
 ```ts
 /**
@@ -1773,7 +1773,7 @@ export type CustomHtmlBlock = { id: BlockId; type: "customHtml"; html: string; c
 
 Add to `Block` and `BLOCK_TYPES`.
 
-- [ ] **Step 4: Write the renderer**
+- [x] **Step 4: Write the renderer**
 
 Create `src/components/cms/blocks/CustomHtml.tsx`:
 
@@ -1798,14 +1798,14 @@ export function CustomHtml({ block }: { block: CustomHtmlBlock }) {
 }
 ```
 
-- [ ] **Step 5: Wire the renderer**
+- [x] **Step 5: Wire the renderer**
 
 ```tsx
     case "customHtml":
       return <CustomHtml block={block} />;
 ```
 
-- [ ] **Step 6: Add the sanitiser branch**
+- [x] **Step 6: Add the sanitiser branch**
 
 In `sanitizeBlocks.ts`, import the Task 10 helpers:
 
@@ -1828,7 +1828,7 @@ and add:
     }
 ```
 
-- [ ] **Step 7: Add the registry entry**
+- [x] **Step 7: Add the registry entry**
 
 ```ts
   customHtml: {
@@ -1851,12 +1851,12 @@ and add:
 
 Add `"customHtml"` **last** in `BLOCK_MENU` — it is the exception, not the default reach.
 
-- [ ] **Step 8: Run tests**
+- [x] **Step 8: Run tests**
 
 Run: `npx vitest run && npx tsc --noEmit`
 Expected: PASS.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add src/lib/cms/blocks src/components/cms
@@ -1887,7 +1887,7 @@ export type SeoInput = {
 export function runSeoChecks(input: SeoInput): SeoCheck[];
 ```
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `src/lib/cms/seo/checks.test.ts`:
 
@@ -1965,12 +1965,12 @@ describe("runSeoChecks", () => {
 });
 ```
 
-- [ ] **Step 2: Run them and confirm they fail**
+- [x] **Step 2: Run them and confirm they fail**
 
 Run: `npx vitest run src/lib/cms/seo/checks.test.ts`
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Create `src/lib/cms/seo/checks.ts`:
 
@@ -2137,12 +2137,12 @@ export function runSeoChecks(input: SeoInput): SeoCheck[] {
 }
 ```
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `npx vitest run src/lib/cms/seo/checks.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/lib/cms/seo
@@ -2160,7 +2160,7 @@ git commit -m "CMS SEO layer 6: runSeoChecks"
 **Interfaces:**
 - Consumes: `runSeoChecks`, `SeoCheck` from Task 12
 
-- [ ] **Step 1: Build the panel**
+- [x] **Step 1: Build the panel**
 
 Create `src/app/admin/cms/SeoPanel.tsx`:
 
@@ -2224,7 +2224,7 @@ export function SeoPanel({
 }
 ```
 
-- [ ] **Step 2: Mount it in `PageForm.tsx`**
+- [x] **Step 2: Mount it in `PageForm.tsx`**
 
 Import `SeoPanel`, track `metaDescription` and `ogImageUrl` in state the way `title` already is (they are currently uncontrolled `defaultValue` inputs — convert them to controlled `value`/`onChange` so the panel updates live), and render above the submit row:
 
@@ -2237,7 +2237,7 @@ Import `SeoPanel`, track `metaDescription` and `ogImageUrl` in state the way `ti
         />
 ```
 
-- [ ] **Step 3: Enforce on the server**
+- [x] **Step 3: Enforce on the server**
 
 In `savePageAction` in `actions.ts`, after `bodyJson` is sanitised and before `upsertPage`:
 
@@ -2259,21 +2259,50 @@ In `savePageAction` in `actions.ts`, after `bodyJson` is sanitised and before `u
 
 Import `runSeoChecks` from `@/lib/cms/seo/checks`.
 
-- [ ] **Step 4: Verify end to end**
+- [x] **Step 4: Verify end to end**
 
 Run: `npx vitest run && npx tsc --noEmit && npm run lint && npm run build`
 Expected: all PASS.
 
-- [ ] **Step 5: Click-test in the browser**
+- [ ] **Step 5: Click-test in the browser** — NOT RUN, see the note below
 
 Start the dev server via the preview tool (port 3210 per project convention), sign in as the operator, open `/admin/cms/new`, and confirm: the block menu lists the new blocks; adding a Custom HTML block containing `<h1>x</h1>` shows a red ✕ and blocks Publish while Save as draft still works; removing it clears the panel.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/app/admin/cms
 git commit -m "CMS SEO layer 7: live SEO panel, enforced on publish"
 ```
+
+**As built (`54549fc`, `d8c1a25`, `17e9688`, `1bde3d8`)**
+
+- The CSS half of the escape hatch (`scopeCss`, `cssProblem`) lives in a pure
+  `src/lib/cms/customCss.ts`; `customHtml.ts` keeps sanitize-html and re-exports
+  them. **CSS is scoped at render, not on save** — the plan had it baked into the
+  stored string, but the editor's live preview renders unsaved blocks, so a bare
+  `h2 { }` typed in the builder would have repainted the admin UI around it.
+  `scopeCss` also refuses an id that wouldn't survive being quoted into the
+  selector, and `cssProblem` rejects a `</style>`.
+- `sanitizeCustomHtml` sets `nonTextTags` for script/style: discarding the tag but
+  keeping its text would paste code into the page as prose.
+- `@scope` needs Safari 17.4+ / Chrome 118+ / Firefox 128+. Below that the custom
+  CSS doesn't apply and the markup still renders — an acceptable degradation
+  against Tailwind v4's own Safari 16.4 / Firefox 128 floor, so no selector
+  prefixer was written.
+
+**Step 5 (browser click-test) was NOT run.** `.env.local` points dev at **prod**
+(`xrduhifwueagtlwibhme`), so clicking through the admin would write prod CMS rows
+— and prod's `upsert_cms_page` is still the 7-argument version, so the save would
+fail anyway. Run it against a kickr-test env, or after Stage I promotion.
+
+> **Deployment ordering — read before shipping the web app.** The app now calls
+> `upsert_cms_page` with 13 arguments; prod still has 7 (verified 2026-07-26).
+> PostgREST resolves by parameter name, so **saving a CMS page in prod admin will
+> fail until the migration is promoted**. Reads degrade harmlessly (the new
+> columns come back undefined → `page`/`false`), so public pages and the sitemap
+> are unaffected. Promote `20260726000000_cms_seo_layer.sql` before, or with, the
+> deploy.
 
 ---
 
