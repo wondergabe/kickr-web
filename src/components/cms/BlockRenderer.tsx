@@ -2,6 +2,7 @@ import { QuickAnswer } from "./blocks/QuickAnswer";
 import { DataTable } from "./blocks/DataTable";
 import { Steps } from "./blocks/Steps";
 import { StatCallout } from "./blocks/StatCallout";
+import { RelatedLinks } from "./blocks/RelatedLinks";
 import { Hero } from "./blocks/Hero";
 import { RichText } from "./blocks/RichText";
 import { FeatureGrid } from "./blocks/FeatureGrid";
@@ -28,6 +29,8 @@ function BlockSwitch({ block }: { block: Block }) {
       return <Steps block={block} />;
     case "statCallout":
       return <StatCallout block={block} />;
+    case "relatedLinks":
+      return <RelatedLinks block={block} />;
     case "hero":
       return <Hero block={block} />;
     case "richText":

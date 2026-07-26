@@ -96,11 +96,20 @@ export type StatCalloutBlock = {
   sourceUrl?: string;
 };
 
+/** Internal links out to related pages, with descriptive anchor text. */
+export type RelatedLinksBlock = {
+  id: BlockId;
+  type: "relatedLinks";
+  heading?: string;
+  links: { label: string; href: string }[];
+};
+
 export type Block =
   | QuickAnswerBlock
   | DataTableBlock
   | StepsBlock
   | StatCalloutBlock
+  | RelatedLinksBlock
   | RichTextBlock
   | HeroBlock
   | FeatureGridBlock
@@ -121,6 +130,7 @@ export const BLOCK_TYPES = [
   "dataTable",
   "steps",
   "statCallout",
+  "relatedLinks",
 ] as const satisfies readonly BlockType[];
 
 export type PageBody = Block[];

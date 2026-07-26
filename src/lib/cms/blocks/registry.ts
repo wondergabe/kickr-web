@@ -14,6 +14,7 @@ import {
   type DataTableBlock,
   type StepsBlock,
   type StatCalloutBlock,
+  type RelatedLinksBlock,
   type FeatureGridBlock,
   type FaqBlock,
   type HeroBlock,
@@ -185,6 +186,40 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
       },
     ],
     summary: (b) => preview((b as StatCalloutBlock).value, "No number yet"),
+  },
+
+  relatedLinks: {
+    label: "Related links",
+    blurb: "Send readers to your other guides.",
+    defaults: (): RelatedLinksBlock => ({
+      id: newBlockId(),
+      type: "relatedLinks",
+      heading: "More guides",
+      links: [{ label: "", href: "" }],
+    }),
+    fields: [
+      { key: "heading", kind: "text", label: "Heading (optional)" },
+      {
+        key: "links",
+        kind: "list",
+        label: "Links",
+        addLabel: "Add link",
+        newItem: () => ({ label: "", href: "" }),
+        itemFields: [
+          {
+            key: "label",
+            kind: "text",
+            label: "Link text",
+            help: "Describe the destination — never “read more”.",
+          },
+          { key: "href", kind: "text", label: "Links to", placeholder: "/how-it-works" },
+        ],
+      },
+    ],
+    summary: (b) => {
+      const n = (b as RelatedLinksBlock).links.length;
+      return `${n} link${n === 1 ? "" : "s"}`;
+    },
   },
 
   hero: {
@@ -376,4 +411,5 @@ export const BLOCK_ORDER = [
   "imageText",
   "ctaBanner",
   "faq",
+  "relatedLinks",
 ] as const satisfies readonly BlockType[];

@@ -111,6 +111,16 @@ function cleanBlock(input: unknown): Block | null {
       };
     }
 
+    case "relatedLinks":
+      return {
+        ...base,
+        type: "relatedLinks",
+        links: listOf(rec.links)
+          .map((link) => ({ label: text(link.label, 120), href: safeHref(link.href) }))
+          .filter((link): link is { label: string; href: string } => !!link.label && !!link.href),
+        ...(text(rec.heading) ? { heading: text(rec.heading) } : {}),
+      };
+
     case "hero":
       return {
         ...base,

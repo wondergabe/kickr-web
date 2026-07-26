@@ -230,3 +230,25 @@ it("renders statCallout as a figure with its citation", () => {
   expect(getByText("68%")).toBeTruthy();
   expect(container.querySelector('a[href="https://getkickr.com/research"]')).toBeTruthy();
 });
+
+it("renders relatedLinks as a labelled nav of real anchors", () => {
+  const { container } = render(
+    <BlockRenderer
+      blocks={[
+        {
+          id: "rl1",
+          type: "relatedLinks",
+          heading: "More guides",
+          links: [
+            { label: "Best indoor soccer in Denver", href: "/best-indoor-soccer-denver" },
+            { label: "What indoor soccer costs", href: "/indoor-soccer-cost" },
+          ],
+        },
+      ]}
+    />,
+  );
+  const nav = container.querySelector("nav");
+  expect(nav).toBeTruthy();
+  expect(nav?.getAttribute("aria-label")).toBeTruthy();
+  expect(container.querySelectorAll("nav a")).toHaveLength(2);
+});

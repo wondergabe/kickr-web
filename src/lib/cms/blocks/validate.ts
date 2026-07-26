@@ -74,6 +74,11 @@ export function blockProblems(block: Block): string[] {
       // A number with nothing saying what it counts is trivia, not a stat.
       if (!block.label.trim()) problems.push("says what the number means");
       break;
+    case "relatedLinks":
+      if (!block.links.some((link) => link.label.trim() && safeHref(link.href))) {
+        problems.push("has at least one link with text and a destination");
+      }
+      break;
     case "hero":
       if (!block.heading.trim()) problems.push("has a heading");
       break;

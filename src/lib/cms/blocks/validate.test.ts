@@ -65,6 +65,24 @@ const cases: { name: string; block: Block; renderable: boolean }[] = [
     renderable: false,
   },
   {
+    name: "related links with one real link",
+    block: {
+      id: "rl1",
+      type: "relatedLinks",
+      links: [{ label: "What indoor soccer costs", href: "/indoor-soccer-cost" }],
+    },
+    renderable: true,
+  },
+  {
+    name: "related links whose only link has a dead href",
+    block: {
+      id: "rl2",
+      type: "relatedLinks",
+      links: [{ label: "Somewhere", href: "javascript:alert(1)" }],
+    },
+    renderable: false,
+  },
+  {
     name: "hero with a heading",
     block: { id: "1", type: "hero", heading: "Play tonight", align: "left" },
     renderable: true,
