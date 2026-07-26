@@ -69,6 +69,11 @@ export function blockProblems(block: Block): string[] {
         problems.push("has at least one step with a title");
       }
       break;
+    case "statCallout":
+      if (!block.value.trim()) problems.push("has a number");
+      // A number with nothing saying what it counts is trivia, not a stat.
+      if (!block.label.trim()) problems.push("says what the number means");
+      break;
     case "hero":
       if (!block.heading.trim()) problems.push("has a heading");
       break;

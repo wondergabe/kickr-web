@@ -97,6 +97,20 @@ function cleanBlock(input: unknown): Block | null {
         ...(text(rec.heading) ? { heading: text(rec.heading) } : {}),
       };
 
+    case "statCallout": {
+      const sourceName = text(rec.sourceName, 120);
+      const sourceUrl = safeHref(rec.sourceUrl);
+      return {
+        ...base,
+        type: "statCallout",
+        value: text(rec.value, 40),
+        label: text(rec.label, MAX_LONG),
+        ...(sourceName ? { sourceName } : {}),
+        // A source URL with no name has nothing to hang the anchor text on.
+        ...(sourceName && sourceUrl ? { sourceUrl } : {}),
+      };
+    }
+
     case "hero":
       return {
         ...base,

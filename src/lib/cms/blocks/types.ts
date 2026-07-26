@@ -86,10 +86,21 @@ export type StepsBlock = {
   items: { title: string; text: string }[];
 };
 
+/** A single sourced number. Attribution is visible, not just in the markup. */
+export type StatCalloutBlock = {
+  id: BlockId;
+  type: "statCallout";
+  value: string;
+  label: string;
+  sourceName?: string;
+  sourceUrl?: string;
+};
+
 export type Block =
   | QuickAnswerBlock
   | DataTableBlock
   | StepsBlock
+  | StatCalloutBlock
   | RichTextBlock
   | HeroBlock
   | FeatureGridBlock
@@ -109,6 +120,7 @@ export const BLOCK_TYPES = [
   "faq",
   "dataTable",
   "steps",
+  "statCallout",
 ] as const satisfies readonly BlockType[];
 
 export type PageBody = Block[];

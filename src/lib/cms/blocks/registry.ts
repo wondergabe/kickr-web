@@ -13,6 +13,7 @@ import {
   type QuickAnswerBlock,
   type DataTableBlock,
   type StepsBlock,
+  type StatCalloutBlock,
   type FeatureGridBlock,
   type FaqBlock,
   type HeroBlock,
@@ -158,6 +159,32 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
       const n = (b as StepsBlock).items.length;
       return `${n} step${n === 1 ? "" : "s"}`;
     },
+  },
+
+  statCallout: {
+    label: "Stat",
+    blurb: "One big number with its source.",
+    defaults: (): StatCalloutBlock => ({
+      id: newBlockId(),
+      type: "statCallout",
+      value: "",
+      label: "",
+      sourceName: "",
+      sourceUrl: "",
+    }),
+    fields: [
+      { key: "value", kind: "text", label: "The number", placeholder: "68%" },
+      { key: "label", kind: "textarea", label: "What it means", rows: 2 },
+      { key: "sourceName", kind: "text", label: "Source name (optional)" },
+      {
+        key: "sourceUrl",
+        kind: "text",
+        label: "Source link (optional)",
+        placeholder: "https://…",
+        help: "Only shows once the source has a name to link.",
+      },
+    ],
+    summary: (b) => preview((b as StatCalloutBlock).value, "No number yet"),
   },
 
   hero: {
@@ -345,6 +372,7 @@ export const BLOCK_ORDER = [
   "featureGrid",
   "steps",
   "dataTable",
+  "statCallout",
   "imageText",
   "ctaBanner",
   "faq",

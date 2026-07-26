@@ -209,3 +209,24 @@ it("renders steps as a real ordered list", () => {
   expect(container.querySelectorAll("ol > li")).toHaveLength(2);
   expect(container.querySelectorAll("h1")).toHaveLength(0);
 });
+
+it("renders statCallout as a figure with its citation", () => {
+  const { container, getByText } = render(
+    <BlockRenderer
+      blocks={[
+        {
+          id: "st1",
+          type: "statCallout",
+          value: "68%",
+          label: "of Denver pickup games are cancelled for low turnout",
+          sourceName: "kickr survey, 2026",
+          sourceUrl: "https://getkickr.com/research",
+        },
+      ]}
+    />,
+  );
+  expect(container.querySelector("figure")).toBeTruthy();
+  expect(container.querySelector("figcaption")).toBeTruthy();
+  expect(getByText("68%")).toBeTruthy();
+  expect(container.querySelector('a[href="https://getkickr.com/research"]')).toBeTruthy();
+});

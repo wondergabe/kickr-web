@@ -55,6 +55,16 @@ const cases: { name: string; block: Block; renderable: boolean }[] = [
     renderable: false,
   },
   {
+    name: "stat with a number and a meaning",
+    block: { id: "sc1", type: "statCallout", value: "68%", label: "of games are cancelled" },
+    renderable: true,
+  },
+  {
+    name: "stat with a number and no meaning",
+    block: { id: "sc2", type: "statCallout", value: "68%", label: "  " },
+    renderable: false,
+  },
+  {
     name: "hero with a heading",
     block: { id: "1", type: "hero", heading: "Play tonight", align: "left" },
     renderable: true,
