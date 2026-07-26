@@ -7,6 +7,7 @@ import { BlockEditor } from "./BlockEditor";
 import { SeoPanel } from "./SeoPanel";
 import { Editor } from "./Editor";
 import { CodePanes, CodePreview } from "./CodePanes";
+import { MediaPanel } from "./MediaPanel";
 import { inputCls, Segmented } from "./controls";
 import { Button } from "@/components/ui/Button";
 import { slugProblem, slugify } from "@/lib/cms/slug";
@@ -311,6 +312,7 @@ export function PageForm({ page }: { page?: CmsPage }) {
                   ) : (
                     <CodePreview slug={slug || "preview"} html={codeHtml} css={pageCss} js={pageJs} />
                   )}
+                  <MediaPanel />
                   {/* Only offered while the HTML pane is empty: once the operator
                       has written HTML, switching would silently drop it (the
                       block editor starts from `blocks`, and this control doesn't
