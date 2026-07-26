@@ -1,0 +1,64 @@
+import { describe, it, expect } from "vitest";
+import { sanitizeCustomHtml, scopeCss, cssProblem } from "./customHtml";
+
+describe("sanitizeCustomHtml", () => {
+  it("keeps legitimate structural markup", () => {
+    const html = '<section class="grid"><h2>Fields</h2><table><tr><td>A</td></tr></table></section>';
+    const out = sanitizeCustomHtml(html);
+    expect(out).toContain("<section");
+    expect(out).toContain('class="grid"');
+    expect(out).toContain("<table>");
+  });
+
+  it("strips scripts, handlers and javascript: urls", () => {
+    const html =
+      '<div onclick="steal()"><script>evil()</script><a href="javascript:evil()">x</a></div>';
+    const out = sanitizeCustomHtml(html);
+    expect(out).not.toContain("script");
+    expect(out).not.toContain("onclick");
+    expect(out).not.toContain("javascript:");
+  });
+
+  it("drops iframes and forms", () => {
+    const out = sanitizeCustomHtml('<iframe src="https://x.com"></iframe><form><input/></form>');
+    expect(out).not.toContain("iframe");
+    expect(out).not.toContain("<form");
+  });
+
+  it("drops an <h1> — the page title owns the only one", () => {
+    expect(sanitizeCustomHtml("<h1>Mine now</h1>")).not.toContain("<h1");
+  });
+});
+
+describe("scopeCss", () => {
+  it("wraps author css so it cannot escape the block", () => {
+    const out = scopeCss("h2 { color: red }", "abc");
+    expect(out).toBe('@scope ([data-cms-html="abc"]) { h2 { color: red } }');
+  });
+
+  it("returns empty for empty input", () => {
+    expect(scopeCss("   ", "abc")).toBe("");
+  });
+
+  it("refuses to build a scope from an id it can't quote safely", () => {
+    expect(scopeCss("h2 { color: red }", 'a"] , * {}')).toBe("");
+  });
+});
+
+describe("cssProblem", () => {
+  it("rejects @import", () => {
+    expect(cssProblem('@import url("https://evil.com/x.css");')).toMatch(/@import/i);
+  });
+
+  it("rejects javascript: urls", () => {
+    expect(cssProblem("a { background: url(javascript:alert(1)) }")).toBeTruthy();
+  });
+
+  it("rejects a </style> that would end the tag early", () => {
+    expect(cssProblem("h2 { color: red } </style><script>evil()</script>")).toBeTruthy();
+  });
+
+  it("accepts ordinary css", () => {
+    expect(cssProblem(".hero { padding: 2rem }")).toBeNull();
+  });
+});
