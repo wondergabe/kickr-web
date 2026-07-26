@@ -7,7 +7,7 @@
 // Request:  POST { paymentIntentId }   (Authorization: Bearer <jwt>)
 // Response: { ok: true }
 
-import { corsHeaders, fulfillJoin, internalError, serviceClient, stripe, userClient } from "../_shared/supabase.ts";
+import { corsHeaders, fulfillJoin, serviceClient, stripe, userClient } from "../_shared/supabase.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
 
     return json({ ok: true });
   } catch (e) {
-    return internalError("confirm-join", e);
+    return json({ error: String(e?.message ?? e) }, 500);
   }
 });
 

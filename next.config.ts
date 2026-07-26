@@ -1,21 +1,12 @@
 import type { NextConfig } from "next";
 
 /**
- * Baseline security headers applied to every response. The resource policy is
- * production-only so local development tooling remains frictionless.
+ * Baseline security headers applied to every response. Deliberately conservative:
+ * no resource-restricting Content-Security-Policy (which would risk breaking
+ * Stripe.js / Supabase / Next's inline runtime) — only transport, MIME-sniffing,
+ * clickjacking, and referrer hardening. `frame-ancestors 'none'` is framing-only,
+ * so it blocks nothing the app loads.
  */
-const productionContentSecurityPolicy = [
-  "default-src 'self'",
-  "base-uri 'self'",
-  "object-src 'none'",
-  "frame-ancestors 'none'",
-  "form-action 'self'",
-  "img-src 'self' data: https:",
-  "style-src 'self' 'unsafe-inline'",
-  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://*.clarity.ms",
-].join("; ");
-
 const securityHeaders = [
   // Force HTTPS for two years, including the portal.* subdomain.
   {
@@ -26,9 +17,7 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   // Clickjacking protection — no page here is meant to be framed.
   { key: "X-Frame-Options", value: "DENY" },
-  ...(process.env.NODE_ENV === "production"
-    ? [{ key: "Content-Security-Policy", value: productionContentSecurityPolicy }]
-    : []),
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
   // Don't leak full URLs (path + query) to third-party origins.
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // The web app needs neither camera nor microphone.

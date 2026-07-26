@@ -8,7 +8,7 @@
 // Request:  POST { match_id, reason? }   (Authorization: Bearer <jwt>)
 // Response: { ok, cancelled, refundedCount, failedCount, results } | { error }
 
-import { corsHeaders, internalError, serviceClient, stripe, userClient } from "../_shared/supabase.ts";
+import { corsHeaders, serviceClient, stripe, userClient } from "../_shared/supabase.ts";
 import { refundAllConfirmed } from "../_shared/payments.ts";
 
 Deno.serve(async (req) => {
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
     // 207 flags partial refund failure so it isn't lost in a 200.
     return json({ ok: true, cancelled: true, reason, ...summary }, summary.failedCount > 0 ? 207 : 200);
   } catch (e) {
-    return internalError("cancel-match", e);
+    return json({ error: String((e as { message?: string })?.message ?? e) }, 500);
   }
 });
 

@@ -28,10 +28,6 @@ export const runtime = "nodejs";
 const ACK = () => new Response(null, { status: 200 });
 const UNAUTHORIZED = () => new Response(null, { status: 401 });
 const RETRY = () => new Response(null, { status: 500 });
-const PAYLOAD_TOO_LARGE = () => new Response(null, { status: 413 });
-const MAX_WEBHOOK_BODY_BYTES = 256 * 1024;
-const ATTACHMENT_DOWNLOAD_ORIGIN = "https://files.resend.com";
-const ATTACHMENT_DOWNLOAD_TIMEOUT_MS = 10_000;
 
 export async function POST(request: Request): Promise<Response> {
   const apiKey = process.env.RESEND_API_KEY;
@@ -44,8 +40,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   // Svix signs the exact bytes — parsing and re-serializing breaks verification.
-  const payload = await readWebhookPayload(request);
-  if (payload === null) return PAYLOAD_TOO_LARGE();
+  const payload = await request.text();
   const resend = new Resend(apiKey);
 
   let event: WebhookEventPayload;
@@ -94,49 +89,6 @@ export async function POST(request: Request): Promise<Response> {
   return ACK();
 }
 
-/** Reads the raw signed payload while enforcing a bounded memory budget. */
-async function readWebhookPayload(request: Request): Promise<string | null> {
-  const contentLength = Number(request.headers.get("content-length"));
-  if (Number.isFinite(contentLength) && contentLength > MAX_WEBHOOK_BODY_BYTES) {
-    return null;
-  }
-
-  if (!request.body) return "";
-
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let bytesRead = 0;
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-
-    bytesRead += value.byteLength;
-    if (bytesRead > MAX_WEBHOOK_BODY_BYTES) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-
-  const body = new Uint8Array(bytesRead);
-  let offset = 0;
-  for (const chunk of chunks) {
-    body.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-
-  return new TextDecoder().decode(body);
-}
-
-function isTrustedAttachmentUrl(downloadUrl: string): boolean {
-  try {
-    return new URL(downloadUrl).origin === ATTACHMENT_DOWNLOAD_ORIGIN;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Download what fits inside the size budget. An attachment that can't be listed
  * or downloaded is named in the forward rather than failing it — losing a file
@@ -147,13 +99,7 @@ async function collectAttachments(
   emailId: string,
   { skipInline }: { skipInline: boolean },
 ): Promise<{ attachments: ForwardAttachment[]; droppedFilenames: string[] }> {
-  let listed: { data?: AttachmentData[] } | null | undefined;
-  try {
-    ({ data: listed } = await resend.emails.receiving.attachments.list({ emailId }));
-  } catch (cause) {
-    console.error("[resend-webhook] attachment listing failed", emailId, cause);
-    return { attachments: [], droppedFilenames: [] };
-  }
+  const { data: listed } = await resend.emails.receiving.attachments.list({ emailId });
   const listedAttachments: AttachmentData[] = listed?.data ?? [];
   const all = skipInline
     ? listedAttachments.filter((a) => a.content_disposition !== "inline")
@@ -167,14 +113,7 @@ async function collectAttachments(
   for (const item of kept) {
     const filename = item.filename ?? "attachment";
     try {
-      if (!isTrustedAttachmentUrl(item.download_url)) {
-        throw new Error("untrusted attachment download URL");
-      }
-
-      const response = await fetch(item.download_url, {
-        redirect: "error",
-        signal: AbortSignal.timeout(ATTACHMENT_DOWNLOAD_TIMEOUT_MS),
-      });
+      const response = await fetch(item.download_url);
       if (!response.ok) throw new Error(`status ${response.status}`);
       const content = Buffer.from(await response.arrayBuffer()).toString("base64");
       attachments.push({ filename, content });

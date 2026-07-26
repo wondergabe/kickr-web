@@ -8,7 +8,7 @@
 // Response: { clientSecret, amountCents } | { free: true }
 
 import { computeAmountCents } from "../_shared/pricing.ts";
-import { corsHeaders, internalError, serviceClient, stripe, userClient } from "../_shared/supabase.ts";
+import { corsHeaders, serviceClient, stripe, userClient } from "../_shared/supabase.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
 
     return json({ clientSecret: intent.client_secret, paymentIntentId: intent.id, amountCents });
   } catch (e) {
-    return internalError("create-join-payment", e);
+    return json({ error: String(e?.message ?? e) }, 500);
   }
 });
 

@@ -36,10 +36,7 @@ export function safeReturnTo(value: string | null | undefined): string {
   if (
     typeof value === "string" &&
     value.startsWith("/") &&
-    !value.startsWith("//") &&
-    !value.includes("\\") &&
-    !/[\r\n]/.test(value) &&
-    !/%(?:2f|5c)/i.test(value)
+    !value.startsWith("//")
   ) {
     return value;
   }
