@@ -42,3 +42,16 @@ export function safeReturnTo(value: string | null | undefined): string {
   }
   return DEFAULT_POST_LOGIN_PATH;
 }
+
+/** The CMS zone's sign-in surface — deliberately not the portal's LOGIN_PATH. */
+export const CMS_LOGIN_PATH = "/cms/login";
+
+/** Where the CMS host's root lands. */
+export const DEFAULT_CMS_PATH = "/cms";
+
+/** The `/cms/login` URL for an unauthenticated CMS visitor, preserving returnTo. */
+export function cmsLoginRedirectUrl(pathname: string, base: URL): URL {
+  const url = new URL(CMS_LOGIN_PATH, base);
+  url.searchParams.set(RETURN_TO_PARAM, pathname);
+  return url;
+}

@@ -118,3 +118,51 @@ describe("proxy — marketing apex", () => {
     expect(updateSession).not.toHaveBeenCalled();
   });
 });
+
+const CMS_HOST = "cms.getkickr.com";
+
+describe("proxy — CMS host", () => {
+  it("redirects an unauthenticated visitor to the CMS login with returnTo", async () => {
+    const res = await proxy(req("/cms", CMS_HOST));
+    expect(res.status).toBe(307);
+    const loc = new URL(res.headers.get("location")!);
+    expect(loc.host).toBe(CMS_HOST);
+    expect(loc.pathname).toBe("/cms/login");
+    expect(loc.searchParams.get("returnTo")).toBe("/cms");
+  });
+
+  it("serves the CMS login itself without a session", async () => {
+    const res = await proxy(req("/cms/login", CMS_HOST));
+    expect(res.status).toBe(200);
+  });
+
+  it("sends marketing paths back to the apex", async () => {
+    const res = await proxy(req("/facilities", CMS_HOST));
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get("location")!).host).toBe("getkickr.com");
+  });
+
+  it("sends portal paths back to the apex", async () => {
+    const res = await proxy(req("/admin", CMS_HOST));
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get("location")!).host).toBe("getkickr.com");
+  });
+});
+
+describe("proxy — CMS paths are not served off the CMS host", () => {
+  it("404s CMS paths on the portal host", async () => {
+    updateSession.mockResolvedValue({
+      response: NextResponse.next(),
+      user: { id: "u1" },
+    });
+    const res = await proxy(req("/cms", PORTAL_HOST));
+    expect(res.status).toBe(404);
+    expect(res.headers.get("location")).toBeNull();
+  });
+
+  it("404s CMS paths on the apex host", async () => {
+    const res = await proxy(req("/seo", APEX_HOST));
+    expect(res.status).toBe(404);
+    expect(res.headers.get("location")).toBeNull();
+  });
+});

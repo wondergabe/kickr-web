@@ -4,8 +4,11 @@ import {
   isProtectedAdminPath,
   loginRedirectUrl,
   DEFAULT_POST_LOGIN_PATH,
+  CMS_LOGIN_PATH,
+  DEFAULT_CMS_PATH,
+  cmsLoginRedirectUrl,
 } from "@/lib/auth/adminGuard";
-import { resolveHostRouting, isPortalPath } from "@/lib/routing/hosts";
+import { resolveHostRouting, isPortalPath, isCmsPath } from "@/lib/routing/hosts";
 
 /**
  * Proxy — Next.js 16's renamed Middleware (see node_modules/next/dist/docs
@@ -31,7 +34,28 @@ export async function proxy(request: NextRequest) {
   const routing = resolveHostRouting(request.headers.get("host") ?? "");
   const { pathname } = request.nextUrl;
 
+  if (routing.mode === "cms") {
+    // Only the CMS zone lives here; everything else belongs to the apex.
+    if (pathname !== "/" && !isCmsPath(pathname)) {
+      return NextResponse.redirect(hostSwap(request, routing.apexHost));
+    }
+    const gatePath = pathname === "/" ? DEFAULT_CMS_PATH : pathname;
+    const { response, user } = await updateSession(request);
+
+    if (gatePath !== CMS_LOGIN_PATH && !user) {
+      return NextResponse.redirect(cmsLoginRedirectUrl(gatePath, request.nextUrl));
+    }
+    if (pathname === "/") {
+      const rewrite = NextResponse.rewrite(new URL(DEFAULT_CMS_PATH, request.url));
+      response.cookies.getAll().forEach((cookie) => rewrite.cookies.set(cookie));
+      return rewrite;
+    }
+    return response;
+  }
+
   if (routing.mode === "portal") {
+    // The CMS is not served here, and a redirect would advertise where it is.
+    if (isCmsPath(pathname)) return new NextResponse(null, { status: 404 });
     // Marketing content doesn't live on the portal subdomain — send it home.
     if (pathname !== "/" && !isPortalPath(pathname)) {
       return NextResponse.redirect(hostSwap(request, routing.apexHost));
@@ -56,6 +80,8 @@ export async function proxy(request: NextRequest) {
   }
 
   if (routing.mode === "apex") {
+    // The CMS is not served here, and a redirect would advertise where it is.
+    if (isCmsPath(pathname)) return new NextResponse(null, { status: 404 });
     // Public marketing host. The portal has its own subdomain — redirect there.
     if (isPortalPath(pathname)) {
       return NextResponse.redirect(hostSwap(request, routing.portalHost));
@@ -64,13 +90,18 @@ export async function proxy(request: NextRequest) {
   }
 
   // Single-host mode (local dev, previews, unrecognised hosts): the original
-  // behavior — Supabase is consulted only on the protected /admin zone.
-  if (!isProtectedAdminPath(pathname)) {
+  // behavior — Supabase is consulted only on the protected /admin zone, widened
+  // to also gate the CMS zone so dev and previews still protect /cms and /seo.
+  if (!isProtectedAdminPath(pathname) && !isCmsPath(pathname)) {
     return NextResponse.next();
   }
   const { response, user } = await updateSession(request);
-  if (!user) {
-    return NextResponse.redirect(loginRedirectUrl(pathname, request.nextUrl));
+  if (pathname !== CMS_LOGIN_PATH && !user) {
+    return NextResponse.redirect(
+      isCmsPath(pathname)
+        ? cmsLoginRedirectUrl(pathname, request.nextUrl)
+        : loginRedirectUrl(pathname, request.nextUrl),
+    );
   }
   return response;
 }
