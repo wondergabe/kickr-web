@@ -208,7 +208,7 @@ Tabular data must be a real table. A card grid or a stack of divs is unextractab
 - Consumes: `FieldDescriptor` from Task 1's registry
 - Produces: `DataTableBlock = { id; type: "dataTable"; caption?: string; columns: string[]; rows: string[][] }`; `FieldDescriptor` gains `{ key; kind: "table"; label: string }`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Append to `src/components/cms/BlockRenderer.test.tsx`:
 
@@ -239,12 +239,12 @@ it("renders dataTable as a real table, not a card grid", () => {
 });
 ```
 
-- [ ] **Step 2: Run it and confirm it fails**
+- [x] **Step 2: Run it and confirm it fails**
 
 Run: `npx vitest run src/components/cms/BlockRenderer.test.tsx`
 Expected: FAIL — `"dataTable"` is not a block type.
 
-- [ ] **Step 3: Add the type**
+- [x] **Step 3: Add the type**
 
 In `src/lib/cms/blocks/types.ts`:
 
@@ -262,7 +262,7 @@ export type DataTableBlock = {
 
 Add to the `Block` union and `BLOCK_TYPES`.
 
-- [ ] **Step 4: Write the renderer**
+- [x] **Step 4: Write the renderer**
 
 Create `src/components/cms/blocks/DataTable.tsx`:
 
@@ -313,7 +313,7 @@ export function DataTable({ block }: { block: DataTableBlock }) {
 }
 ```
 
-- [ ] **Step 5: Wire the renderer**
+- [x] **Step 5: Wire the renderer**
 
 In `BlockRenderer.tsx`, import `DataTable` and add:
 
@@ -322,7 +322,7 @@ In `BlockRenderer.tsx`, import `DataTable` and add:
       return <DataTable block={block} />;
 ```
 
-- [ ] **Step 6: Add the sanitiser branch**
+- [x] **Step 6: Add the sanitiser branch**
 
 In `sanitizeBlocks.ts`:
 
@@ -353,7 +353,7 @@ In `sanitizeBlocks.ts`:
     }
 ```
 
-- [ ] **Step 7: Add the `table` field kind**
+- [x] **Step 7: Add the `table` field kind**
 
 In `registry.ts`, add to the `FieldDescriptor` union:
 
@@ -367,7 +367,7 @@ And add `mono?: boolean` to the `textarea` member (used in Task 11):
   | { key: string; kind: "textarea"; label: string; placeholder?: string; rows?: number; mono?: boolean }
 ```
 
-- [ ] **Step 8: Build the table editor**
+- [x] **Step 8: Build the table editor**
 
 Create `src/app/admin/cms/fields/TableField.tsx`:
 
@@ -485,7 +485,7 @@ export function TableField({
 }
 ```
 
-- [ ] **Step 9: Wire the field kind into `Fields.tsx`**
+- [x] **Step 9: Wire the field kind into `Fields.tsx`**
 
 In `src/app/admin/cms/fields/Fields.tsx`, import `TableField` and add a branch to the field-kind switch. `dataTable` is the only block using it, so it reads `columns`/`rows` off the block and writes both back together:
 
@@ -503,7 +503,7 @@ In `src/app/admin/cms/fields/Fields.tsx`, import `TableField` and add a branch t
 
 Import `DataTableBlock` from `@/lib/cms/blocks/types`. Match the surrounding branches' prop names — if the existing switch passes an `update(key, value)` callback rather than a whole-block `onChange`, call it twice (`update("columns", …)`, `update("rows", …)`) instead.
 
-- [ ] **Step 10: Add the registry entry**
+- [x] **Step 10: Add the registry entry**
 
 ```ts
   dataTable: {
@@ -529,17 +529,34 @@ Import `DataTableBlock` from `@/lib/cms/blocks/types`. Match the surrounding bra
 
 Add `"dataTable"` to `BLOCK_MENU`.
 
-- [ ] **Step 11: Run tests**
+- [x] **Step 11: Run tests**
 
 Run: `npx vitest run && npx tsc --noEmit`
 Expected: PASS.
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add src/lib/cms/blocks src/components/cms src/app/admin/cms/fields
 git commit -m "SEO blocks 2: dataTable + table field kind"
 ```
+
+**As built (`d8d7295`)** — three deviations from the steps above, all deliberate:
+
+- The sanitiser does **not** drop blank column headings. Filtering them while rows
+  are squared off by index slides every later cell one column left, under the
+  wrong header. Headings are cleaned, never removed; `MAX_COLUMNS = 8` caps them.
+- Emptiness is not decided in `sanitizeBlocks.ts`. This codebase keeps
+  renderability in `validate.ts::blockProblems` so the editor and the save path
+  can't drift — `dataTable` got a branch there ("has at least one column
+  heading", "has at least one row with something in it") plus cases in
+  `validate.test.ts`, which has a test asserting every block type is covered.
+- `FieldControl` gained optional `block` + `onPatch` props rather than a
+  whole-block `onChange`. `table` is the only kind that writes two keys, and it
+  writes them in one patch (`BlockEditor.setFields`) so no render sees rows
+  squared to the previous column count. `onPatch` is block-level only — repeatable
+  list items don't pass it, and a table inside a list has no meaning.
+  `TableField.test.tsx` covers add/remove column, add row, and cell editing.
 
 ---
 
