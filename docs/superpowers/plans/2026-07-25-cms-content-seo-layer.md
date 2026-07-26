@@ -1263,7 +1263,7 @@ steps above with two consistent adjustments:
 **Interfaces:**
 - Produces: `cms_pages` columns `page_type`, `author_name`, `canonical_url`, `noindex`, `is_template`, `template_label`; `upsert_cms_page` gains matching parameters; `get_cms_page` / `list_all_cms_pages` return them; `list_published_cms_pages` returns `noindex`.
 
-- [ ] **Step 1: Write the migration**
+- [x] **Step 1: Write the migration**
 
 Create `supabase/pending/20260726000000_cms_seo_layer.sql`:
 
@@ -1288,11 +1288,11 @@ alter table public.cms_pages
 
 Then replace `upsert_cms_page` with the same body as the base migration plus the new columns, keeping the `is_portal_operator()` gate and grants **identical** to `20260725070000_cms_pages.sql`. Read that file and mirror it exactly — do not invent a new gating pattern. Do the same for `get_cms_page` and `list_all_cms_pages` (return the new columns) and `list_published_cms_pages` (add `noindex`).
 
-- [ ] **Step 2: Apply to kickr-test**
+- [x] **Step 2: Apply to kickr-test**
 
 Apply via the Supabase MCP `apply_migration` against project `drcysaebqkelijbpxtln`. **Never** apply to prod (`xrduhifwueagtlwibhme`) — Stage I handles promotion.
 
-- [ ] **Step 3: Verify the columns landed**
+- [x] **Step 3: Verify the columns landed**
 
 Run a `list_tables` or `execute_sql` check against kickr-test:
 
@@ -1304,16 +1304,16 @@ where table_name = 'cms_pages' order by ordinal_position;
 
 Expected: the six new columns present with the defaults above.
 
-- [ ] **Step 4: Regenerate types**
+- [x] **Step 4: Regenerate types**
 
 Run the Supabase MCP `generate_typescript_types` against kickr-test and update `src/lib/supabase/database.types.ts`. Confirm `cms_pages` Row/Insert/Update carry the new columns and the RPC signatures match.
 
-- [ ] **Step 5: Typecheck**
+- [x] **Step 5: Typecheck**
 
 Run: `npx tsc --noEmit`
 Expected: PASS (nothing consumes the new fields yet).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add supabase/pending/20260726000000_cms_seo_layer.sql src/lib/supabase/database.types.ts
@@ -1331,7 +1331,7 @@ git commit -m "CMS SEO layer 1: page-level SEO columns on kickr-test"
 - Consumes: Task 7's columns
 - Produces: `CmsPage` gains `pageType: "page" | "article"`, `authorName: string | null`, `canonicalUrl: string | null`, `noindex: boolean`, `isTemplate: boolean`, `templateLabel: string | null`; `UpsertPageInput` gains the same (non-null, defaulted).
 
-- [ ] **Step 1: Extend the types in `src/lib/db/cms.ts`**
+- [x] **Step 1: Extend the types in `src/lib/db/cms.ts`**
 
 ```ts
 export type CmsPageType = "page" | "article";
@@ -1360,7 +1360,7 @@ Add to `UpsertPageInput`:
   templateLabel: string;
 ```
 
-- [ ] **Step 2: Map them in `getPage`**
+- [x] **Step 2: Map them in `getPage`**
 
 In the `getPage` return object:
 
@@ -1373,7 +1373,7 @@ In the `getPage` return object:
     templateLabel: r.template_label,
 ```
 
-- [ ] **Step 3: Pass them in `upsertPage`**
+- [x] **Step 3: Pass them in `upsertPage`**
 
 ```ts
     p_page_type: input.pageType,
@@ -1384,7 +1384,7 @@ In the `getPage` return object:
     p_template_label: input.templateLabel,
 ```
 
-- [ ] **Step 4: Read them in the action**
+- [x] **Step 4: Read them in the action**
 
 In `savePageAction` in `src/app/admin/cms/actions.ts`, after the existing field reads:
 
@@ -1399,7 +1399,7 @@ In `savePageAction` in `src/app/admin/cms/actions.ts`, after the existing field 
 
 And pass them into the `upsertPage` call.
 
-- [ ] **Step 5: Add the inputs to `PageForm.tsx`**
+- [x] **Step 5: Add the inputs to `PageForm.tsx`**
 
 Inside the existing `<form>`, after the social-share-image field:
 
@@ -1440,12 +1440,12 @@ Inside the existing `<form>`, after the social-share-image field:
         </label>
 ```
 
-- [ ] **Step 6: Typecheck and test**
+- [x] **Step 6: Typecheck and test**
 
 Run: `npx tsc --noEmit && npx vitest run`
 Expected: PASS.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/lib/db/cms.ts src/app/admin/cms
@@ -1462,7 +1462,7 @@ git commit -m "CMS SEO layer 2: page SEO fields through the data layer and form"
 **Interfaces:**
 - Consumes: Task 8's `CmsPage` fields; existing `graph`, `breadcrumbListNode`, `faqPageNode`, `WEBSITE_ID`, `ORG_ID`, `absoluteUrl` from `@/lib/seo/*`
 
-- [ ] **Step 1: Honour canonical and noindex in `generateMetadata`**
+- [x] **Step 1: Honour canonical and noindex in `generateMetadata`**
 
 In `src/app/[slug]/page.tsx`, replace the `alternates` line and add `robots`:
 
@@ -1471,7 +1471,7 @@ In `src/app/[slug]/page.tsx`, replace the `alternates` line and add `robots`:
     ...(page.noindex ? { robots: { index: false, follow: false } } : {}),
 ```
 
-- [ ] **Step 2: Add the Article node**
+- [x] **Step 2: Add the Article node**
 
 In the page component, after the existing `webPage` const:
 
@@ -1507,7 +1507,7 @@ Add it to the graph:
         )}
 ```
 
-- [ ] **Step 3: Exclude noindex pages from the sitemap**
+- [x] **Step 3: Exclude noindex pages from the sitemap**
 
 `listPublishedPages` must carry `noindex` — add it to `CmsPageListItem` in `src/lib/db/cms.ts` (`noindex: boolean`) and map `noindex: r.noindex` in `listPublishedPages`. Then in `src/app/sitemap.ts`, filter the CMS pages:
 
@@ -1519,22 +1519,45 @@ Add it to the graph:
 
 and use `lastModified: new Date(p.updatedAt)` for each entry.
 
-- [ ] **Step 4: Verify the build**
+- [x] **Step 4: Verify the build**
 
 Run: `npm run build`
 Expected: PASS — `/[slug]` and `/sitemap.xml` compile.
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run && npx tsc --noEmit && npm run lint`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/app/\[slug\]/page.tsx src/app/sitemap.ts src/lib/db/cms.ts
 git commit -m "CMS SEO layer 3: Article JSON-LD, canonical, noindex, sitemap lastmod"
 ```
+
+**As built (`ef1080b`, `ed16c11`, `6e60ba7`)** — applied to kickr-test 2026-07-26,
+prod untouched. Differences worth knowing:
+
+- The six new `upsert_cms_page` parameters carry **defaults** instead of the old
+  signature being dropped outright. One function means no caller can resolve to a
+  stale arity, and the already-deployed 7-argument caller keeps working until the
+  app deploys — with the SEO fields falling back to their defaults in that window,
+  which `cmsPages.integration.test.ts` states explicitly.
+- `list_all_cms_pages` also returns `page_type` / `is_template` / `template_label`,
+  so the admin list can show them without a second read.
+- `database.types.ts` was hand-edited rather than regenerated (the MCP generator
+  returns the whole 1400-line file, and no `SUPABASE_ACCESS_TOKEN` is configured
+  for the CLI). The hand-written types were checked against
+  `pg_get_function_result` / `pg_get_function_identity_arguments` on kickr-test —
+  signatures and grants match.
+- `PageForm` round-trips `isTemplate` / `templateLabel` through hidden fields.
+  They have no UI until Stage E, and an absent form field would un-mark a template
+  on every save.
+- OpenGraph `type` now follows `pageType` too — a standalone page claiming
+  `article` was the same overclaim the Article node avoids.
+- DB suite: `npx vitest run --project server tests/db/cmsPages.integration.test.ts`
+  → 14 passed against kickr-test. `npm run build` passes.
 
 ---
 
