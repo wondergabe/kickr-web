@@ -1,382 +1,297 @@
-# kickr — CMS visual builder (Puck) + content-SEO authoring
+# kickr — CMS content-SEO authoring layer
 
-**Date:** 2026-07-25
+**Date:** 2026-07-25 (revised same day — see §2)
 **Status:** design approved, not yet implemented
-**Supersedes:** `docs/CMS_PAGE_BUILDER_SPEC.md` (hand-rolled block builder). That
-spec's block catalogue and guardrails survive; its hand-built editor does not.
+**Builds on:** the block page builder shipped in commits `5c2b020`…`de84c8d`
+(`docs/CMS_PAGE_BUILDER_SPEC.md`, now executed).
 
 ---
 
 ## 1. Purpose
 
-Turn the existing single-rich-text CMS into an **ultra-polished visual page
-builder** that a non-engineer can use to ship SEO-grade content pages without a
-deploy.
+The CMS can compose pages from designed blocks. It cannot yet produce pages that
+**rank**. This spec adds the content-SEO authoring layer:
 
-Three goals, in priority order:
-
-1. **Composition feel** — drag blocks, click a block in the live preview to edit
-   it, see mobile and desktop truthfully. Storyblok-class, not "good for a
-   hand-rolled tool".
-2. **Content SEO by construction** — a page built here is extractable by Google
-   and AI answer engines *by default*, and the editor tells the author when it
-   isn't.
-3. **Escape hatch** — full HTML/CSS control for bespoke sections, without letting
-   that control break the rest of the site.
-
-This also closes the gap named in `docs/blog-templates/README.md`: eight static
-HTML content archetypes exist as drafts and each currently needs a manual
-conversion into the Next.js site. Here they become **page templates**, and the
-JSON-LD + sitemap wiring happens automatically.
+1. **Blocks that are extractable by construction** — real `<table>` for data, real
+   `<ol>` for steps, a direct-answer paragraph after the `<h1>`. These are
+   extraction requirements from [seo-aeo-frontend-guardrails], not styling.
+2. **An editor that tells you when a page won't rank** — live checks, enforced
+   server-side on publish.
+3. **Full HTML/CSS escape hatch** for bespoke sections, scoped so it cannot break
+   the rest of the site.
+4. **The eight blog archetypes as templates**, closing the gap named in
+   `docs/blog-templates/README.md`: those drafts currently need a manual
+   conversion into Next.js with `Article` JSON-LD and a sitemap entry before they
+   can go live.
 
 ---
 
-## 2. Decisions made during brainstorming
+## 2. Revision note — Puck evaluated and rejected
 
-| Question | Decision |
-|---|---|
-| Design control | **Full HTML/CSS** available to the operator (they are the only operator; `/admin/**` is `isOperator`-gated) |
-| Editor shape | **Blocks + a Custom HTML block**, mixed freely in one page |
-| Polish scope | **All four**: side-by-side preview + click-to-edit, drag-and-drop, autosave + version history, media library + templates |
-| Build vs adopt | **Adopt Puck** (`@puckeditor/core`, MIT) rather than hand-roll |
+The first draft of this spec (commit `a049d62`) proposed replacing the editor
+with **Puck** (`@puckeditor/core`, MIT, free — verified: paid tiers are Puck
+Cloud only, none required to self-host). While it was being written, a parallel
+session executed `CMS_PAGE_BUILDER_SPEC.md` and shipped the hand-rolled builder:
+commits `5c2b020` (content model) through `de84c8d` (`/{slug}` rendering), with
+**396 tests green**.
 
-**Why Puck.** Drag-and-drop, click-to-select-in-preview, undo/redo, a field
-panel, and iframe viewport switching are its core competency and arrive
-working. Hand-rolling those consumes most of the budget and is where hand-built
-editors feel *almost* polished. It is BYO-storage, so `cms_pages`, the RPCs,
-`/[slug]`, and the sitemap are unaffected — Puck's JSON simply becomes
-`body_json`. Its iframe canvas also independently solves the CSS-leak hazard the
-full-HTML decision creates.
+That inverted the trade-off, and Puck was dropped:
 
-**Licence (verified 2026-07-25).** The editor is MIT: free forever, commercial
-use fine, no licence key, no seat cap, no feature gating, forkable. The paid
-tiers ($25/$150/$500 per month) are *Puck Cloud* only — AI credits, priority
-triage, dedicated support, SSO. **We use none of them.** Data stays in Supabase.
+- The spec's biggest risk was whether Puck's `<Render>` works in a server
+  component — content SEO depends on copy being in server HTML. The hand-rolled
+  renderers **are already server components with passing tests**. The risk
+  disappears entirely by keeping them.
+- Puck's remaining unique wins narrowed to click-to-edit-in-preview, drag-and-drop
+  and undo/redo. Drag-and-drop is cheap to add directly; the other two are
+  nice-to-haves, not ranking factors.
+- Everything that actually moves SEO — the blocks below, the panel, JSON-LD,
+  templates — is identical work under either approach and comes free from
+  neither.
 
----
-
-## 3. What already exists (extend, do not rebuild)
-
-- **`cms_pages`** — `supabase/pending/20260725070000_cms_pages.sql`, live on
-  kickr-test, **prod promotion pending**. Columns: `slug` (PK, kebab), `title`,
-  `meta_description`, `og_image_url`, `body_html`, `status`, `published_at`,
-  `created_at`, `updated_at`. RLS on; access only via SECURITY DEFINER RPCs
-  gated by `is_portal_operator()` (already on prod).
-- **RPCs** — `list_published_cms_pages`, `get_cms_page` (draft only to
-  operator), `list_all_cms_pages`, `upsert_cms_page`, `set_cms_page_status`,
-  `delete_cms_page`.
-- **Storage** — public-read bucket `cms-media`, operator-only write.
-- **Data layer** — `src/lib/db/cms.ts` (typed wrappers, `CmsPage`).
-- **Public route** — `src/app/[slug]/page.tsx`: catch-all, published-only via
-  anon client, `dynamicParams`, `revalidate=300`, WebPage + BreadcrumbList
-  JSON-LD, renders via `src/components/cms/CmsProse.tsx`.
-- **Admin** — `src/app/admin/cms/**` (list / new / `[slug]`, `PageForm.tsx`,
-  TipTap `Editor.tsx`, `extensions.ts`, `actions.ts`).
-- **Guards** — `src/lib/cms/slug.ts` (`RESERVED_SLUGS`), `src/lib/cms/sanitize.ts`
-  (`sanitizeCmsHtml`).
-- **Sitemap** — `src/app/sitemap.ts` folds in published CMS pages.
-- **Design system** — `Section`/`Eyebrow`, `Container`, `Card`/`IconTile`,
-  `Button`, `Badge`, `FAQ` (`items:{q,a}[]`), `@/components/ui/icons`,
-  `Breadcrumbs`. Brand green `#1ca861`. SEO builders in `@/lib/seo/schema`
-  (`graph`, `breadcrumbListNode`, `faqPageNode`).
-- **Stack** — Next **16.2.10**, React **19.2.4**. TipTap v3 + `sanitize-html`
-  present.
-
-**Back-compat is non-negotiable:** every page authored in the current editor must
-keep rendering byte-identically. The renderer uses `body_json` when non-empty and
-falls back to `body_html`. No data migration.
+**Decisions carried forward from brainstorming:** full HTML/CSS available to the
+operator (they are the only operator; `/admin/**` is `isOperator`-gated); blocks
+and raw HTML mix freely in one page; all four polish features in scope
+(drag-and-drop, autosave + version history, media library, templates).
+**Click-to-edit is dropped** — it was Puck's affordance, and retrofitting it is
+not worth its cost.
 
 ---
 
-## 4. Content model
+## 3. What exists (extend, do not rebuild)
 
-`cms_pages.body_json jsonb not null default '{}'::jsonb` stores a Puck `Data`
-object (`{ root, content, zones? }`) verbatim. We do **not** invent a parallel
-block schema — Puck owns the shape, we own the component config.
+- **Content model** — `src/lib/cms/blocks/types.ts`: `Block` union of `hero`,
+  `richText`, `featureGrid`, `imageText`, `ctaBanner`, `faq`; `BLOCK_TYPES`,
+  `isBlockType`, `newBlockId()`, `coerceBlocks()`. Pure types, no server imports,
+  shared by editor and renderer.
+- **Registry** — `src/lib/cms/blocks/registry.ts`: `BLOCK_REGISTRY:
+  Record<BlockType, BlockDefinition>` where `BlockDefinition = { label, blurb,
+  defaults(), fields, summary() }`, plus `BLOCK_MENU`. `FieldDescriptor` kinds
+  today: `text`, `textarea`, `richtext`, `image`, `select`, `list`.
+  **Adding a block = a type + a renderer + a registry entry.**
+- **Renderers** — `src/components/cms/blocks/*.tsx` (`Hero`, `FeatureGrid`,
+  `ImageText`, `RichText`, `CtaBanner`, `FaqBlock`, `CmsImage`) +
+  `src/components/cms/BlockRenderer.tsx`. Pure server components.
+  `BlockRenderer.test.tsx` already asserts **zero `<h1>`** across the catalogue.
+- **Sanitise on save** — `src/lib/cms/blocks/sanitizeBlocks.ts`
+  (`parseAndSanitizeBlocks`), called from `src/app/admin/cms/actions.ts`.
+- **Editor** — `src/app/admin/cms/BlockEditor.tsx` (add / move up / move down /
+  duplicate / delete, collapsible per-block forms), `fields/Fields.tsx`,
+  `DevicePreview.tsx`, `Editor.tsx` (TipTap, used for `richtext` fields),
+  `upload.ts`.
+- **Data layer** — `src/lib/db/cms.ts`: `CmsPage` (with `bodyJson: Block[]`),
+  `UpsertPageInput`, `getPage`/`upsertPage`/`listPublishedPages`/`listAllPages`
+  + `*Safe` variants that degrade to empty so public builds never crash.
+- **Public route** — `src/app/[slug]/page.tsx`: `built = page.bodyJson.length > 0`
+  selects `<BlockRenderer>` vs legacy `<CmsProse>`; WebPage + BreadcrumbList
+  JSON-LD; FAQPage already emitted when a `faq` block is present.
+- **Migrations** — `20260725070000_cms_pages.sql`, `20260725090000_cms_body_json.sql`
+  (both kickr-test; **prod promotion pending for both**).
+- **Stack** — Next 16.2.10, React 19.2.4, TipTap v3, `sanitize-html`.
+
+---
+
+## 4. New blocks
+
+Each is a type in `types.ts`, a renderer in `src/components/cms/blocks/`, and an
+entry in `BLOCK_REGISTRY` — following the existing pattern exactly.
+
+### 4.1 SEO / AEO blocks
+
+| Type | Shape | Renders | Why it exists |
+|---|---|---|---|
+| `quickAnswer` | `{ text: string }` | one real `<p>` in a bordered callout | The direct answer after the `<h1>` is what search engines and AI answers quote. Prose only — never a tagline split across spans. |
+| `dataTable` | `{ caption?, columns: string[], rows: string[][] }` | real `<table>/<caption>/<thead>/<tbody>` inside `overflow-x-auto` | Tabular data must be a real table. **Never** a card grid — that is unextractable. Mobile scrolls horizontally; it does not restack. |
+| `steps` | `{ heading?, items: { title, text }[] }` | real `<ol>` of `<li>` | Ordered content must be an `<ol>` for HowTo extraction. |
+| `statCallout` | `{ value, label, sourceName?, sourceUrl? }` | `<figure>` + cited `<a>` | Sourced data posts need visible attribution. |
+| `relatedLinks` | `{ heading?, links: { label, href }[] }` | `<nav aria-label>` of real `<a href>` | Internal linking with descriptive anchor text; the "More guides" grid every archetype ends with. |
+| `prosCons` | `{ prosHeading?, pros: string[], consHeading?, cons: string[] }` | two `<ul>` in a stacking grid | The `comparison.html` archetype. |
+
+`faq` already exists and already feeds FAQPage JSON-LD.
+
+### 4.2 `customHtml` — the escape hatch
+
+`{ id, type: "customHtml", html: string, css: string }`
+
+**Sanitisation.** A dedicated `sanitizeCustomHtml` with a **wide** allowlist —
+much wider than `sanitizeCmsHtml`'s prose set: sections, divs, tables, figures,
+headings `h2`–`h6`, `class`, and inline `style`. Always stripped regardless of
+allowlist: `<script>`, `<iframe>`, `<object>`, `<form>`, every `on*` handler, and
+`javascript:` / `data:` URLs in `href` and `src`. This is the compromised-account
+backstop; it costs a legitimate author nothing.
+
+**CSS scoping.** The block renders inside `<div data-cms-html="{id}">` and its CSS
+is emitted as:
+
+```css
+@scope ([data-cms-html="{id}"]) { /* author CSS, verbatim */ }
+```
+
+A bare `h2 {}` or `.hero {}` therefore styles only that block and cannot reach the
+header, footer, or any other route. CSS is rejected with an editor error if it
+contains `@import`, `expression(`, or `url(javascript:`.
+
+> **Verify at implementation:** confirm `@scope` meets this site's browser floor.
+> If not, substitute a selector prefixer behind the same function signature — the
+> scoping contract is unchanged, only its mechanism.
+
+**Semantics lint.** This is the one block that can violate the heading rules, so
+it is linted (§6): no `<h1>` (error), no skipped heading levels, `alt` on every
+`<img>`.
+
+### 4.3 Two new field kinds
+
+`FieldDescriptor` gains:
+
+- `{ kind: "table", key, label, columnsKey, rowsKey }` — a grid editor with
+  add/remove column and add/remove row, for `dataTable`.
+- `textarea` gains an optional `mono?: boolean` for the HTML and CSS fields.
+
+`list` already covers `steps`, `relatedLinks`, and `prosCons` items.
+
+---
+
+## 5. Page-level SEO fields
 
 New columns on `cms_pages`:
 
 | Column | Type | Purpose |
 |---|---|---|
-| `body_json` | `jsonb not null default '{}'` | Puck data |
-| `page_type` | `text not null default 'page'` | `'page'` \| `'article'` — drives Article JSON-LD |
+| `page_type` | `text not null default 'page'` | `'page'` \| `'article'` — gates Article JSON-LD |
 | `author_name` | `text` | Article byline |
-| `canonical_url` | `text` | Override canonical |
-| `noindex` | `boolean not null default false` | Exclude from index + sitemap |
+| `canonical_url` | `text` | Canonical override |
+| `noindex` | `boolean not null default false` | Excluded from index **and** sitemap |
 | `is_template` | `boolean not null default false` | Page doubles as a template |
-| `template_label` | `text` | Human name shown in the template picker |
+| `template_label` | `text` | Name shown in the template picker |
 
----
+`generateMetadata` gains `canonical_url` and `robots: { index: false, follow:
+false }` when `noindex`. `sitemap.ts` skips `noindex` pages and uses `updated_at`
+as `lastmod`.
 
-## 5. Block catalogue
-
-`src/lib/cms/puck/config.tsx` registers each block as a Puck component. Every
-`render` composes existing design-system primitives — never bespoke CSS.
-
-### 5.1 Layout / marketing blocks
-
-| Component | Fields | Renders |
-|---|---|---|
-| `Hero` | eyebrow, heading, subheading, ctaLabel, ctaHref, imageUrl, align (select) | `Section spacing="lg"`, `Eyebrow`, `<h2>`, `Button`; optional image in `grid lg:grid-cols-2` |
-| `FeatureGrid` | heading, columns (2\|3\|4), items (array: icon, title, text) | `grid gap-5 sm:grid-cols-2 lg:grid-cols-{n}` of `Card`+`IconTile` |
-| `ImageText` | imageUrl, alt, imagePosition (left\|right), heading, html (richtext), ctaLabel, ctaHref | `grid items-center gap-10 lg:grid-cols-2`; image-on-top on mobile always |
-| `CtaBanner` | heading, subheading, ctaLabel, ctaHref | brand band inside `Section` |
-| `RichText` | html (richtext) | `CmsProse` in `max-w-3xl` |
-
-### 5.2 SEO / AEO blocks — the reason this design exists
-
-These exist because [seo-aeo-frontend-guardrails] makes them **extraction
-requirements**, not stylistic choices. Each maps to an archetype need in
-`docs/blog-templates/`.
-
-| Component | Fields | Renders | Why |
-|---|---|---|---|
-| `QuickAnswer` | text (textarea, 1–2 sentences) | a real `<p class="…">` callout **immediately after the `<h1>`** | The direct-answer paragraph is what search engines and AI answers quote. Must be prose, never a tagline split across spans. |
-| `DataTable` | caption, columns (array), rows (array of cells) | real `<table>/<thead>/<tbody>`, wrapped in `overflow-x-auto` | Tabular data must be a real table. **Never** a card grid or definition-list divs — that is unextractable. Mobile scrolls horizontally; it does not restack. |
-| `Steps` | heading, items (array: title, text) | real `<ol>` with `<li>` | Step content must be an ordered list, for HowTo extraction. |
-| `Faq` | heading, items (array: q, a) | existing `<FAQ>` accordion | Answers stay in the DOM when collapsed. Emits FAQPage JSON-LD. |
-| `StatCallout` | value, label, sourceName, sourceUrl | figure + cited `<a>` | Sourced data posts (`stats.html`) need visible attribution. |
-| `RelatedLinks` | heading, links (array: label, href) | `<nav>` grid of real `<a href>` with descriptive anchor text | Internal linking; the "More guides" grid every archetype ends with. |
-| `ProsCons` | prosHeading, pros (array), consHeading, cons (array) | two `<ul>` in a stacking grid | `comparison.html` archetype. |
-
-### 5.3 `CustomHtml` — the escape hatch
-
-Fields: `html` (textarea), `css` (textarea).
-
-**Sanitisation.** `html` runs through `sanitize-html` with a **wide** allowlist —
-far wider than `sanitizeCmsHtml`'s prose set (sections, divs, tables, figures,
-class attributes, inline `style`). Always stripped, regardless: `<script>`, all
-`on*` handlers, `javascript:` / `data:` URLs in `href`/`src`, `<iframe>`,
-`<object>`, `<form>`. This is the compromised-account backstop; it costs a
-legitimate author nothing.
-
-**CSS scoping.** Each instance renders inside
-`<div data-cms-html="{blockId}">`, and its CSS is emitted as:
-
-```css
-@scope ([data-cms-html="{blockId}"]) { /* author CSS, verbatim */ }
-```
-
-So a bare `h2 {}` or `.hero {}` styles only that block and cannot reach the
-header, footer, or any other route. CSS is rejected (with an editor error) if it
-contains `@import`, `expression(`, or `url(javascript:`.
-
-> **Verify at implementation:** confirm `@scope` support meets the browser floor
-> this site targets. If it falls short, swap in a build-time selector prefixer
-> (`postcss-prefix-selector`) behind the same interface — the scoping contract
-> does not change, only its mechanism.
-
-**SEO lint.** `CustomHtml` is the one block that can violate the semantic rules,
-so it is linted (see §6.2): no `<h1>`, no skipped heading levels, `alt` on every
-`<img>`.
-
----
-
-## 6. The SEO system
-
-### 6.1 Metadata and structured data
-
-`generateMetadata` on `/[slug]` already overlays DB values. Extend with
-`canonical_url` and `noindex` (`robots: { index: false, follow: false }`).
-`noindex` pages are also excluded from `sitemap.ts`, and `lastmod` comes from
-`updated_at`.
-
-JSON-LD, built with the existing `@/lib/seo/schema` helpers — **emit only what is
-actually rendered** (honesty rule):
+JSON-LD — **emit only what is actually rendered**:
 
 - WebPage + BreadcrumbList — always (unchanged).
-- **FAQPage** — only when the page contains at least one `Faq` block, built from
-  its items.
-- **Article / BlogPosting** — only when `page_type = 'article'`, using
-  `author_name`, `published_at` (datePublished), `updated_at` (dateModified),
-  `og_image_url`.
+- FAQPage — when a `faq` block is present (already implemented).
+- **Article** — only when `page_type = 'article'`, from `author_name`,
+  `published_at` (datePublished), `updated_at` (dateModified), `og_image_url`.
 
-### 6.2 The live SEO panel
+---
 
-A right-hand panel in the editor (a Puck UI override), recomputing on every
-change from the Puck data. Each check is **error** (blocks publish) or **warning**
-(publishes with a nudge).
+## 6. The SEO panel
+
+A collapsible panel in `BlockEditor`, recomputed on every change from the working
+blocks + page fields. Pure function `runSeoChecks(input): SeoCheck[]` in
+`src/lib/cms/seo/checks.ts` — no React, no server imports, so the same function
+runs in the editor **and** in the publish action.
 
 | Check | Severity | Rule |
 |---|---|---|
-| Exactly one `<h1>` | error | Page title is the only `<h1>`; blocks emit `<h2>`+ |
+| Exactly one `<h1>` | error | Page title owns it; no block emits one |
 | No skipped heading levels | warning | h2 → h4 flagged |
 | Title length | warning | 30–60 chars |
 | Meta description | warning | 70–160 chars |
-| `QuickAnswer` is the first block | warning | Direct answer must sit right after the `<h1>` |
-| Every image has `alt` | warning | Includes images inside `CustomHtml` |
-| Word count | warning | < 300 words = thin |
+| `quickAnswer` is the first block | warning | Direct answer belongs right after the `<h1>` |
+| Every image has `alt` | warning | Includes images inside `customHtml` |
+| Word count | warning | < 300 words is thin |
 | Internal links | warning | At least 2 links to other kickr pages |
-| Slug valid + not reserved | error | Existing `RESERVED_SLUGS` guard |
 | OG image set | warning | — |
-| `CustomHtml` semantics | error on `<h1>`, else warning | Per §5.3 |
+| `customHtml` semantics | error on `<h1>`, else warning | Per §4.2 |
 
-The same rules run **server-side in the publish action**. The panel is a
-convenience; the server is the enforcement point. Errors are rejected there
-regardless of what the client believed.
+Slug validity is already enforced by `slugProblem`.
 
-### 6.3 Archetype templates
+**The server is the enforcement point.** `savePageAction` re-runs `runSeoChecks`
+and rejects any `error` when publishing. The panel is a convenience; a client that
+lies changes nothing. Warnings never block.
 
-The eight files in `docs/blog-templates/` become seeded template pages
-(`is_template = true`), each pre-composed from the blocks above:
+---
+
+## 7. Templates
+
+`is_template` + `template_label` on `cms_pages`. "New page → from template" clones
+a flagged page's `body_json`. Any page can become a template, so new archetypes
+need no code change.
+
+The eight archetypes from `docs/blog-templates/` seed as template pages:
 
 | Template | Block skeleton |
 |---|---|
-| `roundup` | QuickAnswer → DataTable → FeatureGrid → Faq → RelatedLinks |
-| `comparison` | QuickAnswer → ProsCons → DataTable → Faq → RelatedLinks |
-| `howto` | QuickAnswer → Steps → RichText → Faq → RelatedLinks |
-| `explainer` | QuickAnswer → RichText → StatCallout → Faq → RelatedLinks |
-| `local` | QuickAnswer → DataTable → ImageText → Faq → RelatedLinks |
-| `glossary` | QuickAnswer → RichText → RelatedLinks |
-| `stats` | QuickAnswer → StatCallout ×n → DataTable → RelatedLinks |
-| `cost` | QuickAnswer → DataTable → RichText → Faq → RelatedLinks |
+| roundup | quickAnswer → dataTable → featureGrid → faq → relatedLinks |
+| comparison | quickAnswer → prosCons → dataTable → faq → relatedLinks |
+| howto | quickAnswer → steps → richText → faq → relatedLinks |
+| explainer | quickAnswer → richText → statCallout → faq → relatedLinks |
+| local | quickAnswer → dataTable → imageText → faq → relatedLinks |
+| glossary | quickAnswer → richText → relatedLinks |
+| stats | quickAnswer → statCallout → dataTable → relatedLinks |
+| cost | quickAnswer → dataTable → richText → faq → relatedLinks |
 
-"New page → from template" clones the template's `body_json`. Any page can be
-flagged as a template, so new archetypes need no code change.
-
-`kickr-blog.css` and the raw template HTML remain useful for drafts already
-written — paste one into a `CustomHtml` block and it renders scoped.
+Drafts already written as raw HTML can be pasted into a `customHtml` block and
+render scoped.
 
 ---
 
-## 7. Migrations (kickr-test first, prod handed to founder)
+## 8. Versions, media, drag-and-drop
 
-`supabase/pending/20260726000000_cms_visual_builder.sql`:
+- **`cms_page_versions`** — `id`, `page_slug` (FK cascade), `body_json`, `title`,
+  `meta_description`, `created_at`, `created_by`, `label`
+  (`'publish'|'snapshot'|'restore'`). Operator-only RPCs
+  `list_cms_page_versions`, `get_cms_page_version`, `insert_cms_page_version`.
+  **Autosave debounces 2 s and overwrites the draft; a version row is written
+  only on publish and at most once per 10 minutes of activity.** Per-change
+  versioning would add thousands of rows a day and make the panel useless.
+  Restore loads a version as the working draft and writes a `'restore'` row — it
+  never destroys history.
+- **`cms_media`** — `key` (PK, storage object key), `url`, `alt`, `width`,
+  `height`, `uploaded_at`. Public read, operator-only write. The `image` field
+  kind becomes a picker over this table; **alt text is required**, because it
+  feeds the panel's alt check and optional alt text never gets written.
+- **Drag-and-drop** — `@dnd-kit/core` + `@dnd-kit/sortable` in `BlockEditor`,
+  keeping the existing move up/down buttons as the keyboard-accessible path.
 
-1. `alter table public.cms_pages add column body_json jsonb not null default '{}'::jsonb`
-   plus the six columns in §4.
-2. Replace `upsert_cms_page` — add `p_body_json jsonb`, `p_page_type`,
-   `p_author_name`, `p_canonical_url`, `p_noindex`, `p_is_template`,
-   `p_template_label`. Keep `p_body_html` for back-compat. Keep every
-   `is_portal_operator()` gate and grant identical to the base file.
-3. `get_cms_page` / `list_all_cms_pages` return the new columns;
-   `list_published_cms_pages` gains `updated_at` + `noindex` for the sitemap.
-4. **`cms_page_versions`** — `id`, `page_slug` (FK, on delete cascade),
-   `body_json`, `title`, `meta_description`, `created_at`, `created_by`,
-   `label` (`'publish'` | `'snapshot'` | `'restore'`). Operator-only RPCs:
-   `list_cms_page_versions(p_slug)`, `get_cms_page_version(p_id)`,
-   `insert_cms_page_version(...)`.
-5. **`cms_media`** — `key` (PK, storage object key), `url`, `alt`, `width`,
-   `height`, `uploaded_at`. Public read, operator-only write RPCs.
+---
 
-Regenerate `src/lib/supabase/database.types.ts` (Supabase MCP
-`generate_typescript_types` against kickr-test, or hand-add mirroring how the
-base `cms_pages` types were added).
+## 9. Migrations
 
-**Prod promotion:** the base `20260725070000_cms_pages.sql` is *still pending on
-prod*. Apply it **and** this migration to `xrduhifwueagtlwibhme` via the SQL
-editor, then record both as dated migrations in the iOS repo's
+`supabase/pending/20260726000000_cms_seo_layer.sql` — the six columns in §5,
+`cms_page_versions`, `cms_media`, and a replaced `upsert_cms_page` taking the new
+page fields (keep every `is_portal_operator()` gate and grant identical to the
+base file). Then regenerate `src/lib/supabase/database.types.ts`.
+
+**Prod promotion:** `20260725070000_cms_pages.sql` and `20260725090000_cms_body_json.sql`
+are *both still pending on prod*. All three go to `xrduhifwueagtlwibhme` via the
+SQL editor, then get recorded as dated migrations in the iOS repo's
 `Game Finded/supabase/migrations/`.
-
----
-
-## 8. Editor
-
-`src/app/admin/cms/[slug]/PuckEditor.tsx` (`"use client"`):
-
-```tsx
-<Puck
-  config={config}
-  data={initialData}
-  viewports={[
-    { width: 390,  label: "Mobile",  icon: "Smartphone" },
-    { width: 1440, label: "Desktop", icon: "Monitor" },
-  ]}
-  onChange={queueAutosave}
-  onPublish={publish}
-  overrides={{ /* SEO panel, media picker */ }}
-/>
-```
-
-Puck supplies drag-and-drop, click-to-edit-in-preview, the field panel,
-undo/redo, and the iframe viewport switcher. We supply the config, the SEO
-panel, autosave, versions, media, and templates.
-
-**Autosave.** `onChange` fires per keystroke. Debounce **2 s**, then call
-`saveDraftAction`, which *overwrites* the draft row. A **version row** is written
-only on publish and on a throttled snapshot (at most one per 10 minutes of
-activity). Writing a version per change would add thousands of rows a day and
-make the history panel useless.
-
-**History panel.** Lists versions newest-first with relative timestamps and a
-Restore action. Restore loads that `body_json` into the editor as the working
-draft and writes a `'restore'`-labelled version — it never destroys history.
-
-**Media library.** A Puck `type: "custom"` field rendering a picker modal:
-grid of everything in `cms_media`, an upload control writing to the `cms-media`
-bucket plus a metadata row, and an **alt-text input** (required — it feeds the
-SEO panel's alt check).
-
-**Server actions** (`src/app/admin/cms/actions.ts`): `saveDraftAction`,
-`publishAction`, `restoreVersionAction`, `createFromTemplateAction`. Every one
-re-runs sanitisation and the §6.2 error checks server-side, then
-`upsert_cms_page` + `revalidatePath`.
-
----
-
-## 9. Public rendering
-
-`src/app/[slug]/page.tsx`:
-
-- **Which renderer:** treat the page as Puck-authored when
-  `Array.isArray(body_json?.content) && body_json.content.length > 0`. That is the
-  single test used everywhere (route, sitemap, SEO panel) — the column defaults to
-  `{}`, so "non-empty" must never mean a truthiness check on the object itself.
-  Puck-authored → `<Render config={config} data={data} />`; otherwise → existing
-  `<CmsProse html={bodyHtml} />`.
-- The page `<h1>` remains the page title. **No block emits `<h1>`** — enforced in
-  every renderer and by the lint.
-- JSON-LD per §6.1.
-- Sitemap: unchanged in contract; add `lastmod` from `updated_at` and skip
-  `noindex` pages.
-
-**Rendering discipline.** Block components stay pure server components so all
-copy, tables, and FAQ answers are present in server HTML (verifiable with JS
-off). `"use client"` only on genuinely interactive leaves — the FAQ accordion,
-which already is one.
-
-> **Implementation risk #1.** The Puck `config` is imported by both the client
-> editor and the server `<Render>`. Puck documents `<Render>` working inside an
-> RSC page with interactive components marked `"use client"`, but this is the
-> integration most likely to bite. **Prove it in Stage 1 before building the
-> other six blocks** — if `<Render>` cannot run server-side, the whole
-> content-SEO premise fails and we fall back to the hand-rolled renderer from
-> `CMS_PAGE_BUILDER_SPEC.md` (the block catalogue and JSON-LD design carry over
-> unchanged).
 
 ---
 
 ## 10. Tests
 
-- **Unit** — `CustomHtml` sanitiser (strips script / `on*` / `javascript:`,
-  keeps legitimate markup); CSS scoper (wraps in `@scope`, rejects `@import`);
-  SEO checks (each rule fires on a crafted input and stays quiet on a clean one).
-- **Renderer smoke (jsdom)** — every block renders its required tag: `DataTable`
-  emits `<table>`, `Steps` emits `<ol>`, `QuickAnswer` emits `<p>`; **zero
-  `<h1>`** across the whole catalogue; FAQ answers present in the DOM when
-  collapsed.
-- **Integration (`tests/db/`)** — `body_json` round-trip; operator-only write
-  still enforced; anon reads published only; version insert → list → restore;
-  media metadata CRUD. Follow the existing sign-in-once-per-user rule (Supabase
-  auth rate limit).
+- **Unit** — `sanitizeCustomHtml` (strips script / `on*` / `javascript:`, keeps
+  legitimate markup); CSS scoper (wraps in `@scope`, rejects `@import`);
+  `runSeoChecks` (each rule fires on a crafted input, silent on a clean one).
+- **Renderer smoke** — extend the existing `BlockRenderer.test.tsx`: `dataTable`
+  emits `<table>`, `steps` emits `<ol>`, `quickAnswer` emits `<p>`,
+  `relatedLinks` emits `<nav>`; **zero `<h1>`** across the whole catalogue
+  including `customHtml`.
+- **Integration** — new page fields round-trip; version insert → list → restore;
+  media CRUD; operator-only writes still enforced. Follow the existing
+  sign-in-once-per-user rule (Supabase auth rate limit).
 - `npm run build`, `npm run lint`, `npx tsc --noEmit`, `npx vitest run` green
-  after **every** stage.
+  after **every** stage. Baseline today: 396 tests, 52 files.
 
 ---
 
 ## 11. Guardrails (non-negotiable)
 
-- **Mobile-first** — every block single-column by default; multi-column only at
-  `sm:`/`md:`/`lg:`. Images `w-full h-auto`. Verify at 390px.
+- **Mobile-first** — single column by default; multi-column only at `sm:`/`md:`/
+  `lg:`. Verify at 390px.
 - **Semantic HTML** — exactly one `<h1>`; never skip levels; real `<table>` for
-  tabular data (never card grids); real `<ol>` for steps; `<nav aria-label>` for
-  link groups; descriptive anchor text.
-- **Server-rendered content** — all indexable copy in server HTML. No content
-  behind client-only tabs, carousels, or modals.
+  tabular data; real `<ol>` for steps; `<nav aria-label>` for link groups;
+  descriptive anchor text.
+- **Server-rendered content** — all indexable copy in server HTML; `"use client"`
+  only on interactive leaves. Never hide indexable content behind client-only
+  tabs, carousels, or modals.
 - **Operator-only** — every write gated by `is_portal_operator()`; `/admin/cms/**`
-  gated by `isOperator`. No public write path.
-- **Honest schema** — emit FAQPage / Article JSON-LD only for content actually on
-  the page.
+  gated by `isOperator`.
+- **Honest schema** — emit FAQPage / Article only for content actually on the page.
 - **No new webfonts, no new third-party scripts.** `next/image` with explicit
   dimensions; zero layout shift.
 - **Voice** — lowercase "kickr" always; plain, player-first, short sentences; no
@@ -386,27 +301,22 @@ which already is one.
 
 ## 12. Stages
 
-Each ends shippable, verified, and separately committed.
+Each ends shippable, tested, separately committed.
 
-1. **Puck foundation** — install `@puckeditor/core` (pinned exact), migration for
-   `body_json`, config with the five §5.1 blocks, editor wired, `/[slug]` renders
-   Puck data with `body_html` fallback. **Prove RSC `<Render>` first.**
-   → a working visual builder: drag-drop, click-to-edit, mobile/desktop preview.
-2. **SEO blocks** — the seven §5.2 components + Article/FAQPage JSON-LD +
-   `canonical_url` / `noindex` / `page_type` + sitemap `lastmod`.
-3. **`CustomHtml`** — wide-allowlist sanitiser, `@scope` CSS scoping, lint.
-4. **SEO panel** — live checks in the editor, enforced server-side on publish.
-5. **Autosave + version history** — draft/publish split, snapshot throttling,
-   history panel with restore.
-6. **Media library** — `cms_media`, picker field, required alt text.
-7. **Templates** — `is_template`, "new from template", the eight archetypes
-   seeded from `docs/blog-templates/`.
-8. **Promotion** — prod SQL handoff (base + this migration), record in the iOS
-   repo, browser click-test the editor against prod, update memory
-   (`cms-pages-state`).
+| # | Stage | Delivers |
+|---|---|---|
+| A | SEO blocks | `quickAnswer`, `dataTable`, `steps`, `statCallout`, `relatedLinks`, `prosCons` + `table` field kind |
+| B | Page SEO fields | migration, Article JSON-LD, canonical, noindex, sitemap `lastmod` |
+| C | `customHtml` | wide sanitiser, `@scope` scoping, semantics lint |
+| D | SEO panel | `runSeoChecks` + editor panel + server enforcement |
+| E | Templates | `is_template`, new-from-template, eight archetypes seeded |
+| F | Versions | `cms_page_versions`, autosave, history + restore |
+| G | Media library | `cms_media`, picker, required alt text |
+| H | Drag-and-drop | `@dnd-kit` in `BlockEditor` |
+| I | Promotion | three migrations to prod, iOS repo record, browser click-test, memory update |
 
-Stage 1 alone delivers most of the Storyblok feel. Stages 2–4 are what make the
-output rank. Realistically several days of work, not one sitting.
+A–D are the ranking payload and should land first. E–H are polish. I is the
+release gate.
 
 ---
 
@@ -414,16 +324,13 @@ output rank. Realistically several days of work, not one sitting.
 
 | Risk | Mitigation |
 |---|---|
-| Puck `<Render>` may not work in RSC | Prove in Stage 1 before further investment; documented fallback to the hand-rolled renderer |
-| Puck is pre-1.0 | Pin an exact version; we own the config, so blast radius is bounded; MIT means we can fork |
-| Package name inconsistent (`@puckeditor/core` in README vs `@measured/puck` in docs) | Confirm at install; the README is newer |
-| `@scope` browser support | Verify against the site's browser floor; swap in a selector prefixer behind the same interface |
-| Puck editor chrome won't match `/admin` styling | Accepted — internal tool, single operator |
-| Raw HTML can break semantics | §6.2 lint, error-level on `<h1>`, enforced server-side |
-| SEO-plumbing ownership boundary | This work touches `/[slug]` JSON-LD and sitemap `lastmod`; prior CMS sessions already merged that boundary — reconfirm no parallel SEO session is live |
+| **A parallel session is editing these same files** | Confirm it is finished before starting. Concurrent edits to `registry.ts` / `types.ts` / `BlockEditor.tsx` would conflict badly |
+| `@scope` browser support | Verify against the site's browser floor; swap in a selector prefixer behind the same signature |
+| Raw HTML breaks semantics | §6 lint, error-level on `<h1>`, enforced server-side |
+| Both base migrations still unpromoted on prod | Stage I promotes all three together; nothing here ships to prod before that |
+| SEO-plumbing ownership boundary | This touches `/[slug]` JSON-LD and sitemap `lastmod`; prior CMS sessions already merged that boundary — reconfirm no parallel SEO session is live |
 
 ---
 
 Related memory: `cms-pages-state`, `seo-admin-editing-state`,
-`seo-aeo-frontend-guardrails`, `claims-backend-state` (prod-promotion and
-auth-rate-limit conventions).
+`seo-aeo-frontend-guardrails`, `claims-backend-state`.
