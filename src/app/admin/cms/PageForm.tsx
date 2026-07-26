@@ -77,6 +77,10 @@ export function PageForm({ page }: { page?: CmsPage }) {
         <input type="hidden" name="bodyHtml" value={usingBuilder ? "" : bodyHtml} />
         <input type="hidden" name="bodyJson" value={JSON.stringify(usingBuilder ? blocks : [])} />
         <input type="hidden" name="status" value={status} />
+        {/* Template marking has no UI until Stage E, but a save must round-trip
+            it — an absent field would quietly un-mark an existing template. */}
+        <input type="hidden" name="isTemplate" value={page?.isTemplate ? "on" : ""} />
+        <input type="hidden" name="templateLabel" value={page?.templateLabel ?? ""} />
 
         <div>
           <label className="block text-xs font-medium text-muted">Title</label>
@@ -150,6 +154,45 @@ export function PageForm({ page }: { page?: CmsPage }) {
             className={`${inputCls} mt-1`}
           />
         </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-medium text-muted">Page type</label>
+            <select
+              name="pageType"
+              defaultValue={page?.pageType ?? "page"}
+              className={`${inputCls} mt-1`}
+            >
+              <option value="page">Standalone page</option>
+              <option value="article">Article — adds author and dates to search results</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-muted">Author (articles only)</label>
+            <input
+              name="authorName"
+              defaultValue={page?.authorName ?? ""}
+              className={`${inputCls} mt-1`}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-muted">
+            Canonical URL — only if this page duplicates another
+          </label>
+          <input
+            name="canonicalUrl"
+            defaultValue={page?.canonicalUrl ?? ""}
+            placeholder="https://getkickr.com/…"
+            className={`${inputCls} mt-1`}
+          />
+        </div>
+
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="noindex" defaultChecked={page?.noindex ?? false} />
+          Hide from search engines (also removes it from the sitemap)
+        </label>
 
         <div>
           <label className="block text-xs font-medium text-muted">Page</label>

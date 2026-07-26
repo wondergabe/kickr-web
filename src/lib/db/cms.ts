@@ -15,6 +15,13 @@ type Client = SupabaseClient<Database>;
 
 export type CmsStatus = "draft" | "published";
 
+/** 'article' unlocks Article JSON-LD; 'page' is a plain standalone page. */
+export type CmsPageType = "page" | "article";
+
+function asPageType(value: string | null): CmsPageType {
+  return value === "article" ? "article" : "page";
+}
+
 /** Full page as the public renderer / editor consume it. */
 export type CmsPage = {
   slug: string;
@@ -26,6 +33,13 @@ export type CmsPage = {
   /** The page builder's blocks; empty for pages authored before the builder. */
   bodyJson: Block[];
   status: CmsStatus;
+  pageType: CmsPageType;
+  authorName: string | null;
+  /** Set only when this page deliberately duplicates another URL. */
+  canonicalUrl: string | null;
+  noindex: boolean;
+  isTemplate: boolean;
+  templateLabel: string | null;
   publishedAt: string | null;
   updatedAt: string;
 };
@@ -35,6 +49,8 @@ export type CmsPageListItem = {
   slug: string;
   title: string;
   status: CmsStatus;
+  /** The sitemap drops these — advertising a noindex page is a mixed signal. */
+  noindex: boolean;
   publishedAt: string | null;
   updatedAt: string;
 };
@@ -49,6 +65,7 @@ export async function listPublishedPages(supabase: Client): Promise<CmsPageListI
     slug: r.slug,
     title: r.title,
     status: "published" as const,
+    noindex: r.noindex,
     publishedAt: r.published_at,
     updatedAt: r.updated_at,
   }));
@@ -72,6 +89,12 @@ export async function getPage(supabase: Client, slug: string): Promise<CmsPage |
     bodyHtml: r.body_html,
     bodyJson: coerceBlocks(r.body_json),
     status: r.status as CmsStatus,
+    pageType: asPageType(r.page_type),
+    authorName: r.author_name,
+    canonicalUrl: r.canonical_url,
+    noindex: r.noindex,
+    isTemplate: r.is_template,
+    templateLabel: r.template_label,
     publishedAt: r.published_at,
     updatedAt: r.updated_at,
   };
@@ -85,6 +108,7 @@ export async function listAllPages(supabase: Client): Promise<CmsPageListItem[]>
     slug: r.slug,
     title: r.title,
     status: r.status as CmsStatus,
+    noindex: r.noindex,
     publishedAt: r.published_at,
     updatedAt: r.updated_at,
   }));
@@ -102,6 +126,13 @@ export type UpsertPageInput = {
   /** Already sanitized + validated by the caller (sanitizeBlocks). */
   bodyJson: Block[];
   status: CmsStatus;
+  pageType: CmsPageType;
+  /** Empty strings are stored as null by the RPC. */
+  authorName: string;
+  canonicalUrl: string;
+  noindex: boolean;
+  isTemplate: boolean;
+  templateLabel: string;
 };
 
 export async function upsertPage(supabase: Client, input: UpsertPageInput): Promise<void> {
@@ -113,6 +144,12 @@ export async function upsertPage(supabase: Client, input: UpsertPageInput): Prom
     p_body_html: input.bodyHtml,
     p_body_json: input.bodyJson as unknown as Json,
     p_status: input.status,
+    p_page_type: input.pageType,
+    p_author_name: input.authorName,
+    p_canonical_url: input.canonicalUrl,
+    p_noindex: input.noindex,
+    p_is_template: input.isTemplate,
+    p_template_label: input.templateLabel,
   });
   if (error) throw new Error(error.message);
 }

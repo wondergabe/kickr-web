@@ -39,6 +39,12 @@ export async function savePageAction(
   const bodyHtml =
     bodyJson.length > 0 ? "" : sanitizeCmsHtml(String(formData.get("bodyHtml") ?? ""));
   const status = (String(formData.get("status") ?? "draft") as CmsStatus);
+  const pageType = formData.get("pageType") === "article" ? "article" : "page";
+  const authorName = String(formData.get("authorName") ?? "");
+  const canonicalUrl = String(formData.get("canonicalUrl") ?? "");
+  const noindex = formData.get("noindex") === "on";
+  const isTemplate = formData.get("isTemplate") === "on";
+  const templateLabel = String(formData.get("templateLabel") ?? "");
 
   const problem = slugProblem(slug);
   if (problem) return { error: problem };
@@ -50,6 +56,7 @@ export async function savePageAction(
   try {
     await upsertPage(supabase, {
       slug, title, metaDescription, ogImageUrl, bodyHtml, bodyJson, status,
+      pageType, authorName, canonicalUrl, noindex, isTemplate, templateLabel,
     });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not save." };

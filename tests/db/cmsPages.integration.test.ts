@@ -97,6 +97,68 @@ describe.runIf(canRun)("CMS pages against kickr-test", () => {
     expect(bad.error?.message).toMatch(/array of blocks/i);
   });
 
+  it("round-trips the page-level SEO fields", async () => {
+    const saved = await operatorC.rpc("upsert_cms_page", {
+      p_slug: pubSlug, p_title: "Published page", p_meta_description: "Live.",
+      p_og_image_url: "", p_body_html: "", p_body_json: [], p_status: "published",
+      p_page_type: "article", p_author_name: "Gabe", p_canonical_url: "https://getkickr.com/x",
+      p_noindex: true, p_is_template: true, p_template_label: "City guide",
+    });
+    expect(saved.error).toBeNull();
+
+    const { data } = await operatorC.rpc("get_cms_page", { p_slug: pubSlug });
+    expect(data?.[0]).toMatchObject({
+      page_type: "article",
+      author_name: "Gabe",
+      canonical_url: "https://getkickr.com/x",
+      noindex: true,
+      is_template: true,
+      template_label: "City guide",
+    });
+
+    // The sitemap reads noindex off the public list, so it has to be there.
+    const pub = await anon.rpc("list_published_cms_pages");
+    expect(pub.data?.find((r) => r.slug === pubSlug)?.noindex).toBe(true);
+  });
+
+  it("stores blank SEO fields as null rather than empty strings", async () => {
+    const saved = await operatorC.rpc("upsert_cms_page", {
+      p_slug: pubSlug, p_title: "Published page", p_meta_description: "Live.",
+      p_og_image_url: "", p_body_html: "", p_body_json: [], p_status: "published",
+      p_page_type: "page", p_author_name: "  ", p_canonical_url: "",
+      p_noindex: false, p_is_template: false, p_template_label: "",
+    });
+    expect(saved.error).toBeNull();
+
+    const { data } = await operatorC.rpc("get_cms_page", { p_slug: pubSlug });
+    expect(data?.[0]?.author_name).toBeNull();
+    expect(data?.[0]?.canonical_url).toBeNull();
+  });
+
+  it("rejects a page type that isn't page or article", async () => {
+    const bad = await operatorC.rpc("upsert_cms_page", {
+      p_slug: pubSlug, p_title: "Published page", p_meta_description: "",
+      p_og_image_url: "", p_body_html: "", p_body_json: [], p_status: "published",
+      p_page_type: "listicle",
+    });
+    expect(bad.error?.message).toMatch(/page or article/i);
+  });
+
+  it("still accepts the pre-SEO 7-argument call, defaulting the new fields", async () => {
+    // The deployed app calls this arity until the SEO code ships. It writes —
+    // but the SEO fields fall back to their defaults, so an old caller saving a
+    // page reverts them. That window closes when the app deploys.
+    const saved = await operatorC.rpc("upsert_cms_page", {
+      p_slug: pubSlug, p_title: "Published page", p_meta_description: "Live.",
+      p_og_image_url: "", p_body_html: "", p_body_json: [], p_status: "published",
+    });
+    expect(saved.error).toBeNull();
+
+    const { data } = await operatorC.rpc("get_cms_page", { p_slug: pubSlug });
+    expect(data?.[0]?.page_type).toBe("page");
+    expect(data?.[0]?.noindex).toBe(false);
+  });
+
   it("operator can get the draft (preview) and list all pages", async () => {
     const draft = await operatorC.rpc("get_cms_page", { p_slug: draftSlug });
     expect(draft.data?.[0]?.status).toBe("draft");
