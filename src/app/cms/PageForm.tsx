@@ -43,7 +43,7 @@ export function PageForm({ page }: { page?: CmsPage }) {
   // A newly-created page: move to its real edit URL so refresh/links work.
   useEffect(() => {
     if (isNew && state.ok && state.slug) {
-      router.replace(`/admin/cms/${state.slug}`);
+      router.replace(`/cms/${state.slug}`);
     }
   }, [isNew, state, router]);
 

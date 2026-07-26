@@ -22,7 +22,7 @@ import { applyPageMetaOverride } from "@/lib/seo/pageMeta";
 import { publicClient } from "@/lib/supabase/public";
 import { listFaqs } from "@/lib/db/seo";
 
-// Editable in /admin/seo → revalidated on save; this is a time-based backstop.
+// Editable in /seo → revalidated on save; this is a time-based backstop.
 export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {

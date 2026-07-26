@@ -15,7 +15,7 @@ export type CmsFormState = { ok?: boolean; error?: string; slug?: string };
 function revalidateForSlug(slug: string) {
   revalidatePath(`/${slug}`);
   revalidatePath("/sitemap.xml");
-  revalidatePath("/admin/cms");
+  revalidatePath("/cms");
 }
 
 /**
@@ -106,5 +106,5 @@ export async function deletePageAction(formData: FormData): Promise<void> {
   const supabase = await createClient();
   await deletePage(supabase, slug);
   revalidateForSlug(slug);
-  redirect("/admin/cms");
+  redirect("/cms");
 }

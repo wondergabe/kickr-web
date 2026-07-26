@@ -14,7 +14,7 @@ import {
 } from "@/lib/seo/schema";
 import { applyPageMetaOverride } from "@/lib/seo/pageMeta";
 
-// Editable in /admin/seo → revalidated on save; this is a time-based backstop.
+// Editable in /seo → revalidated on save; this is a time-based backstop.
 export const revalidate = 300;
 
 const baseMetadata: Metadata = {

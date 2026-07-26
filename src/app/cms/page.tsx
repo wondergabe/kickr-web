@@ -25,14 +25,14 @@ export default async function CmsListPage() {
             live immediately.
           </p>
         </div>
-        <Button href="/admin/cms/new">New page</Button>
+        <Button href="/cms/new">New page</Button>
       </div>
 
       {pages.length === 0 ? (
         <div className="mt-8 rounded-card border border-dashed border-border p-8 text-center">
           <p className="text-muted">No pages yet.</p>
           <div className="mt-4">
-            <Button href="/admin/cms/new">Create your first page</Button>
+            <Button href="/cms/new">Create your first page</Button>
           </div>
         </div>
       ) : (
@@ -40,7 +40,7 @@ export default async function CmsListPage() {
           {pages.map((p) => (
             <li key={p.slug}>
               <Link
-                href={`/admin/cms/${p.slug}`}
+                href={`/cms/${p.slug}`}
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-brand/[0.03]"
               >
                 <div>

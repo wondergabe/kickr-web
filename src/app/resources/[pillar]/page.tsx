@@ -18,7 +18,7 @@ import { applyPageMetaOverride } from "@/lib/seo/pageMeta";
  * Pillar page — comprehensive topic coverage, linking DOWN to all spokes.
  * Pre-renders every currently-displayable pillar at build time; a pillar the
  * operator adds afterward still resolves (dynamicParams) and is then cached
- * like the rest, refreshed by /admin/seo's revalidatePath or this revalidate
+ * like the rest, refreshed by /seo's revalidatePath or this revalidate
  * window.
  */
 export const dynamicParams = true;

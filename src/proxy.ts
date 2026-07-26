@@ -164,5 +164,23 @@ export const config = {
   // can route its own root), but skip Next internals and any file with an
   // extension — static assets, sitemaps, robots, the AASA file — so those are
   // served directly without a proxy pass.
-  matcher: ["/((?!_next/|.*\\.).*)"],
+  //
+  // The first entry's `.*\.` clause means a path containing a dot (e.g.
+  // `/cms/foo.bar`) never reaches this file at all — harmless for the rest of
+  // the app, but the CMS zone lives at `/cms/[slug]`, so a dotted slug would
+  // silently skip both the CMS 404 guard (isCmsPath, above) and the session
+  // gate, and render unauthenticated on the public marketing host. The two
+  // `/cms` / `/seo` entries below close that hole by covering the CMS zone
+  // unconditionally, dots and all. Do NOT "simplify" this back down to the
+  // single entry — that reopens the CMS host-isolation bypass. Verified by
+  // the `config.matcher` assertions in proxy.server.test.ts (a weak guard —
+  // matcher is enforced by the framework, not by `proxy()` itself — so this
+  // comment is the real fence).
+  matcher: [
+    "/((?!_next/|.*\\.).*)",
+    "/cms",
+    "/cms/:path*",
+    "/seo",
+    "/seo/:path*",
+  ],
 };

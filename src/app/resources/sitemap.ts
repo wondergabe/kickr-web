@@ -9,7 +9,7 @@ import {
 } from "@/lib/db/seo";
 import { hubUpdated, latestUpdated } from "@/content/hubs";
 
-// Time-based backstop; /admin/seo saves also revalidatePath this route.
+// Time-based backstop; /seo saves also revalidatePath this route.
 export const revalidate = 300;
 
 /** /resources/sitemap.xml — hub root, pillars, and spokes. */

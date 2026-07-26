@@ -13,7 +13,7 @@ export default async function NewCmsPage() {
 
   return (
     <Container className="py-10 sm:py-14">
-      <Link href="/admin/cms" className="text-sm text-muted hover:text-foreground">
+      <Link href="/cms" className="text-sm text-muted hover:text-foreground">
         ← All pages
       </Link>
       <h1 className="mt-3 text-3xl font-bold tracking-tight">New page</h1>

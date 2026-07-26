@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 const { updateSession } = vi.hoisted(() => ({ updateSession: vi.fn() }));
 vi.mock("@/lib/supabase/proxy", () => ({ updateSession }));
 
-import { proxy } from "./proxy";
+import { proxy, config } from "./proxy";
 
 const PORTAL_HOST = "portal.getkickr.com";
 const APEX_HOST = "getkickr.com";
@@ -209,6 +209,27 @@ describe("proxy — percent-encoded CMS paths can't bypass the boundary", () => 
     const loc = new URL(res.headers.get("location")!);
     expect(loc.pathname).toBe("/login");
     expect(loc.searchParams.get("returnTo")).toBe("/admin/%");
+  });
+});
+
+describe("proxy — config.matcher covers the CMS zone even with a dotted path", () => {
+  // The original single-entry matcher (`/((?!_next/|.*\.).*)`) never runs the
+  // proxy on any path containing a dot — harmless before the CMS zone
+  // existed, but a dotted CMS slug (e.g. `/cms/foo.bar`) would now bypass
+  // both the CMS 404 guard and the session gate entirely. This is a weak
+  // guard: it only asserts the matcher *array* has the right entries, not
+  // that Next actually honors them (that's enforced by the framework, not by
+  // `proxy()`) — see the comment on `config.matcher` in proxy.ts.
+  it("includes matcher entries covering /cms", () => {
+    expect(config.matcher).toEqual(
+      expect.arrayContaining(["/cms", "/cms/:path*"]),
+    );
+  });
+
+  it("includes matcher entries covering /seo", () => {
+    expect(config.matcher).toEqual(
+      expect.arrayContaining(["/seo", "/seo/:path*"]),
+    );
   });
 });
 
