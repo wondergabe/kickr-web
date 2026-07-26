@@ -54,12 +54,15 @@ export async function generateMetadata({
   return {
     title: page.title,
     description: page.metaDescription ?? undefined,
-    alternates: { canonical: path },
+    // A canonical is only ever set when this page deliberately duplicates
+    // another URL; otherwise the page is its own canonical.
+    alternates: { canonical: page.canonicalUrl ?? path },
+    ...(page.noindex ? { robots: { index: false, follow: false } } : {}),
     openGraph: {
       title: `${page.title} · kickr`,
       description: page.metaDescription ?? undefined,
       url: `https://getkickr.com${path}`,
-      type: "article",
+      type: page.pageType === "article" ? "article" : "website",
       ...(page.ogImageUrl ? { images: [{ url: page.ogImageUrl }] } : {}),
     },
   };
@@ -96,12 +99,32 @@ export default async function CmsStandalonePage({
     publisher: { "@id": ORG_ID },
   };
 
+  // Article schema is a claim about authorship and dates — only make it when the
+  // operator has actually marked this as an article.
+  const article: JsonLdNode | null =
+    page.pageType === "article"
+      ? {
+          "@type": "Article",
+          "@id": `${absoluteUrl(path)}#article`,
+          headline: page.title,
+          url: absoluteUrl(path),
+          dateModified: page.updatedAt,
+          ...(page.publishedAt ? { datePublished: page.publishedAt } : {}),
+          ...(page.metaDescription ? { description: page.metaDescription } : {}),
+          ...(page.authorName ? { author: { "@type": "Person", name: page.authorName } } : {}),
+          ...(page.ogImageUrl ? { image: page.ogImageUrl } : {}),
+          isPartOf: { "@id": WEBSITE_ID },
+          publisher: { "@id": ORG_ID },
+        }
+      : null;
+
   return (
     <>
       <JsonLd
         data={graph(
           webPage,
           breadcrumbListNode(path, crumbs),
+          ...(article ? [article] : []),
           ...(faqs.length > 0 ? [faqPageNode(path, faqs)] : []),
         )}
       />

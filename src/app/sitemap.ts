@@ -25,11 +25,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: page.changeFrequency,
       priority: page.priority,
     })),
-    ...cmsPages.map((page) => ({
-      url: absoluteUrl(`/${page.slug}`),
-      lastModified: page.updatedAt,
-      changeFrequency: "monthly" as const,
-      priority: 0.6,
-    })),
+    ...cmsPages
+      // A page the operator marked noindex must not be advertised here — that
+      // is a mixed signal to a crawler.
+      .filter((page) => !page.noindex)
+      .map((page) => ({
+        url: absoluteUrl(`/${page.slug}`),
+        lastModified: page.updatedAt,
+        changeFrequency: "monthly" as const,
+        priority: 0.6,
+      })),
   ];
 }
