@@ -17,6 +17,7 @@ export type SeoInput = {
   metaDescription: string;
   ogImageUrl: string;
   blocks: Block[];
+  jsonLdTypes?: string[];
 };
 
 const TITLE_MIN = 30;
@@ -155,6 +156,19 @@ export function runSeoChecks(input: SeoInput): SeoCheck[] {
       id: "og-image",
       severity: "warning",
       message: "No social share image — links to this page will look bare.",
+    });
+  }
+
+  // The route emits these itself for every CMS page (see src/app/[slug]/page.tsx).
+  // Two graphs of one type is legal but nearly always a paste mistake, so it is
+  // worth saying — and only worth saying, which is why it is not an error.
+  const ROUTE_EMITS = ["WebPage", "BreadcrumbList", "Article", "FAQPage"];
+  const duplicated = (input.jsonLdTypes ?? []).filter((t) => ROUTE_EMITS.includes(t));
+  if (duplicated.length > 0) {
+    checks.push({
+      id: "jsonld-duplicate",
+      severity: "warning",
+      message: `Your JSON-LD repeats ${[...new Set(duplicated)].join(", ")}, which this page already publishes on its own.`,
     });
   }
 

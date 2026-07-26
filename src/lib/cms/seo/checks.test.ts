@@ -105,3 +105,38 @@ describe("runSeoChecks", () => {
     expect(out).not.toContain("internal-links");
   });
 });
+
+describe("runSeoChecks — operator JSON-LD", () => {
+  const base = {
+    title: "A title long enough to clear the length advice here",
+    metaDescription:
+      "A meta description comfortably inside the 70-160 window that the panel asks for, so it does not warn.",
+    ogImageUrl: "https://example.com/a.png",
+    blocks: [],
+  };
+
+  // The route always emits WebPage and BreadcrumbList; a second one is almost
+  // always a paste mistake. A warning, not a block — there are legitimate uses.
+  it("warns when operator JSON-LD repeats a type the route already emits", () => {
+    const checks = runSeoChecks({ ...base, jsonLdTypes: ["WebPage"] });
+    const dup = checks.find((c) => c.id === "jsonld-duplicate");
+    expect(dup).toBeDefined();
+    expect(dup!.severity).toBe("warning");
+    expect(dup!.message).toContain("WebPage");
+  });
+
+  it("says nothing for a type the route does not emit", () => {
+    const checks = runSeoChecks({ ...base, jsonLdTypes: ["HowTo"] });
+    expect(checks.find((c) => c.id === "jsonld-duplicate")).toBeUndefined();
+  });
+
+  it("says nothing when there is no operator JSON-LD", () => {
+    expect(runSeoChecks(base).find((c) => c.id === "jsonld-duplicate")).toBeUndefined();
+  });
+
+  // The single-h1 rule must stay the only thing that can block a publish.
+  it("never raises an error severity", () => {
+    const checks = runSeoChecks({ ...base, jsonLdTypes: ["WebPage", "BreadcrumbList"] });
+    expect(checks.filter((c) => c.severity === "error")).toHaveLength(0);
+  });
+});
