@@ -8,6 +8,7 @@ import { FAQ } from "@/components/site/FAQ";
 import { PhoneMockup } from "@/components/site/PhoneMockup";
 import { AppWalkthrough } from "@/components/site/AppWalkthrough";
 import { WhyPlay } from "@/components/site/WhyPlay";
+import { VenueGuarantee } from "@/components/site/VenueGuarantee";
 import { LaunchBanner } from "@/components/site/LaunchBanner";
 import { APP_STORE_URL } from "@/lib/appLinks";
 import {
@@ -54,8 +55,8 @@ const playerValues = [
   },
   {
     Icon: IconUsers,
-    title: "No skill gatekeeping",
-    body: "We match on reliability and logistics — never on skill level. Everyone gets a game, all levels welcome.",
+    title: "Know the level before you book",
+    body: "Every game shows the level it’s actually being played at, so you can pick the right one. All levels play — you just never have to guess which room you’re walking into.",
   },
 ];
 
@@ -84,20 +85,21 @@ export default async function Home() {
             {/* Copy */}
             <div className="text-center lg:text-left">
               <Reveal>
-                <Badge dot>Pickup soccer, sorted</Badge>
+                <Badge dot>Pickup soccer, confirmed</Badge>
               </Reveal>
               <Reveal delay={60}>
                 <h1 className="mx-auto mt-6 max-w-xl text-balance text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:mx-0">
-                  Find Pickup Soccer Games Near You —{" "}
+                  Pickup soccer that{" "}
                   <span className="bg-gradient-to-r from-brand to-accent bg-clip-text text-transparent">
-                    Join and Play Today
+                    actually happens
                   </span>
                 </h1>
               </Reveal>
               <Reveal delay={120}>
                 <p className="mx-auto mt-5 max-w-md text-lg text-muted lg:mx-0">
-                  kickr connects you with real, reliable pickup soccer near you —
-                  games that actually run, with fair pay and automatic refunds.
+                  Find a game near you, reserve your spot, and show up knowing
+                  it’s on. Every venue confirmed, every roster real, refunds
+                  automatic.
                 </p>
               </Reveal>
               <Reveal delay={180}>
@@ -189,6 +191,9 @@ export default async function Home() {
           </Reveal>
         </div>
       </Section>
+
+      {/* The reliability promise, stated as checkable commitments */}
+      <VenueGuarantee />
 
       {/* How it works — app walkthrough */}
       <AppWalkthrough />

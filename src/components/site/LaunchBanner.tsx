@@ -4,7 +4,7 @@ import { PhoneMockup } from "@/components/site/PhoneMockup";
 import { AppStoreBadges } from "@/components/site/AppStoreBadges";
 import { IconCheck } from "@/components/ui/icons";
 
-const trust = ["All levels welcome", "Automatic refunds", "Real games, no no-shows"];
+const trust = ["Every venue confirmed", "Refunds to your card", "Real players, no filler"];
 
 /** Faint soccer-ball watermark — echoes the app's game-detail header. */
 function BallWatermark({ className }: { className?: string }) {

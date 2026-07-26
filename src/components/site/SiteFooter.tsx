@@ -67,7 +67,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-10 border-t border-border/70 pt-6 text-sm text-muted">
-          <p>© {new Date().getFullYear()} kickr. All levels welcome.</p>
+          <p>© {new Date().getFullYear()} kickr.</p>
         </div>
       </Container>
     </footer>

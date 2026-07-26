@@ -15,12 +15,28 @@ export const playerFaqs: Faq[] = [
     a: "You pay a flat price when you claim a spot — shown up front, no surprises. Cancel in time and the refund is automatic.",
   },
   {
+    q: "How do I know the field is actually booked?",
+    a: "Every kickr game is confirmed with the venue before it appears in the app, including the specific time slot and a named contact at the facility. We don’t list games on a we’ll-sort-it-out-later basis, so you never turn up to a field that isn’t expecting you.",
+  },
+  {
+    q: "What happens if a kickr game gets cancelled?",
+    a: "You get a full refund to the card you paid with, not store credit. If a game falls through after you’ve already travelled to the venue, your next game is on us.",
+  },
+  {
+    q: "Does kickr use fake players to make games look full?",
+    a: "No. Every player on a kickr roster is a verified account with a play history, and you can see who has confirmed before you join. We never add placeholder accounts to make a game look closer to filling than it is.",
+  },
+  {
     q: "What if a game doesn’t fill?",
     a: "Every game has a minimum to run. If it doesn’t hit that minimum, it auto-cancels and everyone is refunded — you’ll never drive out to an empty pitch.",
   },
   {
-    q: "Do I need to be any good?",
-    a: "No. kickr matches on reliability and logistics, never skill level. All levels are welcome and every game is open.",
+    q: "Is a ball provided, or do I bring my own?",
+    a: "A match ball and bibs are provided at every kickr venue. It’s part of what we check before a facility is listed, so all you need to bring is boots.",
+  },
+  {
+    q: "What skill level are kickr games?",
+    a: "Each game shows the level it’s actually being played at, and you can filter by level before you book. All levels play on kickr — we just don’t make you guess what you’re walking into.",
   },
   {
     q: "How do I pay?",
