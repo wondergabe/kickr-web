@@ -571,7 +571,7 @@ Ordered content must be a real `<ol>` — that is what HowTo extraction keys on.
 **Interfaces:**
 - Produces: `StepsBlock = { id; type: "steps"; heading?: string; items: { title: string; text: string }[] }`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```tsx
 it("renders steps as a real ordered list", () => {
@@ -596,12 +596,12 @@ it("renders steps as a real ordered list", () => {
 });
 ```
 
-- [ ] **Step 2: Run it and confirm it fails**
+- [x] **Step 2: Run it and confirm it fails**
 
 Run: `npx vitest run src/components/cms/BlockRenderer.test.tsx`
 Expected: FAIL — unknown block type.
 
-- [ ] **Step 3: Add the type**
+- [x] **Step 3: Add the type**
 
 ```ts
 /** A numbered procedure. Always a real <ol>. */
@@ -615,7 +615,7 @@ export type StepsBlock = {
 
 Add to `Block` and `BLOCK_TYPES`.
 
-- [ ] **Step 4: Write the renderer**
+- [x] **Step 4: Write the renderer**
 
 Create `src/components/cms/blocks/Steps.tsx`:
 
@@ -647,14 +647,14 @@ export function Steps({ block }: { block: StepsBlock }) {
 }
 ```
 
-- [ ] **Step 5: Wire the renderer**
+- [x] **Step 5: Wire the renderer**
 
 ```tsx
     case "steps":
       return <Steps block={block} />;
 ```
 
-- [ ] **Step 6: Add the sanitiser branch**
+- [x] **Step 6: Add the sanitiser branch**
 
 ```ts
     case "steps": {
@@ -671,7 +671,7 @@ export function Steps({ block }: { block: StepsBlock }) {
     }
 ```
 
-- [ ] **Step 7: Add the registry entry**
+- [x] **Step 7: Add the registry entry**
 
 ```ts
   steps: {
@@ -706,12 +706,12 @@ export function Steps({ block }: { block: StepsBlock }) {
 
 Add `"steps"` to `BLOCK_MENU`.
 
-- [ ] **Step 8: Run tests**
+- [x] **Step 8: Run tests**
 
 Run: `npx vitest run && npx tsc --noEmit`
 Expected: PASS.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add src/lib/cms/blocks src/components/cms
@@ -730,7 +730,7 @@ git commit -m "SEO blocks 3: steps"
 - Consumes: `safeHref` (already exported from `sanitizeBlocks.ts`)
 - Produces: `StatCalloutBlock = { id; type: "statCallout"; value: string; label: string; sourceName?: string; sourceUrl?: string }`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```tsx
 it("renders statCallout as a figure with its citation", () => {
@@ -755,12 +755,12 @@ it("renders statCallout as a figure with its citation", () => {
 });
 ```
 
-- [ ] **Step 2: Run it and confirm it fails**
+- [x] **Step 2: Run it and confirm it fails**
 
 Run: `npx vitest run src/components/cms/BlockRenderer.test.tsx`
 Expected: FAIL — unknown block type.
 
-- [ ] **Step 3: Add the type**
+- [x] **Step 3: Add the type**
 
 ```ts
 /** A single sourced number. Attribution is visible, not just in the markup. */
@@ -776,7 +776,7 @@ export type StatCalloutBlock = {
 
 Add to `Block` and `BLOCK_TYPES`.
 
-- [ ] **Step 4: Write the renderer**
+- [x] **Step 4: Write the renderer**
 
 Create `src/components/cms/blocks/StatCallout.tsx`:
 
@@ -821,14 +821,14 @@ export function StatCallout({ block }: { block: StatCalloutBlock }) {
 }
 ```
 
-- [ ] **Step 5: Wire the renderer**
+- [x] **Step 5: Wire the renderer**
 
 ```tsx
     case "statCallout":
       return <StatCallout block={block} />;
 ```
 
-- [ ] **Step 6: Add the sanitiser branch**
+- [x] **Step 6: Add the sanitiser branch**
 
 ```ts
     case "statCallout": {
@@ -849,7 +849,7 @@ export function StatCallout({ block }: { block: StatCalloutBlock }) {
     }
 ```
 
-- [ ] **Step 7: Add the registry entry**
+- [x] **Step 7: Add the registry entry**
 
 ```ts
   statCallout: {
@@ -875,12 +875,12 @@ export function StatCallout({ block }: { block: StatCalloutBlock }) {
 
 Add `"statCallout"` to `BLOCK_MENU`.
 
-- [ ] **Step 8: Run tests**
+- [x] **Step 8: Run tests**
 
 Run: `npx vitest run && npx tsc --noEmit`
 Expected: PASS.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add src/lib/cms/blocks src/components/cms
@@ -900,7 +900,7 @@ Internal linking with descriptive anchor text — the "More guides" grid every a
 **Interfaces:**
 - Produces: `RelatedLinksBlock = { id; type: "relatedLinks"; heading?: string; links: { label: string; href: string }[] }`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```tsx
 it("renders relatedLinks as a labelled nav of real anchors", () => {
@@ -926,12 +926,12 @@ it("renders relatedLinks as a labelled nav of real anchors", () => {
 });
 ```
 
-- [ ] **Step 2: Run it and confirm it fails**
+- [x] **Step 2: Run it and confirm it fails**
 
 Run: `npx vitest run src/components/cms/BlockRenderer.test.tsx`
 Expected: FAIL — unknown block type.
 
-- [ ] **Step 3: Add the type**
+- [x] **Step 3: Add the type**
 
 ```ts
 /** Internal links out to related pages, with descriptive anchor text. */
@@ -945,7 +945,7 @@ export type RelatedLinksBlock = {
 
 Add to `Block` and `BLOCK_TYPES`.
 
-- [ ] **Step 4: Write the renderer**
+- [x] **Step 4: Write the renderer**
 
 Create `src/components/cms/blocks/RelatedLinks.tsx`:
 
@@ -983,14 +983,14 @@ export function RelatedLinks({ block }: { block: RelatedLinksBlock }) {
 }
 ```
 
-- [ ] **Step 5: Wire the renderer**
+- [x] **Step 5: Wire the renderer**
 
 ```tsx
     case "relatedLinks":
       return <RelatedLinks block={block} />;
 ```
 
-- [ ] **Step 6: Add the sanitiser branch**
+- [x] **Step 6: Add the sanitiser branch**
 
 ```ts
     case "relatedLinks": {
@@ -1007,7 +1007,7 @@ export function RelatedLinks({ block }: { block: RelatedLinksBlock }) {
     }
 ```
 
-- [ ] **Step 7: Add the registry entry**
+- [x] **Step 7: Add the registry entry**
 
 ```ts
   relatedLinks: {
@@ -1047,12 +1047,12 @@ export function RelatedLinks({ block }: { block: RelatedLinksBlock }) {
 
 Add `"relatedLinks"` to `BLOCK_MENU`.
 
-- [ ] **Step 8: Run tests**
+- [x] **Step 8: Run tests**
 
 Run: `npx vitest run && npx tsc --noEmit`
 Expected: PASS.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add src/lib/cms/blocks src/components/cms
@@ -1070,7 +1070,7 @@ git commit -m "SEO blocks 5: relatedLinks"
 **Interfaces:**
 - Produces: `ProsConsBlock = { id; type: "prosCons"; prosHeading?: string; pros: string[]; consHeading?: string; cons: string[] }`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```tsx
 it("renders prosCons as two real lists", () => {
@@ -1094,12 +1094,12 @@ it("renders prosCons as two real lists", () => {
 });
 ```
 
-- [ ] **Step 2: Run it and confirm it fails**
+- [x] **Step 2: Run it and confirm it fails**
 
 Run: `npx vitest run src/components/cms/BlockRenderer.test.tsx`
 Expected: FAIL — unknown block type.
 
-- [ ] **Step 3: Add the type**
+- [x] **Step 3: Add the type**
 
 ```ts
 /** Two columns of bullets — the comparison archetype's core. */
@@ -1115,7 +1115,7 @@ export type ProsConsBlock = {
 
 Add to `Block` and `BLOCK_TYPES`.
 
-- [ ] **Step 4: Write the renderer**
+- [x] **Step 4: Write the renderer**
 
 Create `src/components/cms/blocks/ProsCons.tsx`:
 
@@ -1153,14 +1153,14 @@ export function ProsCons({ block }: { block: ProsConsBlock }) {
 }
 ```
 
-- [ ] **Step 5: Wire the renderer**
+- [x] **Step 5: Wire the renderer**
 
 ```tsx
     case "prosCons":
       return <ProsCons block={block} />;
 ```
 
-- [ ] **Step 6: Add the sanitiser branch**
+- [x] **Step 6: Add the sanitiser branch**
 
 The list items are bare strings here, so `listOf` (which expects objects) does not apply:
 
@@ -1185,7 +1185,7 @@ The list items are bare strings here, so `listOf` (which expects objects) does n
     }
 ```
 
-- [ ] **Step 7: Add the registry entry**
+- [x] **Step 7: Add the registry entry**
 
 The existing `list` field kind stores objects, so each bullet is stored as `{ value }` — **no**: to keep the stored shape a plain `string[]` as the type declares, this block needs its list rendered from string arrays. Use two `list` fields whose `newItem` returns `{ value: "" }` **and** map them in the editor, or simplest and consistent with the type: use two `textarea` fields, one bullet per line.
 
@@ -1216,7 +1216,7 @@ Take the textarea route — fewer moving parts, and it matches how an author act
   },
 ```
 
-- [ ] **Step 8: Teach `Fields.tsx` the line-array textarea**
+- [x] **Step 8: Teach `Fields.tsx` the line-array textarea**
 
 The `pros`/`cons` values are `string[]` but the textarea edits a string. In `Fields.tsx`'s `textarea` branch, when the current block value is an array, join with `\n` for display and split on change:
 
@@ -1230,17 +1230,27 @@ const commit = (next: string) =>
 
 Wire `displayValue` to the textarea's `value` and `commit` to its `onChange`. Add `className="font-mono"` when `field.mono` is set (used in Task 11).
 
-- [ ] **Step 9: Run tests**
+- [x] **Step 9: Run tests**
 
 Run: `npx vitest run && npx tsc --noEmit`
 Expected: PASS.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add src/lib/cms/blocks src/components/cms src/app/admin/cms/fields
 git commit -m "SEO blocks 6: prosCons"
 ```
+
+**As built (`809f500`, `d20a0bd`, `1ee558f`, `177e79a`)** — Tasks 3–6 follow the
+steps above with two consistent adjustments:
+
+- Emptiness lives in `validate.ts::blockProblems`, not in the sanitiser (see the
+  Task 2 note). Each block got a branch there plus cases in `validate.test.ts`.
+- The line-array textarea keeps blank lines while typing and lets the sanitiser
+  drop them on save. Filtering inside `onChange`, as Task 6 Step 8 had it, eats
+  the newline the instant it's pressed. `ProsCons` filters blanks at render too,
+  so the editor preview matches the published page.
 
 ---
 
