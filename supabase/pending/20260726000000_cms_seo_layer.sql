@@ -1,0 +1,207 @@
+-- PENDING PROD migration — applied to kickr-test first (dress rehearsal).
+-- Reaches prod ONLY after founder approval, recorded as a dated migration in the
+-- iOS repo's Game Finded/supabase/migrations/ (the single migration home).
+--
+-- Page-level SEO fields for the CMS content layer: whether a page is an article
+-- (which unlocks Article JSON-LD, and only then), who wrote it, an explicit
+-- canonical for the rare duplicate, a noindex flag that also pulls the page from
+-- the sitemap, and the template marking Stage E builds on.
+--
+-- Depends on 20260725070000_cms_pages.sql and 20260725090000_cms_body_json.sql.
+
+-- ── Columns ──────────────────────────────────────────────────────────────────
+
+alter table public.cms_pages
+  add column if not exists page_type      text    not null default 'page',
+  add column if not exists author_name    text,
+  add column if not exists canonical_url  text,
+  add column if not exists noindex        boolean not null default false,
+  add column if not exists is_template    boolean not null default false,
+  add column if not exists template_label text;
+
+alter table public.cms_pages
+  drop constraint if exists cms_pages_page_type_check;
+alter table public.cms_pages
+  add constraint cms_pages_page_type_check check (page_type in ('page', 'article'));
+
+-- ── list_published_cms_pages — now also returns noindex ─────────────────────
+-- The sitemap needs it: advertising a page the operator marked noindex is a
+-- mixed signal to a crawler.
+
+drop function if exists public.list_published_cms_pages();
+
+create function public.list_published_cms_pages()
+returns table (
+  slug text, title text, noindex boolean, published_at timestamptz,
+  updated_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  select p.slug, p.title, p.noindex, p.published_at, p.updated_at
+  from public.cms_pages p
+  where p.status = 'published'
+  order by p.published_at desc nulls last, p.slug asc;
+$function$;
+
+revoke execute on function public.list_published_cms_pages() from public;
+grant execute on function public.list_published_cms_pages() to anon, authenticated, service_role;
+
+-- ── get_cms_page — now also returns the SEO fields ──────────────────────────
+
+drop function if exists public.get_cms_page(text);
+
+create function public.get_cms_page(p_slug text)
+returns table (
+  slug text, title text, meta_description text, og_image_url text,
+  body_html text, body_json jsonb, status text, page_type text,
+  author_name text, canonical_url text, noindex boolean, is_template boolean,
+  template_label text, published_at timestamptz, updated_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  select p.slug, p.title, p.meta_description, p.og_image_url,
+         p.body_html, p.body_json, p.status, p.page_type,
+         p.author_name, p.canonical_url, p.noindex, p.is_template,
+         p.template_label, p.published_at, p.updated_at
+  from public.cms_pages p
+  where p.slug = p_slug
+    and (p.status = 'published' or public.is_portal_operator());
+$function$;
+
+revoke execute on function public.get_cms_page(text) from public;
+grant execute on function public.get_cms_page(text) to anon, authenticated, service_role;
+
+-- ── list_all_cms_pages — the admin list gains type and template marking ─────
+
+drop function if exists public.list_all_cms_pages();
+
+create function public.list_all_cms_pages()
+returns table (
+  slug text, title text, status text, page_type text, noindex boolean,
+  is_template boolean, template_label text, published_at timestamptz,
+  updated_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path to ''
+as $function$
+begin
+  if not public.is_portal_operator() then
+    raise exception 'Not authorized: only the operator can manage pages.';
+  end if;
+  return query
+  select p.slug, p.title, p.status, p.page_type, p.noindex,
+         p.is_template, p.template_label, p.published_at, p.updated_at
+  from public.cms_pages p
+  order by p.updated_at desc;
+end;
+$function$;
+
+revoke execute on function public.list_all_cms_pages() from public, anon;
+grant execute on function public.list_all_cms_pages() to authenticated, service_role;
+
+-- ── upsert_cms_page — now takes the SEO fields ──────────────────────────────
+-- The new parameters carry defaults rather than arriving as a second overload:
+-- one function means a caller can never resolve to a stale arity, and the
+-- already-deployed 7-argument caller keeps working through the window between
+-- this migration and the code that fills the fields in.
+
+drop function if exists public.upsert_cms_page(text, text, text, text, text, jsonb, text);
+
+create function public.upsert_cms_page(
+  p_slug text,
+  p_title text,
+  p_meta_description text,
+  p_og_image_url text,
+  p_body_html text,
+  p_body_json jsonb,
+  p_status text,
+  p_page_type text default 'page',
+  p_author_name text default null,
+  p_canonical_url text default null,
+  p_noindex boolean default false,
+  p_is_template boolean default false,
+  p_template_label text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+begin
+  if not public.is_portal_operator() then
+    raise exception 'Not authorized: only the operator can manage pages.';
+  end if;
+  if p_slug is null or p_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' then
+    raise exception 'Slug must be lowercase-kebab-case, e.g. "how-it-works".';
+  end if;
+  if btrim(coalesce(p_title, '')) = '' then
+    raise exception 'Title is required.';
+  end if;
+  if char_length(coalesce(p_meta_description, '')) > 160 then
+    raise exception 'Meta description must be 160 characters or fewer.';
+  end if;
+  if p_status not in ('draft', 'published') then
+    raise exception 'Status must be draft or published.';
+  end if;
+  -- Blocks are an ordered array; anything else is a caller bug, not content.
+  if p_body_json is not null and jsonb_typeof(p_body_json) <> 'array' then
+    raise exception 'Page body must be an array of blocks.';
+  end if;
+  if coalesce(p_page_type, 'page') not in ('page', 'article') then
+    raise exception 'Page type must be page or article.';
+  end if;
+
+  insert into public.cms_pages
+    (slug, title, meta_description, og_image_url, body_html, body_json, status,
+     page_type, author_name, canonical_url, noindex, is_template, template_label,
+     published_at, updated_at)
+  values (
+    p_slug, btrim(p_title), nullif(btrim(coalesce(p_meta_description, '')), ''),
+    nullif(btrim(coalesce(p_og_image_url, '')), ''), coalesce(p_body_html, ''),
+    coalesce(p_body_json, '[]'::jsonb), p_status,
+    coalesce(p_page_type, 'page'),
+    nullif(btrim(coalesce(p_author_name, '')), ''),
+    nullif(btrim(coalesce(p_canonical_url, '')), ''),
+    coalesce(p_noindex, false),
+    coalesce(p_is_template, false),
+    nullif(btrim(coalesce(p_template_label, '')), ''),
+    case when p_status = 'published' then now() else null end,
+    now()
+  )
+  on conflict (slug) do update set
+    title = excluded.title,
+    meta_description = excluded.meta_description,
+    og_image_url = excluded.og_image_url,
+    body_html = excluded.body_html,
+    body_json = excluded.body_json,
+    status = excluded.status,
+    page_type = excluded.page_type,
+    author_name = excluded.author_name,
+    canonical_url = excluded.canonical_url,
+    noindex = excluded.noindex,
+    is_template = excluded.is_template,
+    template_label = excluded.template_label,
+    -- Stamp published_at the first time it goes live; keep the original after.
+    published_at = case
+      when excluded.status = 'published' and public.cms_pages.published_at is null then now()
+      when excluded.status = 'published' then public.cms_pages.published_at
+      else null
+    end,
+    updated_at = now();
+end;
+$function$;
+
+revoke execute on function public.upsert_cms_page(
+  text, text, text, text, text, jsonb, text, text, text, text, boolean, boolean, text
+) from public, anon;
+grant execute on function public.upsert_cms_page(
+  text, text, text, text, text, jsonb, text, text, text, text, boolean, boolean, text
+) to authenticated, service_role;

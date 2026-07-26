@@ -82,38 +82,56 @@ export type Database = {
       }
       cms_pages: {
         Row: {
+          author_name: string | null
           body_html: string
           body_json: Json
+          canonical_url: string | null
           created_at: string
+          is_template: boolean
           meta_description: string | null
+          noindex: boolean
           og_image_url: string | null
+          page_type: string
           published_at: string | null
           slug: string
           status: string
+          template_label: string | null
           title: string
           updated_at: string
         }
         Insert: {
+          author_name?: string | null
           body_html?: string
           body_json?: Json
+          canonical_url?: string | null
           created_at?: string
+          is_template?: boolean
           meta_description?: string | null
+          noindex?: boolean
           og_image_url?: string | null
+          page_type?: string
           published_at?: string | null
           slug: string
           status?: string
+          template_label?: string | null
           title: string
           updated_at?: string
         }
         Update: {
+          author_name?: string | null
           body_html?: string
           body_json?: Json
+          canonical_url?: string | null
           created_at?: string
+          is_template?: boolean
           meta_description?: string | null
+          noindex?: boolean
           og_image_url?: string | null
+          page_type?: string
           published_at?: string | null
           slug?: string
           status?: string
+          template_label?: string | null
           title?: string
           updated_at?: string
         }
@@ -925,13 +943,19 @@ export type Database = {
       get_cms_page: {
         Args: { p_slug: string }
         Returns: {
+          author_name: string
           body_html: string
           body_json: Json
+          canonical_url: string
+          is_template: boolean
           meta_description: string
+          noindex: boolean
           og_image_url: string
+          page_type: string
           published_at: string
           slug: string
           status: string
+          template_label: string
           title: string
           updated_at: string
         }[]
@@ -939,9 +963,13 @@ export type Database = {
       list_all_cms_pages: {
         Args: never
         Returns: {
+          is_template: boolean
+          noindex: boolean
+          page_type: string
           published_at: string
           slug: string
           status: string
+          template_label: string
           title: string
           updated_at: string
         }[]
@@ -949,6 +977,7 @@ export type Database = {
       list_published_cms_pages: {
         Args: never
         Returns: {
+          noindex: boolean
           published_at: string
           slug: string
           title: string
@@ -968,6 +997,12 @@ export type Database = {
           p_body_html: string
           p_body_json: Json
           p_status: string
+          p_page_type?: string
+          p_author_name?: string
+          p_canonical_url?: string
+          p_noindex?: boolean
+          p_is_template?: boolean
+          p_template_label?: string
         }
         Returns: undefined
       }
