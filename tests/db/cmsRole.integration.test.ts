@@ -30,3 +30,33 @@ describe.runIf(canRun)("is_cms_operator against kickr-test", () => {
     expect((await anonClient().rpc("is_cms_operator")).data).toBe(false);
   });
 });
+
+describe.runIf(canRun)("the two operator roles are disjoint", () => {
+  let fx: CmsRoleFixture;
+
+  beforeAll(async () => {
+    fx = await seedCmsRoleFixture();
+  }, 60000);
+
+  afterAll(async () => {
+    await fx?.cleanup();
+  }, 60000);
+
+  it("refuses a portal-only operator at a CMS write RPC", async () => {
+    const portal = await signedInClient(fx.portalOperator);
+    const { error } = await portal.rpc("upsert_seo_page_meta", {
+      p_path: "/__role_split_probe",
+      p_title: "probe",
+      p_description: "probe",
+    });
+    expect(error).not.toBeNull();
+    expect(error!.message).toMatch(/not authorized/i);
+  });
+
+  it("refuses a CMS-only operator at a claims RPC", async () => {
+    const cms = await signedInClient(fx.cmsOperator);
+    const { error } = await cms.rpc("list_facility_claims");
+    expect(error).not.toBeNull();
+    expect(error!.message).toMatch(/not authorized/i);
+  });
+});

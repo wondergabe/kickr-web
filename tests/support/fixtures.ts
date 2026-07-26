@@ -103,6 +103,10 @@ export async function seedCmsRoleFixture(): Promise<CmsRoleFixture> {
     cmsOperator,
     portalOperator,
     cleanup: async () => {
+      // seo_page_meta is not user-scoped, so a probe row written by the
+      // disjointness test (before the CMS/SEO surface is repointed to
+      // is_cms_operator) would otherwise outlive this fixture.
+      await svc.from("seo_page_meta").delete().eq("path", "/__role_split_probe");
       // Users cascade to cms_operators / portal_operators.
       await Promise.all([deleteUser(cmsOperator.id), deleteUser(portalOperator.id)]);
     },
