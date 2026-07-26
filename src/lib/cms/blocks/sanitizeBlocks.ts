@@ -12,6 +12,7 @@
  * action, never from a client component.
  */
 import { sanitizeCmsHtml } from "../sanitize";
+import { sanitizeCustomHtml, cssProblem } from "../customHtml";
 import { isBlockType, newBlockId, type Block, type FeatureItem } from "./types";
 import { isRenderable, safeHref, safeImageUrl } from "./validate";
 
@@ -135,6 +136,19 @@ function cleanBlock(input: unknown): Block | null {
         cons: bullets(rec.cons),
         ...(text(rec.prosHeading, 80) ? { prosHeading: text(rec.prosHeading, 80) } : {}),
         ...(text(rec.consHeading, 80) ? { consHeading: text(rec.consHeading, 80) } : {}),
+      };
+    }
+
+    case "customHtml": {
+      const css = typeof rec.css === "string" ? rec.css.trim().slice(0, MAX_LONG * 4) : "";
+      return {
+        ...base,
+        type: "customHtml",
+        html: sanitizeCustomHtml(typeof rec.html === "string" ? rec.html : ""),
+        // Bad CSS drops the styles, not the markup — losing someone's content
+        // over a stylesheet typo would be the worse failure. The renderer runs
+        // the same check, so nothing stored here can style the page anyway.
+        css: cssProblem(css) ? "" : css,
       };
     }
 

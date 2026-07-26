@@ -16,6 +16,7 @@ import {
   type StatCalloutBlock,
   type RelatedLinksBlock,
   type ProsConsBlock,
+  type CustomHtmlBlock,
   type FeatureGridBlock,
   type FaqBlock,
   type HeroBlock,
@@ -246,6 +247,23 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
     },
   },
 
+  customHtml: {
+    label: "Custom HTML",
+    blurb: "Your own markup and styles, for anything the blocks can't do.",
+    defaults: (): CustomHtmlBlock => ({ id: newBlockId(), type: "customHtml", html: "", css: "" }),
+    fields: [
+      { key: "html", kind: "textarea", label: "HTML", rows: 12, mono: true },
+      {
+        key: "css",
+        kind: "textarea",
+        label: "CSS — scoped to this block, so plain selectors are safe",
+        rows: 8,
+        mono: true,
+      },
+    ],
+    summary: (b) => preview(stripTags((b as CustomHtmlBlock).html), "Empty"),
+  },
+
   hero: {
     label: "Hero",
     blurb: "Big opening statement with one button.",
@@ -437,4 +455,6 @@ export const BLOCK_ORDER = [
   "ctaBanner",
   "faq",
   "relatedLinks",
+  // Last: the exception, not the default reach.
+  "customHtml",
 ] as const satisfies readonly BlockType[];

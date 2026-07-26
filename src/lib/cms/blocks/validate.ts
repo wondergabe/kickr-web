@@ -85,6 +85,10 @@ export function blockProblems(block: Block): string[] {
         problems.push("has a bullet on one side or the other");
       }
       break;
+    case "customHtml":
+      // Styles alone render nothing; the markup is the block.
+      if (!block.html.trim()) problems.push("has some HTML");
+      break;
     case "hero":
       if (!block.heading.trim()) problems.push("has a heading");
       break;

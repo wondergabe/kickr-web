@@ -114,8 +114,16 @@ export type ProsConsBlock = {
   cons: string[];
 };
 
+/**
+ * The escape hatch: operator-authored markup and styles. The HTML is sanitised
+ * on save and the CSS is scoped to this block at render, so "full control" never
+ * means "can break the rest of the site".
+ */
+export type CustomHtmlBlock = { id: BlockId; type: "customHtml"; html: string; css: string };
+
 export type Block =
   | QuickAnswerBlock
+  | CustomHtmlBlock
   | DataTableBlock
   | StepsBlock
   | StatCalloutBlock
@@ -143,6 +151,7 @@ export const BLOCK_TYPES = [
   "statCallout",
   "relatedLinks",
   "prosCons",
+  "customHtml",
 ] as const satisfies readonly BlockType[];
 
 export type PageBody = Block[];

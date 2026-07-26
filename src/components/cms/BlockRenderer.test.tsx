@@ -272,3 +272,23 @@ it("renders prosCons as two real lists", () => {
   expect(container.querySelectorAll("li")).toHaveLength(4);
   expect(container.querySelectorAll("h1")).toHaveLength(0);
 });
+
+it("renders customHtml inside its scoping wrapper", () => {
+  const { container } = render(
+    <BlockRenderer
+      blocks={[
+        {
+          id: "ch1",
+          type: "customHtml",
+          html: '<section class="x"><h2>Custom</h2></section>',
+          css: "h2 { color: red }",
+        },
+      ]}
+    />,
+  );
+  const wrapper = container.querySelector('[data-cms-html="ch1"]');
+  expect(wrapper).toBeTruthy();
+  expect(wrapper?.innerHTML).toContain("Custom");
+  expect(container.querySelector("style")?.textContent).toContain('@scope ([data-cms-html="ch1"])');
+  expect(container.querySelectorAll("h1")).toHaveLength(0);
+});

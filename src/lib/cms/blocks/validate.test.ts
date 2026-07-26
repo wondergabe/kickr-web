@@ -93,6 +93,16 @@ const cases: { name: string; block: Block; renderable: boolean }[] = [
     renderable: false,
   },
   {
+    name: "custom HTML with markup",
+    block: { id: "ch1", type: "customHtml", html: "<section>Hi</section>", css: "" },
+    renderable: true,
+  },
+  {
+    name: "custom HTML that is styles only",
+    block: { id: "ch2", type: "customHtml", html: "", css: "h2 { color: red }" },
+    renderable: false,
+  },
+  {
     name: "hero with a heading",
     block: { id: "1", type: "hero", heading: "Play tonight", align: "left" },
     renderable: true,
