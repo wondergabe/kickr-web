@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { KickrMark } from "@/components/brand/KickrMark";
 import { Container } from "@/components/ui/Container";
-import { SignOutButton } from "../admin/SignOutButton";
+import { SignOutButton } from "./SignOutButton";
 
 // The CMS is private: never indexed, never in a sitemap. Child pages inherit
 // this unless they explicitly override robots — don't.

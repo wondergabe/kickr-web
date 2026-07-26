@@ -28,19 +28,25 @@ export function loginRedirectUrl(pathname: string, base: URL): URL {
 export const DEFAULT_POST_LOGIN_PATH = "/admin";
 
 /**
- * Sanitizes a `returnTo` value into a safe internal path. Only same-site absolute
- * paths are allowed — anything else (a full URL, a protocol-relative `//host`, or
- * nothing) falls back to `/admin`, so login can never be turned into an open redirect.
+ * True for a same-site absolute path — anything else (a full URL, a
+ * protocol-relative `//host`, or nothing) is unsafe to redirect to. Shared by
+ * every `safe*ReturnTo` variant so the open-redirect check lives in one place.
  */
-export function safeReturnTo(value: string | null | undefined): string {
-  if (
+function isSafeInternalPath(value: string | null | undefined): value is string {
+  return (
     typeof value === "string" &&
     value.startsWith("/") &&
     !value.startsWith("//")
-  ) {
-    return value;
-  }
-  return DEFAULT_POST_LOGIN_PATH;
+  );
+}
+
+/**
+ * Sanitizes a `returnTo` value into a safe internal path. Only same-site absolute
+ * paths are allowed — anything else falls back to `/admin`, so login can never be
+ * turned into an open redirect.
+ */
+export function safeReturnTo(value: string | null | undefined): string {
+  return isSafeInternalPath(value) ? value : DEFAULT_POST_LOGIN_PATH;
 }
 
 /** The CMS zone's sign-in surface — deliberately not the portal's LOGIN_PATH. */
@@ -48,6 +54,16 @@ export const CMS_LOGIN_PATH = "/cms/login";
 
 /** Where the CMS host's root lands. */
 export const DEFAULT_CMS_PATH = "/cms";
+
+/**
+ * The CMS-zone counterpart to `safeReturnTo` — same open-redirect protection,
+ * but falls back to `/cms` instead of `/admin`. Used unchanged, `safeReturnTo`
+ * would bounce a CMS operator with a missing or hostile `returnTo` at `/admin`,
+ * which the CMS host then redirects away to the marketing apex.
+ */
+export function safeCmsReturnTo(value: string | null | undefined): string {
+  return isSafeInternalPath(value) ? value : DEFAULT_CMS_PATH;
+}
 
 /** The `/cms/login` URL for an unauthenticated CMS visitor, preserving returnTo. */
 export function cmsLoginRedirectUrl(pathname: string, base: URL): URL {
