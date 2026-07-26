@@ -166,3 +166,60 @@ describe("proxy — CMS paths are not served off the CMS host", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 });
+
+describe("proxy — percent-encoded CMS paths can't bypass the boundary", () => {
+  // `/%63ms/pages` is `/cms/pages` with the `c` percent-encoded.
+  // `new URL(...).pathname` never decodes it, but Next's filesystem router
+  // matches routes against the *decoded* path — so without decoding the
+  // proxy's own classifiers, this slips past every guard below while Next
+  // still resolves and serves the real CMS route.
+
+  it("404s an encoded CMS path on the apex host, same as the plain path", async () => {
+    const res = await proxy(req("/%63ms/pages", APEX_HOST));
+    expect(res.status).toBe(404);
+    expect(res.headers.get("location")).toBeNull();
+  });
+
+  it("404s an encoded CMS path on the portal host, same as the plain path", async () => {
+    updateSession.mockResolvedValue({
+      response: NextResponse.next(),
+      user: { id: "u1" },
+    });
+    const res = await proxy(req("/%63ms/pages", PORTAL_HOST));
+    expect(res.status).toBe(404);
+    expect(res.headers.get("location")).toBeNull();
+  });
+
+  it("redirects an encoded CMS path to the CMS login in single-host mode, same as the plain path", async () => {
+    const res = await proxy(req("/%63ms/pages", SINGLE_HOST));
+    expect(res.status).toBe(307);
+    const loc = new URL(res.headers.get("location")!);
+    expect(loc.pathname).toBe("/cms/login");
+    expect(loc.searchParams.get("returnTo")).toBe("/cms/pages");
+  });
+
+  it("does not throw on a malformed percent-escape, and still fails closed", async () => {
+    // A bare `%` makes decodeURIComponent throw (URIError). The proxy must
+    // catch that, not crash — and the fallback (the raw, undecoded path)
+    // still starts with `/admin/`, so it stays gated rather than falling
+    // through as an unclassified public request.
+    await expect(proxy(req("/admin/%", SINGLE_HOST))).resolves.toBeDefined();
+    const res = await proxy(req("/admin/%", SINGLE_HOST));
+    expect(res.status).toBe(307);
+    const loc = new URL(res.headers.get("location")!);
+    expect(loc.pathname).toBe("/login");
+    expect(loc.searchParams.get("returnTo")).toBe("/admin/%");
+  });
+});
+
+describe("proxy — empty apex host fails closed instead of self-redirecting", () => {
+  it("404s instead of self-redirecting when the CMS host has no apex (Host: cms.)", async () => {
+    // resolveHostRouting("cms.") => { mode: "cms", apexHost: "" }. hostSwap
+    // would otherwise build a redirect whose `url.host = ""` assignment is
+    // silently ignored by the WHATWG URL setter, sending the visitor right
+    // back to the same URL instead of bouncing to the apex.
+    const res = await proxy(req("/games", "cms."));
+    expect(res.status).toBe(404);
+    expect(res.headers.get("location")).toBeNull();
+  });
+});

@@ -33,19 +33,33 @@ import { resolveHostRouting, isPortalPath, isCmsPath } from "@/lib/routing/hosts
 export async function proxy(request: NextRequest) {
   const routing = resolveHostRouting(request.headers.get("host") ?? "");
   const { pathname } = request.nextUrl;
+  // Next's filesystem router matches routes against the *decoded* pathname
+  // (node_modules/next/dist/server/lib/router-utils/filesystem.js), but
+  // `request.nextUrl.pathname` is never decoded — `/%63ms/pages` stays
+  // `/%63ms/pages`. Left alone, that mismatch lets a percent-encoded path
+  // slip past every classifier below (isCmsPath, isPortalPath, ...) while
+  // Next still resolves and serves the decoded route. Decode exactly once,
+  // here, and use this value for every classification / redirect-target
+  // decision from this point on — Next decodes once too, so single-decoding
+  // keeps the two in agreement (double-decoding would let `/%2563ms` through
+  // as the mirror-image bug). The *outgoing* request (`NextResponse.next()`,
+  // and `response` from `updateSession`) still carries the original,
+  // undecoded `request` through untouched, so legitimately percent-encoded
+  // characters in a real CMS page slug keep resolving.
+  const decodedPathname = decodePathnameSafe(pathname);
 
   if (routing.mode === "cms") {
     // Only the CMS zone lives here; everything else belongs to the apex.
-    if (pathname !== "/" && !isCmsPath(pathname)) {
-      return NextResponse.redirect(hostSwap(request, routing.apexHost));
+    if (decodedPathname !== "/" && !isCmsPath(decodedPathname)) {
+      return redirectToHost(request, routing.apexHost);
     }
-    const gatePath = pathname === "/" ? DEFAULT_CMS_PATH : pathname;
+    const gatePath = decodedPathname === "/" ? DEFAULT_CMS_PATH : decodedPathname;
     const { response, user } = await updateSession(request);
 
     if (gatePath !== CMS_LOGIN_PATH && !user) {
       return NextResponse.redirect(cmsLoginRedirectUrl(gatePath, request.nextUrl));
     }
-    if (pathname === "/") {
+    if (decodedPathname === "/") {
       const rewrite = NextResponse.rewrite(new URL(DEFAULT_CMS_PATH, request.url));
       response.cookies.getAll().forEach((cookie) => rewrite.cookies.set(cookie));
       return rewrite;
@@ -55,20 +69,21 @@ export async function proxy(request: NextRequest) {
 
   if (routing.mode === "portal") {
     // The CMS is not served here, and a redirect would advertise where it is.
-    if (isCmsPath(pathname)) return new NextResponse(null, { status: 404 });
+    if (isCmsPath(decodedPathname)) return new NextResponse(null, { status: 404 });
     // Marketing content doesn't live on the portal subdomain — send it home.
-    if (pathname !== "/" && !isPortalPath(pathname)) {
-      return NextResponse.redirect(hostSwap(request, routing.apexHost));
+    if (decodedPathname !== "/" && !isPortalPath(decodedPathname)) {
+      return redirectToHost(request, routing.apexHost);
     }
     // The portal root lands on the dashboard (which gates to /login when signed
     // out). Everything else in the portal zone gates on its own path.
-    const gatePath = pathname === "/" ? DEFAULT_POST_LOGIN_PATH : pathname;
+    const gatePath =
+      decodedPathname === "/" ? DEFAULT_POST_LOGIN_PATH : decodedPathname;
     const { response, user } = await updateSession(request);
 
     if (isProtectedAdminPath(gatePath) && !user) {
       return NextResponse.redirect(loginRedirectUrl(gatePath, request.nextUrl));
     }
-    if (pathname === "/") {
+    if (decodedPathname === "/") {
       const rewrite = NextResponse.rewrite(
         new URL(DEFAULT_POST_LOGIN_PATH, request.url),
       );
@@ -81,10 +96,10 @@ export async function proxy(request: NextRequest) {
 
   if (routing.mode === "apex") {
     // The CMS is not served here, and a redirect would advertise where it is.
-    if (isCmsPath(pathname)) return new NextResponse(null, { status: 404 });
+    if (isCmsPath(decodedPathname)) return new NextResponse(null, { status: 404 });
     // Public marketing host. The portal has its own subdomain — redirect there.
-    if (isPortalPath(pathname)) {
-      return NextResponse.redirect(hostSwap(request, routing.portalHost));
+    if (isPortalPath(decodedPathname)) {
+      return redirectToHost(request, routing.portalHost);
     }
     return NextResponse.next();
   }
@@ -92,25 +107,56 @@ export async function proxy(request: NextRequest) {
   // Single-host mode (local dev, previews, unrecognised hosts): the original
   // behavior — Supabase is consulted only on the protected /admin zone, widened
   // to also gate the CMS zone so dev and previews still protect /cms and /seo.
-  if (!isProtectedAdminPath(pathname) && !isCmsPath(pathname)) {
+  if (!isProtectedAdminPath(decodedPathname) && !isCmsPath(decodedPathname)) {
     return NextResponse.next();
   }
   const { response, user } = await updateSession(request);
-  if (pathname !== CMS_LOGIN_PATH && !user) {
+  if (decodedPathname !== CMS_LOGIN_PATH && !user) {
     return NextResponse.redirect(
-      isCmsPath(pathname)
-        ? cmsLoginRedirectUrl(pathname, request.nextUrl)
-        : loginRedirectUrl(pathname, request.nextUrl),
+      isCmsPath(decodedPathname)
+        ? cmsLoginRedirectUrl(decodedPathname, request.nextUrl)
+        : loginRedirectUrl(decodedPathname, request.nextUrl),
     );
   }
   return response;
 }
 
-/** Same URL (path + query preserved), swapped onto a different host. */
-function hostSwap(request: NextRequest, host: string): URL {
+/**
+ * Decode a pathname exactly once, the same way Next's filesystem router does
+ * when it falls back on a malformed escape: `decodeURIComponent('%')` throws
+ * `URIError`, and Next's own matcher (filesystem.js) catches that and keeps
+ * the raw, undecoded string (`decodedItemPath = itemPath`) rather than
+ * failing the request. We mirror that fallback so a bad escape can't crash
+ * the proxy, and so we stay classified — and in agreement with Next — instead
+ * of silently treating a malformed path as unclassified/public.
+ */
+function decodePathnameSafe(pathname: string): string {
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return pathname;
+  }
+}
+
+/** Same URL (path + query preserved), swapped onto a different host. Returns
+ * `null` when `host` is empty — a bare `cms.` or `portal.` Host header
+ * resolves to an empty apex host, and the WHATWG URL setter silently no-ops
+ * `url.host = ""`, which would otherwise turn this into a same-URL
+ * self-redirect loop instead of a bounce. */
+function hostSwap(request: NextRequest, host: string): URL | null {
+  if (!host) return null;
   const url = new URL(request.nextUrl);
   url.host = host;
   return url;
+}
+
+/** Redirects to `host` (same path + query), or 404s if `host` is empty rather
+ * than risk the self-redirect loop described on `hostSwap`. */
+function redirectToHost(request: NextRequest, host: string): NextResponse {
+  const target = hostSwap(request, host);
+  return target
+    ? NextResponse.redirect(target)
+    : new NextResponse(null, { status: 404 });
 }
 
 export const config = {
