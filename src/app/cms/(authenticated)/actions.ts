@@ -82,6 +82,9 @@ export async function savePageAction(
     await upsertPage(supabase, {
       slug, title, metaDescription, ogImageUrl, bodyHtml, bodyJson, status,
       pageType, authorName, canonicalUrl, noindex, isTemplate, templateLabel,
+      // Code-page fields: this form doesn't collect them yet. Task 5 wires the
+      // real values through from the editor.
+      headline: "", pageCss: "", pageJs: "", jsonLd: null,
     });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not save." };

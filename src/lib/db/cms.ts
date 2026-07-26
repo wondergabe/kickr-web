@@ -40,6 +40,13 @@ export type CmsPage = {
   noindex: boolean;
   isTemplate: boolean;
   templateLabel: string | null;
+  /** On-page <h1>; split off from `title` so `title` can stay SEO-only. */
+  headline: string | null;
+  /** Code page's own stylesheet, scoped by the renderer. */
+  pageCss: string | null;
+  /** Code page's own script, sandboxed by the renderer. */
+  pageJs: string | null;
+  jsonLd: unknown | null;
   publishedAt: string | null;
   updatedAt: string;
 };
@@ -95,6 +102,10 @@ export async function getPage(supabase: Client, slug: string): Promise<CmsPage |
     noindex: r.noindex,
     isTemplate: r.is_template,
     templateLabel: r.template_label,
+    headline: r.headline,
+    pageCss: r.page_css,
+    pageJs: r.page_js,
+    jsonLd: r.json_ld,
     publishedAt: r.published_at,
     updatedAt: r.updated_at,
   };
@@ -133,6 +144,11 @@ export type UpsertPageInput = {
   noindex: boolean;
   isTemplate: boolean;
   templateLabel: string;
+  /** Empty strings are stored as null by the RPC. */
+  headline: string;
+  pageCss: string;
+  pageJs: string;
+  jsonLd: unknown | null;
 };
 
 export async function upsertPage(supabase: Client, input: UpsertPageInput): Promise<void> {
@@ -150,6 +166,10 @@ export async function upsertPage(supabase: Client, input: UpsertPageInput): Prom
     p_noindex: input.noindex,
     p_is_template: input.isTemplate,
     p_template_label: input.templateLabel,
+    p_headline: input.headline,
+    p_page_css: input.pageCss,
+    p_page_js: input.pageJs,
+    p_json_ld: input.jsonLd as Json,
   });
   if (error) throw new Error(error.message);
 }

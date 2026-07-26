@@ -102,10 +102,14 @@ export type Database = {
           body_json: Json
           canonical_url: string | null
           created_at: string
+          headline: string | null
           is_template: boolean
+          json_ld: Json | null
           meta_description: string | null
           noindex: boolean
           og_image_url: string | null
+          page_css: string | null
+          page_js: string | null
           page_type: string
           published_at: string | null
           slug: string
@@ -120,10 +124,14 @@ export type Database = {
           body_json?: Json
           canonical_url?: string | null
           created_at?: string
+          headline?: string | null
           is_template?: boolean
+          json_ld?: Json | null
           meta_description?: string | null
           noindex?: boolean
           og_image_url?: string | null
+          page_css?: string | null
+          page_js?: string | null
           page_type?: string
           published_at?: string | null
           slug: string
@@ -138,10 +146,14 @@ export type Database = {
           body_json?: Json
           canonical_url?: string | null
           created_at?: string
+          headline?: string | null
           is_template?: boolean
+          json_ld?: Json | null
           meta_description?: string | null
           noindex?: boolean
           og_image_url?: string | null
+          page_css?: string | null
+          page_js?: string | null
           page_type?: string
           published_at?: string | null
           slug?: string
@@ -1010,10 +1022,14 @@ export type Database = {
           body_html: string
           body_json: Json
           canonical_url: string
+          headline: string
           is_template: boolean
+          json_ld: Json
           meta_description: string
           noindex: boolean
           og_image_url: string
+          page_css: string
+          page_js: string
           page_type: string
           published_at: string
           slug: string
@@ -1283,10 +1299,14 @@ export type Database = {
           p_body_html: string
           p_body_json: Json
           p_canonical_url?: string
+          p_headline?: string
           p_is_template?: boolean
+          p_json_ld?: Json
           p_meta_description: string
           p_noindex?: boolean
           p_og_image_url: string
+          p_page_css?: string
+          p_page_js?: string
           p_page_type?: string
           p_slug: string
           p_status: string
