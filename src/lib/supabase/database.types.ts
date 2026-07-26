@@ -80,6 +80,21 @@ export type Database = {
           },
         ]
       }
+      cms_operators: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       cms_pages: {
         Row: {
           author_name: string | null
@@ -940,72 +955,6 @@ export type Database = {
       }
       create_facility_full: { Args: { payload: Json }; Returns: string }
       delete_cms_page: { Args: { p_slug: string }; Returns: undefined }
-      get_cms_page: {
-        Args: { p_slug: string }
-        Returns: {
-          author_name: string
-          body_html: string
-          body_json: Json
-          canonical_url: string
-          is_template: boolean
-          meta_description: string
-          noindex: boolean
-          og_image_url: string
-          page_type: string
-          published_at: string
-          slug: string
-          status: string
-          template_label: string
-          title: string
-          updated_at: string
-        }[]
-      }
-      list_all_cms_pages: {
-        Args: never
-        Returns: {
-          is_template: boolean
-          noindex: boolean
-          page_type: string
-          published_at: string
-          slug: string
-          status: string
-          template_label: string
-          title: string
-          updated_at: string
-        }[]
-      }
-      list_published_cms_pages: {
-        Args: never
-        Returns: {
-          noindex: boolean
-          published_at: string
-          slug: string
-          title: string
-          updated_at: string
-        }[]
-      }
-      set_cms_page_status: {
-        Args: { p_slug: string; p_status: string }
-        Returns: undefined
-      }
-      upsert_cms_page: {
-        Args: {
-          p_slug: string
-          p_title: string
-          p_meta_description: string
-          p_og_image_url: string
-          p_body_html: string
-          p_body_json: Json
-          p_status: string
-          p_page_type?: string
-          p_author_name?: string
-          p_canonical_url?: string
-          p_noindex?: boolean
-          p_is_template?: boolean
-          p_template_label?: string
-        }
-        Returns: undefined
-      }
       delete_seo_faq: { Args: { p_id: string }; Returns: undefined }
       delete_seo_page_meta: { Args: { p_path: string }; Returns: undefined }
       delete_seo_pillar: { Args: { p_slug: string }; Returns: undefined }
@@ -1054,6 +1003,26 @@ export type Database = {
         }[]
       }
       generate_slots: { Args: { days_ahead?: number }; Returns: number }
+      get_cms_page: {
+        Args: { p_slug: string }
+        Returns: {
+          author_name: string
+          body_html: string
+          body_json: Json
+          canonical_url: string
+          is_template: boolean
+          meta_description: string
+          noindex: boolean
+          og_image_url: string
+          page_type: string
+          published_at: string
+          slug: string
+          status: string
+          template_label: string
+          title: string
+          updated_at: string
+        }[]
+      }
       get_seo_page_meta: {
         Args: { p_path: string }
         Returns: {
@@ -1084,10 +1053,25 @@ export type Database = {
         Returns: undefined
       }
       is_admin: { Args: never; Returns: boolean }
+      is_cms_operator: { Args: never; Returns: boolean }
       is_facility_manager: { Args: { f_id: string }; Returns: boolean }
       is_peak_hour: { Args: { dow: number; hour: number }; Returns: boolean }
       is_portal_admin: { Args: { uid?: string }; Returns: boolean }
       is_portal_operator: { Args: never; Returns: boolean }
+      list_all_cms_pages: {
+        Args: never
+        Returns: {
+          is_template: boolean
+          noindex: boolean
+          page_type: string
+          published_at: string
+          slug: string
+          status: string
+          template_label: string
+          title: string
+          updated_at: string
+        }[]
+      }
       list_claimable_facilities: {
         Args: { p_query?: string }
         Returns: {
@@ -1146,6 +1130,16 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      list_published_cms_pages: {
+        Args: never
+        Returns: {
+          noindex: boolean
+          published_at: string
+          slug: string
+          title: string
+          updated_at: string
+        }[]
       }
       list_seo_faqs: {
         Args: { p_group: string }
@@ -1250,6 +1244,10 @@ export type Database = {
         Args: { p_approve: boolean; p_claim_id: string; p_note?: string }
         Returns: undefined
       }
+      set_cms_page_status: {
+        Args: { p_slug: string; p_status: string }
+        Returns: undefined
+      }
       submit_facility_claim: {
         Args: {
           p_email: string
@@ -1277,6 +1275,24 @@ export type Database = {
       }
       update_slot_price: {
         Args: { p_new_price: number; p_slot_id: string }
+        Returns: undefined
+      }
+      upsert_cms_page: {
+        Args: {
+          p_author_name?: string
+          p_body_html: string
+          p_body_json: Json
+          p_canonical_url?: string
+          p_is_template?: boolean
+          p_meta_description: string
+          p_noindex?: boolean
+          p_og_image_url: string
+          p_page_type?: string
+          p_slug: string
+          p_status: string
+          p_template_label?: string
+          p_title: string
+        }
         Returns: undefined
       }
       upsert_seo_faq: {
