@@ -77,7 +77,10 @@ export async function refundAllConfirmed(
         refund_error: message,
         failed_at: new Date().toISOString(),
       }).eq("id", p.id);
-      results.push({ paymentId: p.id, playerId: p.player_id, status: "failed", error: message });
+      // Keep the provider detail in the trusted ledger, but never return it to
+      // the caller. The public response only needs to signal that follow-up is
+      // required for this payment.
+      results.push({ paymentId: p.id, playerId: p.player_id, status: "failed", error: "Refund failed." });
     }
   }
 

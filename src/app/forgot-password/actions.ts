@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { getAppOrigin } from "@/lib/auth/origin";
 import { createClient } from "@/lib/supabase/server";
 
 export type ForgotPasswordState = { sent?: boolean; error?: string };
@@ -19,13 +19,11 @@ export async function requestPasswordReset(
   const email = String(formData.get("email") ?? "").trim();
   if (!email) return { error: "Enter your email." };
 
-  // Build the redirect against the current origin so the link returns to the
-  // same host (portal subdomain in prod, localhost in dev).
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? "https";
-  const origin = host ? `${proto}://${host}` : "";
-  const redirectTo = `${origin}/auth/confirm?next=/reset-password`;
+  const origin = getAppOrigin();
+  const redirectTo = new URL(
+    "/auth/confirm?next=/reset-password",
+    origin,
+  ).toString();
 
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(email, { redirectTo });
