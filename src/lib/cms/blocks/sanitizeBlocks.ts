@@ -18,6 +18,8 @@ import { isRenderable, safeHref, safeImageUrl } from "./validate";
 /** A page with more bands than this is a mistake, not a page. */
 const MAX_BLOCKS = 60;
 const MAX_ITEMS = 24;
+/** Past this a table stops fitting any screen, however wide. */
+const MAX_COLUMNS = 8;
 /** Generous caps — long enough for real copy, short enough to bound a row. */
 const MAX_SHORT = 300;
 const MAX_LONG = 2000;
@@ -60,6 +62,30 @@ function cleanBlock(input: unknown): Block | null {
   switch (rec.type) {
     case "quickAnswer":
       return { ...base, type: "quickAnswer", text: text(rec.text, MAX_LONG) };
+
+    case "dataTable": {
+      // Columns are never dropped, only cleaned: removing a blank heading would
+      // slide every later cell one column left, under the wrong header. Rows are
+      // squared off against the column count for the same reason.
+      const columns = (Array.isArray(rec.columns) ? rec.columns : [])
+        .slice(0, MAX_COLUMNS)
+        .map((col) => text(col, 80));
+      const rows = (Array.isArray(rec.rows) ? rec.rows : [])
+        .slice(0, MAX_ITEMS)
+        .map((row) =>
+          Array.from({ length: columns.length }, (_, i) =>
+            text(Array.isArray(row) ? row[i] : "", MAX_SHORT),
+          ),
+        )
+        .filter((row) => row.some(Boolean));
+      return {
+        ...base,
+        type: "dataTable",
+        columns,
+        rows,
+        ...(text(rec.caption) ? { caption: text(rec.caption) } : {}),
+      };
+    }
 
     case "hero":
       return {

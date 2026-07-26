@@ -63,8 +63,12 @@ export function BlockEditor({
     land(block.id);
   };
 
-  const setField = (id: string, key: string, value: unknown) =>
-    setBlocks((prev) => prev.map((b) => (b.id === id ? ({ ...b, [key]: value } as Block) : b)));
+  // Fields that only make sense together (a table's columns and rows) land in one
+  // patch, so no render ever sees rows squared to the previous column count.
+  const setFields = (id: string, patch: Record<string, unknown>) =>
+    setBlocks((prev) => prev.map((b) => (b.id === id ? ({ ...b, ...patch } as Block) : b)));
+
+  const setField = (id: string, key: string, value: unknown) => setFields(id, { [key]: value });
 
   const move = (id: string, by: number) =>
     setBlocks((prev) => {
@@ -157,6 +161,7 @@ export function BlockEditor({
                   onDuplicate={() => duplicate(block.id)}
                   onRemove={() => remove(block)}
                   onField={(key, value) => setField(block.id, key, value)}
+                  onPatch={(patch) => setFields(block.id, patch)}
                 />
               </div>
             ))
@@ -198,6 +203,7 @@ function BlockRow({
   onDuplicate,
   onRemove,
   onField,
+  onPatch,
 }: {
   block: Block;
   isFirst: boolean;
@@ -210,6 +216,7 @@ function BlockRow({
   onDuplicate: () => void;
   onRemove: () => void;
   onField: (key: string, value: unknown) => void;
+  onPatch: (patch: Record<string, unknown>) => void;
 }) {
   const def = BLOCK_REGISTRY[block.type];
   const problems = blockProblems(block);
@@ -270,7 +277,9 @@ function BlockRow({
               key={field.key}
               field={field}
               value={(block as unknown as Record<string, unknown>)[field.key]}
+              block={block as unknown as Record<string, unknown>}
               onChange={(next) => onField(field.key, next)}
+              onPatch={onPatch}
             />
           ))}
         </div>

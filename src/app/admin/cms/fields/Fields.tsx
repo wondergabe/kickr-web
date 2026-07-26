@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Editor } from "../Editor";
 import { uploadCmsMedia, UPLOAD_FAILED } from "../upload";
 import { inputCls, RowButton } from "../controls";
+import { TableField } from "./TableField";
 import type { FieldDescriptor } from "@/lib/cms/blocks/registry";
 
 /*
@@ -27,6 +28,10 @@ function Label({ children, help }: { children: React.ReactNode; help?: string })
 
 function str(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+function strList(value: unknown): string[] {
+  return Array.isArray(value) ? value.map(str) : [];
 }
 
 // ── Image ────────────────────────────────────────────────────────────────────
@@ -198,11 +203,20 @@ function ListField({
 export function FieldControl({
   field,
   value,
+  block,
   onChange,
+  onPatch,
 }: {
   field: FieldDescriptor;
   value: unknown;
+  /**
+   * The whole block record — only the `table` kind needs it, because a table's
+   * columns and rows have to change together. Repeatable list items don't pass
+   * it, which is why `table` is a block-level kind.
+   */
+  block?: Rec;
   onChange: (next: unknown) => void;
+  onPatch?: (patch: Rec) => void;
 }) {
   switch (field.kind) {
     case "text":
@@ -278,6 +292,19 @@ export function FieldControl({
           field={field}
           value={Array.isArray(value) ? (value as Rec[]) : []}
           onChange={onChange}
+        />
+      );
+
+    case "table":
+      // Both halves of the grid move in one patch — writing columns and rows
+      // separately would leave a render with rows the old width.
+      if (!onPatch) return null;
+      return (
+        <TableField
+          label={field.label}
+          columns={strList(value)}
+          rows={(Array.isArray(block?.rows) ? block.rows : []).map(strList)}
+          onChange={(next) => onPatch({ [field.key]: next.columns, rows: next.rows })}
         />
       );
   }

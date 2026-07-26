@@ -56,6 +56,14 @@ export function blockProblems(block: Block): string[] {
       // An empty callout is a visual dead band and an extraction miss.
       if (!block.text.trim()) problems.push("has an answer");
       break;
+    case "dataTable":
+      if (!block.columns.some((col) => col.trim())) {
+        problems.push("has at least one column heading");
+      }
+      if (!block.rows.some((row) => row.some((cell) => cell.trim()))) {
+        problems.push("has at least one row with something in it");
+      }
+      break;
     case "hero":
       if (!block.heading.trim()) problems.push("has a heading");
       break;

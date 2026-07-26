@@ -11,6 +11,7 @@ import {
   type Block,
   type BlockType,
   type QuickAnswerBlock,
+  type DataTableBlock,
   type FeatureGridBlock,
   type FaqBlock,
   type HeroBlock,
@@ -25,8 +26,18 @@ export type SelectOption = { value: string; label: string };
 
 export type FieldDescriptor =
   | { key: string; kind: "text"; label: string; placeholder?: string; help?: string }
-  | { key: string; kind: "textarea"; label: string; placeholder?: string; rows?: number }
+  | {
+      key: string;
+      kind: "textarea";
+      label: string;
+      placeholder?: string;
+      rows?: number;
+      /** Monospace — for hand-written code, not prose. */
+      mono?: boolean;
+    }
   | { key: string; kind: "richtext"; label: string }
+  /** Block-level only: edits `columns` and `rows` together. Not valid in a list. */
+  | { key: string; kind: "table"; label: string }
   | { key: string; kind: "image"; label: string; help?: string }
   | {
       key: string;
@@ -96,6 +107,27 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
       },
     ],
     summary: (b) => preview((b as QuickAnswerBlock).text, "No answer yet"),
+  },
+
+  dataTable: {
+    label: "Table",
+    blurb: "Rows and columns of real data — prices, times, comparisons.",
+    defaults: (): DataTableBlock => ({
+      id: newBlockId(),
+      type: "dataTable",
+      caption: "",
+      columns: ["", "", ""],
+      rows: [["", "", ""]],
+    }),
+    fields: [
+      { key: "caption", kind: "text", label: "Caption (optional)" },
+      { key: "columns", kind: "table", label: "Table" },
+    ],
+    summary: (b) => {
+      const t = b as DataTableBlock;
+      const rows = `${t.rows.length} row${t.rows.length === 1 ? "" : "s"}`;
+      return t.caption?.trim() ? `${preview(t.caption, "")} · ${rows}` : rows;
+    },
   },
 
   hero: {
@@ -281,6 +313,7 @@ export const BLOCK_ORDER = [
   "hero",
   "richText",
   "featureGrid",
+  "dataTable",
   "imageText",
   "ctaBanner",
   "faq",

@@ -1,4 +1,5 @@
 import { QuickAnswer } from "./blocks/QuickAnswer";
+import { DataTable } from "./blocks/DataTable";
 import { Hero } from "./blocks/Hero";
 import { RichText } from "./blocks/RichText";
 import { FeatureGrid } from "./blocks/FeatureGrid";
@@ -19,6 +20,8 @@ function BlockSwitch({ block }: { block: Block }) {
   switch (block.type) {
     case "quickAnswer":
       return <QuickAnswer block={block} />;
+    case "dataTable":
+      return <DataTable block={block} />;
     case "hero":
       return <Hero block={block} />;
     case "richText":

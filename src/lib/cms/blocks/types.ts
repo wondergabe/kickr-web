@@ -68,8 +68,19 @@ export type FaqBlock = {
 /** The direct answer, in prose, that search and AI engines quote verbatim. */
 export type QuickAnswerBlock = { id: BlockId; type: "quickAnswer"; text: string };
 
+/** Rows and columns of real data. Always renders as a real <table>. */
+export type DataTableBlock = {
+  id: BlockId;
+  type: "dataTable";
+  caption?: string;
+  columns: string[];
+  /** Row-major; each row is squared off to `columns.length` on save. */
+  rows: string[][];
+};
+
 export type Block =
   | QuickAnswerBlock
+  | DataTableBlock
   | RichTextBlock
   | HeroBlock
   | FeatureGridBlock
@@ -87,6 +98,7 @@ export const BLOCK_TYPES = [
   "imageText",
   "ctaBanner",
   "faq",
+  "dataTable",
 ] as const satisfies readonly BlockType[];
 
 export type PageBody = Block[];

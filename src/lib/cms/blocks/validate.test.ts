@@ -21,6 +21,26 @@ const cases: { name: string; block: Block; renderable: boolean }[] = [
     renderable: false,
   },
   {
+    name: "table with a heading and a row",
+    block: {
+      id: "dt1",
+      type: "dataTable",
+      columns: ["Venue", "Nights"],
+      rows: [["Wide World of Sports", "Mon–Thu"]],
+    },
+    renderable: true,
+  },
+  {
+    name: "table whose rows are all blank",
+    block: { id: "dt2", type: "dataTable", columns: ["Venue", "Nights"], rows: [["", ""]] },
+    renderable: false,
+  },
+  {
+    name: "table with data but no column headings",
+    block: { id: "dt3", type: "dataTable", columns: ["", ""], rows: [["Ascent Indoor", "Tue"]] },
+    renderable: false,
+  },
+  {
     name: "hero with a heading",
     block: { id: "1", type: "hero", heading: "Play tonight", align: "left" },
     renderable: true,

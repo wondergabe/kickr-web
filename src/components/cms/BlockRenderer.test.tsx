@@ -163,3 +163,28 @@ it("renders quickAnswer as a single real paragraph", () => {
   expect(paras[0].textContent).toContain("year-round");
   expect(container.querySelectorAll("h1")).toHaveLength(0);
 });
+
+it("renders dataTable as a real table, not a card grid", () => {
+  const { container } = render(
+    <BlockRenderer
+      blocks={[
+        {
+          id: "dt1",
+          type: "dataTable",
+          caption: "Denver indoor fields",
+          columns: ["Venue", "Nights", "Price"],
+          rows: [
+            ["Wide World of Sports", "Mon–Thu", "$12"],
+            ["Ascent Indoor", "Tue, Fri", "$15"],
+          ],
+        },
+      ]}
+    />,
+  );
+  expect(container.querySelector("table")).toBeTruthy();
+  expect(container.querySelectorAll("thead th")).toHaveLength(3);
+  expect(container.querySelectorAll("tbody tr")).toHaveLength(2);
+  expect(container.querySelector("caption")?.textContent).toBe("Denver indoor fields");
+  // The row relationship must survive on mobile: scroll, never restack.
+  expect(container.querySelector(".overflow-x-auto")).toBeTruthy();
+});
