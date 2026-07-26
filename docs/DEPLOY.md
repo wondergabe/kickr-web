@@ -182,7 +182,39 @@ a formality — the two orderings fail differently:
   is gone (new code) and the new path doesn't exist yet (CMS project not
   created). Standing up the CMS project before that deploy closes that gap.
 
-1. **Apply the CMS migrations to production**, in this exact order:
+1. ~~**Apply the CMS migrations to production**~~ — **DONE 2026-07-26.** Both
+   are live on `xrduhifwueagtlwibhme` and recorded in
+   `supabase_migrations.schema_migrations` as `20260726122843
+   cms_operators_role_gate` and `20260726123319 cms_rpcs_use_cms_operator`
+   (the version stamps are apply-time, not the filenames — mind that when
+   reconciling with the iOS repo). `cms_operators` holds exactly
+   `gabriel688466@gmail.com`; `portal_operators` still holds exactly
+   `gabe.ramos097@gmail.com`; the two are disjoint.
+
+   Verified after applying: all 13 functions differ from their pre-migration
+   definitions by **only** the predicate name (checked by hashing each
+   `pg_get_functiondef` with `is_portal_operator`→`is_cms_operator`
+   substituted, before and after). `list_facility_claims` and
+   `review_facility_claim` are untouched on the portal role, all three
+   `cms-media` write policies moved to the CMS role, the public-read policy
+   did not, and `anon` has no grant on `upsert_cms_page`.
+
+   One thing this surfaced that the plan had wrong: prod and kickr-test were
+   **not** byte-identical. Prod's function bodies carry CRLF line endings
+   (pasted from a Windows file into the SQL editor) and prod's
+   `upsert_cms_page` retained two SQL comments that kickr-test's live copy had
+   lost. The migration file carries those comments, so applying it preserved
+   them. If you ever regenerate a migration from a live definition, generate
+   it from **prod**, not from kickr-test.
+
+   **From here until step 8, `/admin/cms` on the live site cannot save.** That
+   is the intended transitional gap described above — the RPCs now check
+   `is_cms_operator()` and the deployed portal operator isn't one. Nothing
+   public is broken and no page is affected (prod has zero CMS pages).
+
+   <details><summary>Original instructions (for reference)</summary>
+
+   Apply in this exact order:
 
    ```
    1. supabase/pending/20260726100000_cms_operators_role_gate.sql
@@ -217,6 +249,8 @@ a formality — the two orderings fail differently:
    Both migrations are already applied to **kickr-test**
    (`drcysaebqkelijbpxtln`). Production (`xrduhifwueagtlwibhme`) has neither
    `cms_operators` nor `is_cms_operator()` yet.
+
+   </details>
 2. **Create the second Vercel project** from this repo (same branch).
 3. **Add its environment variables** (Production + Preview) — the same
    Supabase values as `kickr-web` in §2 above:
