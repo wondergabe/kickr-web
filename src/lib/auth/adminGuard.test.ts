@@ -36,11 +36,20 @@ describe("loginRedirectUrl (A1 — returnTo preserved)", () => {
 describe("safeReturnTo — open-redirect guard", () => {
   it("keeps a same-site absolute path", () => {
     expect(safeReturnTo("/admin/facilities")).toBe("/admin/facilities");
+    expect(safeReturnTo("/admin/facilities?tab=teams#members")).toBe(
+      "/admin/facilities?tab=teams#members",
+    );
   });
 
   it("rejects off-site and protocol-relative targets", () => {
     expect(safeReturnTo("https://evil.example")).toBe("/admin");
     expect(safeReturnTo("//evil.example")).toBe("/admin");
+    expect(safeReturnTo("/\\evil.example")).toBe("/admin");
+    expect(safeReturnTo("/%5Cevil.example")).toBe("/admin");
+    expect(safeReturnTo("/%2Fevil.example")).toBe("/admin");
+    expect(safeReturnTo("/admin\r\nLocation: https://evil.example")).toBe(
+      "/admin",
+    );
     expect(safeReturnTo("javascript:alert(1)")).toBe("/admin");
   });
 
