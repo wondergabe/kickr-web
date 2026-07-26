@@ -2296,13 +2296,16 @@ git commit -m "CMS SEO layer 7: live SEO panel, enforced on publish"
 — and prod's `upsert_cms_page` is still the 7-argument version, so the save would
 fail anyway. Run it against a kickr-test env, or after Stage I promotion.
 
-> **Deployment ordering — read before shipping the web app.** The app now calls
-> `upsert_cms_page` with 13 arguments; prod still has 7 (verified 2026-07-26).
-> PostgREST resolves by parameter name, so **saving a CMS page in prod admin will
-> fail until the migration is promoted**. Reads degrade harmlessly (the new
-> columns come back undefined → `page`/`false`), so public pages and the sitemap
-> are unaffected. Promote `20260726000000_cms_seo_layer.sql` before, or with, the
-> deploy.
+> **Deployment ordering — RESOLVED 2026-07-26.** The app calls `upsert_cms_page`
+> with 13 arguments, and prod was on the 7-argument version, so saving a CMS page
+> in prod admin would have failed. The founder applied
+> `20260726000000_cms_seo_layer.sql` to prod (`xrduhifwueagtlwibhme`) via the SQL
+> editor and it is **verified live**: the six SEO columns and the `page_type`
+> check constraint are present, `upsert_cms_page` is 13-arg with no stale 7-arg
+> overload left behind, `get_cms_page` returns all fifteen columns,
+> `list_published_cms_pages` returns `noindex`, and execute on the two write RPCs
+> is granted to `authenticated`/`service_role` only — never `anon`. All three CMS
+> migrations are now live on prod; the web deploy is unblocked.
 
 ---
 
