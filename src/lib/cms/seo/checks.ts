@@ -18,6 +18,7 @@ export type SeoInput = {
   ogImageUrl: string;
   blocks: Block[];
   jsonLdTypes?: string[];
+  pageType?: "page" | "article";
 };
 
 const TITLE_MIN = 30;
@@ -159,11 +160,22 @@ export function runSeoChecks(input: SeoInput): SeoCheck[] {
     });
   }
 
-  // The route emits these itself for every CMS page (see src/app/[slug]/page.tsx).
-  // Two graphs of one type is legal but nearly always a paste mistake, so it is
-  // worth saying — and only worth saying, which is why it is not an error.
-  const ROUTE_EMITS = ["WebPage", "BreadcrumbList", "Article", "FAQPage"];
-  const duplicated = (input.jsonLdTypes ?? []).filter((t) => ROUTE_EMITS.includes(t));
+  // What the app itself already publishes for this page: Organization and
+  // WebSite come from the root layout on every page (src/app/layout.tsx);
+  // WebPage and BreadcrumbList come from the route unconditionally; Article
+  // and FAQPage come from the same route (src/app/[slug]/page.tsx) but only
+  // when the page actually earns them — so those two are conditioned on real
+  // page state rather than always counted as emitted. Two graphs of one type
+  // is legal but nearly always a paste mistake, so it is worth saying — and
+  // only worth saying, which is why it is not an error.
+  const hasFaqWithItems = blocks.some((b) => b.type === "faq" && b.items.length > 0);
+  const ALWAYS_EMITTED = ["Organization", "WebSite", "WebPage", "BreadcrumbList"];
+  const routeEmits = [
+    ...ALWAYS_EMITTED,
+    ...(input.pageType === "article" ? ["Article"] : []),
+    ...(hasFaqWithItems ? ["FAQPage"] : []),
+  ];
+  const duplicated = (input.jsonLdTypes ?? []).filter((t) => routeEmits.includes(t));
   if (duplicated.length > 0) {
     checks.push({
       id: "jsonld-duplicate",

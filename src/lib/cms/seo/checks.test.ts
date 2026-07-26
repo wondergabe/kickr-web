@@ -139,4 +139,41 @@ describe("runSeoChecks — operator JSON-LD", () => {
     const checks = runSeoChecks({ ...base, jsonLdTypes: ["WebPage", "BreadcrumbList"] });
     expect(checks.filter((c) => c.severity === "error")).toHaveLength(0);
   });
+
+  // Organization and WebSite are rendered by the root layout on every page —
+  // CMS pages included — not by the [slug] route, so they belong in the
+  // always-emitted set too.
+  it("warns when operator JSON-LD repeats Organization, emitted by the root layout on every page", () => {
+    const checks = runSeoChecks({ ...base, jsonLdTypes: ["Organization"] });
+    expect(checks.find((c) => c.id === "jsonld-duplicate")).toBeDefined();
+  });
+
+  it("warns when operator JSON-LD repeats WebSite, emitted by the root layout on every page", () => {
+    const checks = runSeoChecks({ ...base, jsonLdTypes: ["WebSite"] });
+    expect(checks.find((c) => c.id === "jsonld-duplicate")).toBeDefined();
+  });
+
+  // Article is only emitted by the route when the operator has marked the page
+  // as an article — claiming otherwise on a plain page is a false positive.
+  it("warns about Article only when the page is marked pageType: article", () => {
+    const onArticle = runSeoChecks({ ...base, pageType: "article", jsonLdTypes: ["Article"] });
+    expect(onArticle.find((c) => c.id === "jsonld-duplicate")).toBeDefined();
+
+    const onPlainPage = runSeoChecks({ ...base, pageType: "page", jsonLdTypes: ["Article"] });
+    expect(onPlainPage.find((c) => c.id === "jsonld-duplicate")).toBeUndefined();
+  });
+
+  // FAQPage is only emitted by the route when a faq block with actual items is
+  // present — an empty page never renders one.
+  it("warns about FAQPage only when a faq block with items is present", () => {
+    const withFaq = runSeoChecks({
+      ...base,
+      blocks: [{ id: "f", type: "faq", items: [{ q: "Q?", a: "A." }] }] as Block[],
+      jsonLdTypes: ["FAQPage"],
+    });
+    expect(withFaq.find((c) => c.id === "jsonld-duplicate")).toBeDefined();
+
+    const withoutFaq = runSeoChecks({ ...base, blocks: [], jsonLdTypes: ["FAQPage"] });
+    expect(withoutFaq.find((c) => c.id === "jsonld-duplicate")).toBeUndefined();
+  });
 });

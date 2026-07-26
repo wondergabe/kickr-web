@@ -44,4 +44,14 @@ describe("jsonLdTypes", () => {
     expect(jsonLdTypes(null)).toEqual([]);
     expect(jsonLdTypes({ name: "x" })).toEqual([]);
   });
+
+  // "@type" as an array of strings is valid JSON-LD (a node with multiple
+  // types) and common for blog posts — dropping it silently would let a real
+  // duplicate through the seo check with no warning.
+  it("collects every string when @type is an array", () => {
+    expect(jsonLdTypes({ "@type": ["Article", "BlogPosting"] })).toEqual([
+      "Article",
+      "BlogPosting",
+    ]);
+  });
 });

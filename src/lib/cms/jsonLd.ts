@@ -32,9 +32,14 @@ export function parseJsonLd(text: string): ParseResult {
  */
 export function jsonLdTypes(value: unknown): string[] {
   const nodes = toNodes(value);
-  return nodes
-    .map((n) => (typeof n["@type"] === "string" ? (n["@type"] as string) : null))
-    .filter((t): t is string => t !== null);
+  return nodes.flatMap((n) => {
+    const t = n["@type"];
+    // A node can legitimately carry more than one type ("@type": ["Article",
+    // "BlogPosting"]) — collect every string entry, not just a bare string.
+    if (typeof t === "string") return [t];
+    if (Array.isArray(t)) return t.filter((s): s is string => typeof s === "string");
+    return [];
+  });
 }
 
 function toNodes(value: unknown): Record<string, unknown>[] {
