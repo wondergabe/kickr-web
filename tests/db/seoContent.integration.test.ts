@@ -16,14 +16,17 @@ describe.runIf(canRun)("SEO content against kickr-test", () => {
   let fx: PortalFixture;
 
   type Client = SupabaseClient<Database>;
-  let operatorC: Client;
+  let cmsOperatorC: Client;
   let managerC: Client;
   let anon: Client;
   const svc = serviceClient();
 
   beforeAll(async () => {
     fx = await seedPortalFixture();
-    operatorC = await signedInClient(fx.operator);
+    // The SEO write RPCs gate on is_cms_operator(), not is_portal_operator()
+    // (kickr-web CMS isolation), so this needs the fixture's CMS operator
+    // rather than its portal operator.
+    cmsOperatorC = await signedInClient(fx.cmsOperator);
     managerC = await signedInClient(fx.manager);
     anon = anonClient();
   }, 120000);
@@ -92,7 +95,7 @@ describe.runIf(canRun)("SEO content against kickr-test", () => {
 
   describe("page meta (operator)", () => {
     it("upserts, reads back, then deletes an override", async () => {
-      const { error: upErr } = await operatorC.rpc("upsert_seo_page_meta", {
+      const { error: upErr } = await cmsOperatorC.rpc("upsert_seo_page_meta", {
         p_path: testPath,
         p_title: "Test title",
         p_description: "Test description",
@@ -105,7 +108,7 @@ describe.runIf(canRun)("SEO content against kickr-test", () => {
         description: "Test description",
       });
 
-      const { error: delErr } = await operatorC.rpc("delete_seo_page_meta", {
+      const { error: delErr } = await cmsOperatorC.rpc("delete_seo_page_meta", {
         p_path: testPath,
       });
       expect(delErr).toBeNull();
@@ -115,19 +118,19 @@ describe.runIf(canRun)("SEO content against kickr-test", () => {
     });
 
     it("rejects a description over 160 characters", async () => {
-      const { error } = await operatorC.rpc("upsert_seo_page_meta", {
+      const { error } = await cmsOperatorC.rpc("upsert_seo_page_meta", {
         p_path: testPath,
         p_title: "x",
         p_description: "x".repeat(161),
       });
       expect(error).not.toBeNull();
-      await operatorC.rpc("delete_seo_page_meta", { p_path: testPath });
+      await cmsOperatorC.rpc("delete_seo_page_meta", { p_path: testPath });
     });
   });
 
   describe("FAQs (operator)", () => {
     it("inserts, updates in place, then deletes", async () => {
-      const insert = await operatorC.rpc("upsert_seo_faq", {
+      const insert = await cmsOperatorC.rpc("upsert_seo_faq", {
         p_group: "home",
         p_question: `seo-test-${stamp} question`,
         p_answer: "original answer",
@@ -136,7 +139,7 @@ describe.runIf(canRun)("SEO content against kickr-test", () => {
       expect(insert.error).toBeNull();
       const id = insert.data as string;
 
-      const update = await operatorC.rpc("upsert_seo_faq", {
+      const update = await cmsOperatorC.rpc("upsert_seo_faq", {
         p_group: "home",
         p_question: `seo-test-${stamp} question`,
         p_answer: "updated answer",
@@ -150,7 +153,7 @@ describe.runIf(canRun)("SEO content against kickr-test", () => {
       const row = list.data!.find((r) => r.id === id);
       expect(row?.answer).toBe("updated answer");
 
-      const del = await operatorC.rpc("delete_seo_faq", { p_id: id });
+      const del = await cmsOperatorC.rpc("delete_seo_faq", { p_id: id });
       expect(del.error).toBeNull();
 
       const listAfter = await anon.rpc("list_seo_faqs", { p_group: "home" });
@@ -158,7 +161,7 @@ describe.runIf(canRun)("SEO content against kickr-test", () => {
     });
 
     it("rejects a blank question", async () => {
-      const { error } = await operatorC.rpc("upsert_seo_faq", {
+      const { error } = await cmsOperatorC.rpc("upsert_seo_faq", {
         p_group: "home",
         p_question: "   ",
         p_answer: "answer",
@@ -170,7 +173,7 @@ describe.runIf(canRun)("SEO content against kickr-test", () => {
 
   describe("resources: pillar + spoke (operator)", () => {
     it("creates a pillar and spoke, then cascade-deletes on pillar delete", async () => {
-      const pillar = await operatorC.rpc("upsert_seo_pillar", {
+      const pillar = await cmsOperatorC.rpc("upsert_seo_pillar", {
         p_slug: testPillarSlug,
         p_title: "Test pillar",
         p_meta_description: "A test pillar for the integration suite.",
@@ -181,7 +184,7 @@ describe.runIf(canRun)("SEO content against kickr-test", () => {
       });
       expect(pillar.error).toBeNull();
 
-      const spoke = await operatorC.rpc("upsert_seo_spoke", {
+      const spoke = await cmsOperatorC.rpc("upsert_seo_spoke", {
         p_pillar_slug: testPillarSlug,
         p_slug: testSpokeSlug,
         p_title: "Test spoke",
@@ -197,7 +200,7 @@ describe.runIf(canRun)("SEO content against kickr-test", () => {
       });
       expect(spokesBefore.data).toHaveLength(1);
 
-      const del = await operatorC.rpc("delete_seo_pillar", { p_slug: testPillarSlug });
+      const del = await cmsOperatorC.rpc("delete_seo_pillar", { p_slug: testPillarSlug });
       expect(del.error).toBeNull();
 
       const spokesAfter = await anon.rpc("list_seo_spokes", {
@@ -207,7 +210,7 @@ describe.runIf(canRun)("SEO content against kickr-test", () => {
     });
 
     it("rejects a spoke under a pillar that does not exist", async () => {
-      const { error } = await operatorC.rpc("upsert_seo_spoke", {
+      const { error } = await cmsOperatorC.rpc("upsert_seo_spoke", {
         p_pillar_slug: "no-such-pillar",
         p_slug: testSpokeSlug,
         p_title: "Test spoke",
@@ -220,7 +223,7 @@ describe.runIf(canRun)("SEO content against kickr-test", () => {
     });
 
     it("rejects an uppercase slug", async () => {
-      const { error } = await operatorC.rpc("upsert_seo_pillar", {
+      const { error } = await cmsOperatorC.rpc("upsert_seo_pillar", {
         p_slug: "Not-Kebab-Case",
         p_title: "x",
         p_meta_description: "x",

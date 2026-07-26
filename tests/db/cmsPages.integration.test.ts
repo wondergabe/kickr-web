@@ -13,14 +13,17 @@ const pubSlug = `cms-test-pub-${stamp}`;
 describe.runIf(canRun)("CMS pages against kickr-test", () => {
   let fx: PortalFixture;
   type Client = SupabaseClient<Database>;
-  let operatorC: Client;
+  let cmsOperatorC: Client;
   let managerC: Client;
   let anon: Client;
   const svc = serviceClient();
 
   beforeAll(async () => {
     fx = await seedPortalFixture();
-    operatorC = await signedInClient(fx.operator);
+    // upsert_cms_page/list_all_cms_pages/etc. gate on is_cms_operator(),
+    // not is_portal_operator() (kickr-web CMS isolation), so this needs the
+    // fixture's CMS operator rather than its portal operator.
+    cmsOperatorC = await signedInClient(fx.cmsOperator);
     managerC = await signedInClient(fx.manager);
     anon = anonClient();
   }, 120000);
@@ -45,13 +48,13 @@ describe.runIf(canRun)("CMS pages against kickr-test", () => {
   });
 
   it("operator creates a draft and a published page", async () => {
-    const d = await operatorC.rpc("upsert_cms_page", {
+    const d = await cmsOperatorC.rpc("upsert_cms_page", {
       p_slug: draftSlug, p_title: "Draft page", p_meta_description: "A draft.",
       p_og_image_url: "", p_body_html: "<p>draft body</p>", p_body_json: [], p_status: "draft",
     });
     expect(d.error).toBeNull();
 
-    const p = await operatorC.rpc("upsert_cms_page", {
+    const p = await cmsOperatorC.rpc("upsert_cms_page", {
       p_slug: pubSlug, p_title: "Published page", p_meta_description: "Live.",
       p_og_image_url: "", p_body_html: "<h2>Hello</h2><p>live body</p>", p_body_json: [], p_status: "published",
     });
@@ -79,7 +82,7 @@ describe.runIf(canRun)("CMS pages against kickr-test", () => {
       { id: "b1", type: "hero", heading: "Play tonight", align: "center" },
       { id: "b2", type: "faq", items: [{ q: "How long?", a: "60 minutes." }] },
     ];
-    const saved = await operatorC.rpc("upsert_cms_page", {
+    const saved = await cmsOperatorC.rpc("upsert_cms_page", {
       p_slug: pubSlug, p_title: "Published page", p_meta_description: "Live.",
       p_og_image_url: "", p_body_html: "", p_body_json: blocks, p_status: "published",
     });
@@ -90,7 +93,7 @@ describe.runIf(canRun)("CMS pages against kickr-test", () => {
   });
 
   it("rejects a body_json that is not an array of blocks", async () => {
-    const bad = await operatorC.rpc("upsert_cms_page", {
+    const bad = await cmsOperatorC.rpc("upsert_cms_page", {
       p_slug: pubSlug, p_title: "Published page", p_meta_description: "",
       p_og_image_url: "", p_body_html: "", p_body_json: { nope: true }, p_status: "published",
     });
@@ -98,7 +101,7 @@ describe.runIf(canRun)("CMS pages against kickr-test", () => {
   });
 
   it("round-trips the page-level SEO fields", async () => {
-    const saved = await operatorC.rpc("upsert_cms_page", {
+    const saved = await cmsOperatorC.rpc("upsert_cms_page", {
       p_slug: pubSlug, p_title: "Published page", p_meta_description: "Live.",
       p_og_image_url: "", p_body_html: "", p_body_json: [], p_status: "published",
       p_page_type: "article", p_author_name: "Gabe", p_canonical_url: "https://getkickr.com/x",
@@ -106,7 +109,7 @@ describe.runIf(canRun)("CMS pages against kickr-test", () => {
     });
     expect(saved.error).toBeNull();
 
-    const { data } = await operatorC.rpc("get_cms_page", { p_slug: pubSlug });
+    const { data } = await cmsOperatorC.rpc("get_cms_page", { p_slug: pubSlug });
     expect(data?.[0]).toMatchObject({
       page_type: "article",
       author_name: "Gabe",
@@ -122,7 +125,7 @@ describe.runIf(canRun)("CMS pages against kickr-test", () => {
   });
 
   it("stores blank SEO fields as null rather than empty strings", async () => {
-    const saved = await operatorC.rpc("upsert_cms_page", {
+    const saved = await cmsOperatorC.rpc("upsert_cms_page", {
       p_slug: pubSlug, p_title: "Published page", p_meta_description: "Live.",
       p_og_image_url: "", p_body_html: "", p_body_json: [], p_status: "published",
       p_page_type: "page", p_author_name: "  ", p_canonical_url: "",
@@ -130,13 +133,13 @@ describe.runIf(canRun)("CMS pages against kickr-test", () => {
     });
     expect(saved.error).toBeNull();
 
-    const { data } = await operatorC.rpc("get_cms_page", { p_slug: pubSlug });
+    const { data } = await cmsOperatorC.rpc("get_cms_page", { p_slug: pubSlug });
     expect(data?.[0]?.author_name).toBeNull();
     expect(data?.[0]?.canonical_url).toBeNull();
   });
 
   it("rejects a page type that isn't page or article", async () => {
-    const bad = await operatorC.rpc("upsert_cms_page", {
+    const bad = await cmsOperatorC.rpc("upsert_cms_page", {
       p_slug: pubSlug, p_title: "Published page", p_meta_description: "",
       p_og_image_url: "", p_body_html: "", p_body_json: [], p_status: "published",
       p_page_type: "listicle",
@@ -148,22 +151,22 @@ describe.runIf(canRun)("CMS pages against kickr-test", () => {
     // The deployed app calls this arity until the SEO code ships. It writes —
     // but the SEO fields fall back to their defaults, so an old caller saving a
     // page reverts them. That window closes when the app deploys.
-    const saved = await operatorC.rpc("upsert_cms_page", {
+    const saved = await cmsOperatorC.rpc("upsert_cms_page", {
       p_slug: pubSlug, p_title: "Published page", p_meta_description: "Live.",
       p_og_image_url: "", p_body_html: "", p_body_json: [], p_status: "published",
     });
     expect(saved.error).toBeNull();
 
-    const { data } = await operatorC.rpc("get_cms_page", { p_slug: pubSlug });
+    const { data } = await cmsOperatorC.rpc("get_cms_page", { p_slug: pubSlug });
     expect(data?.[0]?.page_type).toBe("page");
     expect(data?.[0]?.noindex).toBe(false);
   });
 
   it("operator can get the draft (preview) and list all pages", async () => {
-    const draft = await operatorC.rpc("get_cms_page", { p_slug: draftSlug });
+    const draft = await cmsOperatorC.rpc("get_cms_page", { p_slug: draftSlug });
     expect(draft.data?.[0]?.status).toBe("draft");
 
-    const all = await operatorC.rpc("list_all_cms_pages");
+    const all = await cmsOperatorC.rpc("list_all_cms_pages");
     const slugs = (all.data ?? []).map((r) => r.slug);
     expect(slugs).toEqual(expect.arrayContaining([draftSlug, pubSlug]));
 
@@ -173,25 +176,25 @@ describe.runIf(canRun)("CMS pages against kickr-test", () => {
   });
 
   it("stamps published_at on publish and clears it on unpublish", async () => {
-    const before = await operatorC.rpc("get_cms_page", { p_slug: pubSlug });
+    const before = await cmsOperatorC.rpc("get_cms_page", { p_slug: pubSlug });
     expect(before.data?.[0]?.published_at).not.toBeNull();
 
-    const unpub = await operatorC.rpc("set_cms_page_status", {
+    const unpub = await cmsOperatorC.rpc("set_cms_page_status", {
       p_slug: pubSlug, p_status: "draft",
     });
     expect(unpub.error).toBeNull();
-    const after = await operatorC.rpc("get_cms_page", { p_slug: pubSlug });
+    const after = await cmsOperatorC.rpc("get_cms_page", { p_slug: pubSlug });
     expect(after.data?.[0]?.published_at).toBeNull();
   });
 
   it("rejects a bad slug and an over-long meta description", async () => {
-    const badSlug = await operatorC.rpc("upsert_cms_page", {
+    const badSlug = await cmsOperatorC.rpc("upsert_cms_page", {
       p_slug: "Bad Slug", p_title: "x", p_meta_description: "", p_og_image_url: "",
       p_body_html: "", p_body_json: [], p_status: "draft",
     });
     expect(badSlug.error?.message).toMatch(/kebab-case/i);
 
-    const longMeta = await operatorC.rpc("upsert_cms_page", {
+    const longMeta = await cmsOperatorC.rpc("upsert_cms_page", {
       p_slug: `${draftSlug}-2`, p_title: "x", p_meta_description: "x".repeat(161),
       p_og_image_url: "", p_body_html: "", p_body_json: [], p_status: "draft",
     });
@@ -199,9 +202,9 @@ describe.runIf(canRun)("CMS pages against kickr-test", () => {
   });
 
   it("operator deletes a page", async () => {
-    const del = await operatorC.rpc("delete_cms_page", { p_slug: draftSlug });
+    const del = await cmsOperatorC.rpc("delete_cms_page", { p_slug: draftSlug });
     expect(del.error).toBeNull();
-    const gone = await operatorC.rpc("get_cms_page", { p_slug: draftSlug });
+    const gone = await cmsOperatorC.rpc("get_cms_page", { p_slug: draftSlug });
     expect(gone.data ?? []).toHaveLength(0);
   });
 });

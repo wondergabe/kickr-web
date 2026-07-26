@@ -9,6 +9,16 @@ export interface PortalFixture {
   operator: TestUser;
   manager: TestUser;
   host: TestUser;
+  /**
+   * A CMS operator — deliberately NOT also a portal operator. Since the CMS
+   * isolation split (cms-operator-isolation), CMS/SEO write RPCs gate on
+   * is_cms_operator(), not is_portal_operator(), so tests exercising those
+   * RPCs need this user rather than `operator`. Kept alongside `operator`
+   * (rather than merging the two) so no single fixture user ever holds rows
+   * in both `portal_operators` and `cms_operators` — that would silently
+   * erase the role separation the split exists to enforce.
+   */
+  cmsOperator: TestUser;
   /** Facility the manager is assigned to. */
   facilityA: string;
   /** Facility nobody in this fixture manages. */
@@ -29,6 +39,7 @@ export async function seedPortalFixture(): Promise<PortalFixture> {
   const svc = serviceClient();
 
   const operator = await createConfirmedUser({ email: uniqueEmail("op") });
+  const cmsOperator = await createConfirmedUser({ email: uniqueEmail("cmsop") });
   const manager = await createConfirmedUser({ email: uniqueEmail("mgr") });
   const host = await createConfirmedUser({ email: uniqueEmail("host") });
 
@@ -55,17 +66,24 @@ export async function seedPortalFixture(): Promise<PortalFixture> {
     .insert({ user_id: operator.id });
   if (opErr) throw new Error(`seed operator failed: ${opErr.message}`);
 
+  const { error: cmsOpErr } = await svc
+    .from("cms_operators")
+    .insert({ user_id: cmsOperator.id });
+  if (cmsOpErr) throw new Error(`seed cms operator failed: ${cmsOpErr.message}`);
+
   return {
     operator,
+    cmsOperator,
     manager,
     host,
     facilityA,
     facilityB,
     cleanup: async () => {
-      // Facilities cascade to facility_managers; users cascade to profiles/portal_operators.
+      // Facilities cascade to facility_managers; users cascade to profiles/portal_operators/cms_operators.
       await svc.from("facilities").delete().in("id", [facilityA, facilityB]);
       await Promise.all([
         deleteUser(operator.id),
+        deleteUser(cmsOperator.id),
         deleteUser(manager.id),
         deleteUser(host.id),
       ]);
