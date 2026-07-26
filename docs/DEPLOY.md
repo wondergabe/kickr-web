@@ -120,11 +120,20 @@ keep in sync.
 
 **DNS is on SiteGround** (`ns1/ns2.siteground.net`) — not Cloudflare. No
 nameserver migration is needed. `portal` is already a CNAME to
-`cname.vercel-dns.com`; `cms` needs the identical record:
+`cname.vercel-dns.com`; `cms` needs its own record.
+
+`cms.getkickr.com` was attached to the `kickr-cms` project on 2026-07-26, and
+Vercel issued this project-specific target:
 
 ```
-cms   CNAME   cname.vercel-dns.com
+cms   CNAME   d49de322f4ab2e78.vercel-dns-017.com.
 ```
+
+Use that one. Vercel notes it is expanding its IP range and recommends the
+per-project target over the legacy shared `cname.vercel-dns.com` / `76.76.21.21`
+— the legacy records still work, so `portal` does not need changing, but a new
+record should use the value above. Until this record exists the domain shows
+**Invalid Configuration** in Vercel, which is expected, not a fault.
 
 **Supabase Auth → URL Configuration → Redirect URLs** should still include
 `https://cms.getkickr.com/**` — it's harmless and correct to have there for
