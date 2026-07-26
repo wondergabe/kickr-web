@@ -1,7 +1,8 @@
 # kickr — CMS operator isolation
 
-**Date:** 2026-07-26
-**Status:** design pending approval, not yet implemented
+**Date:** 2026-07-26 (revised same day — see §4.4 and §6)
+**Status:** design pending approval, not yet implemented. The account
+consolidation in §4.4 **has** been applied to prod; nothing else has.
 **Builds on:** the two-host split shipped in `src/proxy.ts` + `src/lib/routing/hosts.ts`,
 and the CMS shipped per `docs/superpowers/specs/2026-07-25-cms-visual-builder-design.md`.
 
@@ -87,11 +88,12 @@ credential in a different system.
 | Layer | Mechanism | Credential store |
 |---|---|---|
 | 1 — Edge | Vercel Password Protection, scoped to the CMS project | Vercel |
-| 2 — App | Supabase login gated on `is_portal_operator()` | Supabase `auth.users` |
-| 3 — Data | RLS + `is_portal_operator()` re-checked inside every write RPC | Postgres |
+| 2 — App | Supabase login gated on `is_cms_operator()` | Supabase `auth.users` |
+| 3 — Data | RLS + `is_cms_operator()` re-checked inside every CMS write RPC | Postgres |
 
-Layer 3 is unchanged by this work and is listed only to make explicit that it is
-preserved.
+Layer 3's *mechanism* is unchanged — the CMS still reaches the database as an
+authenticated user under RLS, never with a service-role key. What changes is the
+predicate it checks: see §6.
 
 ### 4.1 Layer 1 — which implementation
 
@@ -120,7 +122,7 @@ project, they are untouched.
 The CMS zone gets its own `/login`, distinct from the portal's. Its server
 action follows the existing idiom in `src/app/login/actions.ts:52` — sign in,
 check the role, and on failure `signOut()` and return a generic error — but gates
-on `is_portal_operator()` rather than `hasPortalAccess`.
+on `is_cms_operator()` rather than `hasPortalAccess`.
 
 The generic-error property is load-bearing and must be preserved: a wrong
 password, an unknown email, and a valid-but-non-operator credential all produce
@@ -132,10 +134,39 @@ be interchanged.
 
 ### 4.4 The operator identity
 
-`portal_operators` will hold exactly one row: a dedicated identity used for
-nothing else. It must **not** be the owner's player account or any facility
-manager account, because all three share one Supabase auth pool (§2) — reusing
-one account would defeat the separation this spec exists to create.
+The CMS operator is **`gabriel688466@gmail.com`** (`0e003e0f-017d-43d9-acaa-fc88f6259bb1`).
+
+It must not be a player, host, or facility-manager credential, because all those
+surfaces share one Supabase auth pool (§2) — reusing one account would defeat the
+separation this spec exists to create.
+
+That was not true when this spec was first written, and was fixed before
+implementation. A prod audit on 2026-07-26 found that account managing **eight
+facilities** with `profiles.is_host = true`, while `gabe.ramos097@gmail.com`
+carried the sole `portal_operators` row *and* 12 hosted matches, 10 reservations
+and a facility. Capabilities were consolidated onto `gabe.ramos097@gmail.com`:
+
+```sql
+update public.facility_managers set user_id = 'b69163f3-…'
+ where user_id = '0e003e0f-…';                              -- 8 rows
+update public.profiles set is_host = false where id = '0e003e0f-…';
+```
+
+Verified after: `gabe.ramos097@gmail.com` holds 9 facilities, `is_host`,
+`is_admin`, and the `portal_operators` row; `gabriel688466@gmail.com` holds zero
+facilities, `is_host = false`, `is_admin = false`, and no operator row.
+
+**The CMS account is capability-free, not history-free.** It retains 1
+reservation, 2 payments, and one approved `host_applications` row. Those are
+records of things that account did, not permissions — reassigning a payment would
+misattribute a financial record and risk desyncing from Stripe, and reassigning
+the host application would make `gabe.ramos097@gmail.com` both applicant and
+reviewer of its own application. They are deliberately left in place.
+
+One residual risk to check during implementation: if the iOS app derives
+`profiles.is_host` from an approved `host_applications` row, the `is_host = false`
+above could be flipped back by app-side logic. That cannot be determined from
+this repository; verify against the Swift app before relying on it.
 
 ---
 
@@ -212,17 +243,57 @@ the same record type `portal` already uses. No nameserver change.
 
 ---
 
-## 6. Data layer
+## 6. Data layer — splitting the operator role
 
-Unchanged. No migration is required by this spec.
+`is_portal_operator()` currently gates **two** zones that this spec separates:
+the CMS and SEO surfaces (moving to the new host) and the claims and verify
+queues (staying on the portal, §5.2). One predicate cannot serve both once they
+are meant to be independent — neither available option works:
 
-`portal_operators`, `is_portal_operator()`, the RLS policies, and the in-RPC
-re-checks all stay exactly as they are. The CMS continues to reach the database
-as an authenticated user via RLS, never with a service-role key.
+- Move the dedicated identity into `portal_operators` and remove the personal
+  account → the owner loses claims and verify, and the CMS identity gains the
+  ability to sign into the manager portal.
+- Keep both rows → the owner's player/host/manager account retains full CMS
+  rights, which is exactly what this spec exists to remove.
 
-This is the reason the separate-Supabase-project approach was rejected: it would
-have forced service-role access and demoted the database-level gate to an
-application-level check.
+The role is therefore split in two:
+
+| Predicate | Table | Gates | Holder |
+|---|---|---|---|
+| `is_portal_operator()` | `portal_operators` | claims, verify | `gabe.ramos097@gmail.com` |
+| `is_cms_operator()` | `cms_operators` | CMS, SEO | `gabriel688466@gmail.com` |
+
+### 6.1 Migration
+
+One migration, mirroring `supabase/pending/20260719000000_portal_operators_and_role_gate.sql`
+exactly — same shape, same grants, same RLS posture:
+
+- `public.cms_operators (user_id uuid primary key references auth.users(id) on delete cascade, created_at timestamptz not null default now())`
+- RLS enabled; a single "operators read own row" select policy for `authenticated`.
+- `public.is_cms_operator()` — `language sql`, `stable`, `security definer`,
+  `set search_path to ''`, returning `exists (select 1 from public.cms_operators where user_id = auth.uid())`.
+- `revoke execute … from public; grant execute … to anon, authenticated, service_role.`
+- `grant select on public.cms_operators to authenticated; grant all to service_role.`
+
+### 6.2 Repointing the CMS write RPCs
+
+Every RPC in `supabase/pending/20260724080000_seo_content.sql` (and the CMS pages
+migrations) that currently raises on `if not public.is_portal_operator()` is
+repointed to `is_cms_operator()`. The claims and facility-verification RPCs in
+`20260720154500_facility_claims.sql` and `20260721140000_facility_verification.sql`
+are **not** touched.
+
+This must be applied atomically with the `cms_operators` row insert. An interval
+where the RPCs check a table with no rows in it locks the owner out of publishing.
+
+The CMS continues to reach the database as an authenticated user under RLS, never
+with a service-role key. That is why the separate-Supabase-project approach was
+rejected: it would have forced service-role access and demoted this
+database-level gate to an application-level check.
+
+The upshot is that the separation is real at the data layer, not only at the host
+and edge: the owner's player account has no database-level path to publishing,
+regardless of what happens at Layers 1 and 2.
 
 ---
 
@@ -232,11 +303,16 @@ Creating CMS access is an owner-only, out-of-band procedure with no UI:
 
 1. Set the Password Protection password in the Vercel dashboard (or the
    `CMS_GATE_*` env vars, per Appendix A).
-2. Create the dedicated operator account in the Supabase dashboard.
-3. Insert its `user_id` into `portal_operators`.
+2. Create the operator account in the Supabase dashboard, if it does not already
+   exist. For this deployment it does — see §4.4.
+3. Insert its `user_id` into `cms_operators`.
 
-Revoking access is the reverse: delete the `portal_operators` row, then rotate
-the edge password.
+Revoking access is the reverse: delete the `cms_operators` row, then rotate the
+edge password.
+
+Note that step 3 targets `cms_operators`, not `portal_operators`. Inserting into
+the latter would grant claims and verify access instead of CMS access — the two
+are no longer the same permission (§6).
 
 ---
 
@@ -270,8 +346,19 @@ Following `CONTRIBUTING.md` (TDD — tests first).
 - A wrong password, an unknown email, and a rejected non-operator credential all
   return byte-identical error messages.
 
+**Database tests** (the `kickr-test` project, per `CONTRIBUTING.md`):
+
+- `is_cms_operator()` returns true for a user with a `cms_operators` row, false
+  for a user without one, and false for an anonymous caller.
+- A user in `portal_operators` but **not** in `cms_operators` is refused by every
+  repointed CMS/SEO write RPC. This is the regression that would silently
+  reunify the two roles, so it is the most important assertion in the suite.
+- A user in `cms_operators` but **not** in `portal_operators` is refused by the
+  claims and verify RPCs — the split holds in both directions.
+
 **Regression:** the existing portal and apex host-routing tests must remain green
-unmodified. If any needs changing, the change is a behavior change to the manager
+unmodified, and the existing claims and facility-verification DB tests must pass
+untouched. If any needs changing, the change is a behavior change to the manager
 portal and is out of scope for this spec.
 
 ---
@@ -281,16 +368,27 @@ portal and is out of scope for this spec.
 Ordering matters — the CMS must be reachable on its new host before it is removed
 from the old one, or there is a window with no CMS at all.
 
-1. Merge the routing and login changes. `cms.` traffic is served; nothing is
+0. **Already done (2026-07-26):** capabilities consolidated onto
+   `gabe.ramos097@gmail.com`, leaving `gabriel688466@gmail.com` capability-free
+   (§4.4).
+1. Apply the §6.1 migration to `kickr-test`, run the DB suite, then apply to prod
+   — with the `cms_operators` insert for `gabriel688466@gmail.com` and the §6.2
+   RPC repointing **in the same transaction** (§6.2).
+2. Merge the routing and login changes. `cms.` traffic is served; nothing is
    removed from the portal yet.
-2. Create the second Vercel project, attach `cms.getkickr.com`, add the CNAME at
+3. Create the second Vercel project, attach `cms.getkickr.com`, add the CNAME at
    SiteGround, wait for the certificate.
-3. Enable Layer 1 on the new project (Step 0 decides which implementation).
-4. Create the dedicated operator identity; insert its `portal_operators` row.
-5. Verify: sign in end-to-end on `cms.getkickr.com`; confirm a portal session
-   does **not** grant CMS access; confirm the manager portal is unaffected.
+4. Enable Layer 1 on the new project (Step 0 decides which implementation).
+5. Verify: sign in end-to-end on `cms.getkickr.com` as the CMS operator; confirm
+   `gabe.ramos097@gmail.com` is **refused** there; confirm a portal session does
+   not grant CMS access; confirm claims and verify still work on the portal for
+   `gabe.ramos097@gmail.com`.
 6. Only then land the change that 404s CMS paths on the portal host.
 7. Update `docs/DEPLOY.md`, which currently documents neither `portal` nor `cms`.
+
+Step 1 precedes step 2 deliberately: the migration is backward-compatible with
+the current single-host CMS, so it can land and be verified before any routing
+changes are in play.
 
 ---
 
@@ -300,9 +398,10 @@ from the old one, or there is a window with no CMS at all.
   code runs. No application state is touched.
 - **Layer 2 rejection:** generic message, session destroyed, no enumeration
   signal (§4.3).
-- **Operator row missing or `is_portal_operator()` erroring:** `isOperator()`
+- **Operator row missing or `is_cms_operator()` erroring:** `isOperator()`
   already returns `false` on RPC error (`src/lib/db/claims.ts:147`). The
-  fail-closed default is correct and is preserved.
+  fail-closed default is correct and must be preserved by its `is_cms_operator()`
+  counterpart.
 - **CMS path on the wrong host:** 404, with no hint that the resource exists
   elsewhere.
 
@@ -313,8 +412,10 @@ from the old one, or there is a window with no CMS at all.
 - **Multi-editor support.** The operator population is one person. No invite
   flow, no role hierarchy, no per-page permissions. If this ever changes, the
   right answer is a dedicated identity provider (Clerk/Auth0/WorkOS) wired to
-  Supabase Third-Party Auth, which keeps RLS intact via a `cms_operators` table
-  keyed on the external subject. That is explicitly deferred, not designed here.
+  Supabase Third-Party Auth, which keeps RLS intact by re-keying
+  `cms_operators.user_id` from an `auth.users` UUID to the external issuer's
+  subject. The role split in §6 is what makes that a contained change rather
+  than a rewrite. Explicitly deferred, not designed here.
 - **Moving claims or verify off the portal** (§5.2).
 - **Changing the iOS app's or the manager portal's authentication** in any way.
 - **MFA on the operator account.** Worth doing, independent of this spec, and
