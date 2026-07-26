@@ -5,9 +5,11 @@ import { Breadcrumbs, type Crumb } from "@/components/content/Breadcrumbs";
 import { CmsProse } from "@/components/cms/CmsProse";
 import { CmsPageHeader } from "@/components/cms/CmsPageHeader";
 import { BlockRenderer } from "@/components/cms/BlockRenderer";
+import { PageCode } from "@/components/cms/PageCode";
 import { publicClient } from "@/lib/supabase/public";
 import { listPublishedPagesSafe, getPageSafe } from "@/lib/db/cms";
 import { isReservedSlug } from "@/lib/cms/slug";
+import { PAGE_SCOPE_ATTR } from "@/lib/cms/pageCss";
 import { JsonLd } from "@/lib/seo/JsonLd";
 import {
   graph,
@@ -128,19 +130,23 @@ export default async function CmsStandalonePage({
           ...(faqs.length > 0 ? [faqPageNode(path, faqs)] : []),
         )}
       />
-      <CmsPageHeader title={page.title} spacing={built ? "sm" : "md"}>
-        <Breadcrumbs items={crumbs} />
-      </CmsPageHeader>
-      {built ? (
-        <BlockRenderer blocks={page.bodyJson} />
-      ) : (
-        // Pages authored before the page builder still render their single body.
-        <Container>
-          <div className="mx-auto max-w-3xl pb-16 sm:pb-24">
-            <CmsProse html={page.bodyHtml} />
-          </div>
-        </Container>
-      )}
+      <div {...{ [PAGE_SCOPE_ATTR]: page.slug }}>
+        <PageCode slug={page.slug} css={page.pageCss} js={page.pageJs} jsonLd={page.jsonLd} />
+        {/* headline is the on-page <h1>; title (above) stays the search-facing name */}
+        <CmsPageHeader title={page.headline || page.title} spacing={built ? "sm" : "md"}>
+          <Breadcrumbs items={crumbs} />
+        </CmsPageHeader>
+        {built ? (
+          <BlockRenderer blocks={page.bodyJson} />
+        ) : (
+          // Pages authored before the page builder still render their single body.
+          <Container>
+            <div className="mx-auto max-w-3xl pb-16 sm:pb-24">
+              <CmsProse html={page.bodyHtml} />
+            </div>
+          </Container>
+        )}
+      </div>
     </>
   );
 }
