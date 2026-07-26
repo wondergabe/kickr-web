@@ -256,7 +256,25 @@ characters it fits the 40,000 cap comfortably.
 - **Publish gate** — the single-`h1` rule still blocks; the new JSON-LD check
   only warns.
 
-## 13. Deployment
+## 13. Phasing
+
+Built as two plans, in this order:
+
+**Phase 1 — code fields and media.** `headline`, `page_css`, `page_js`,
+`json_ld`; the code-page editor mode; the media panel; the JSON-LD duplicate
+warning. Touches nothing the public site already serves: pages keep their
+current top-level URLs, the sitemap is unchanged, and no route moves.
+
+**Phase 2 — category URLs.** `category`, the catch-all route, reserved category
+names, the sitemap and breadcrumb changes, and the `/seo` page-meta guard.
+
+The split is by risk, not by size. Phase 2 rewrites a live public route and
+edits the sitemap and breadcrumb trail — surfaces that are serving traffic
+today. Phase 1 is purely additive. Sequencing this way means that if the
+routing change turns up something ugly, code pages already work at top-level
+URLs and can be used while it is sorted out.
+
+## 14. Deployment
 
 New columns are additive with defaults, and `upsert_cms_page` gains defaulted
 parameters, so the migration is backward-compatible with the currently deployed
