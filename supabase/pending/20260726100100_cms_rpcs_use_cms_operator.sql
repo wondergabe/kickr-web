@@ -172,6 +172,7 @@ begin
   if p_status not in ('draft', 'published') then
     raise exception 'Status must be draft or published.';
   end if;
+  -- Blocks are an ordered array; anything else is a caller bug, not content.
   if p_body_json is not null and jsonb_typeof(p_body_json) <> 'array' then
     raise exception 'Page body must be an array of blocks.';
   end if;
@@ -209,6 +210,7 @@ begin
     noindex = excluded.noindex,
     is_template = excluded.is_template,
     template_label = excluded.template_label,
+    -- Stamp published_at the first time it goes live; keep the original after.
     published_at = case
       when excluded.status = 'published' and public.cms_pages.published_at is null then now()
       when excluded.status = 'published' then public.cms_pages.published_at

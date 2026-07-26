@@ -98,6 +98,151 @@ Once live on the real domain, confirm:
 
 ---
 
+## 6. Three hosts, three jobs
+
+This section documents `portal.` (live for a while) and `cms.` (new), neither of
+which was previously written down here.
+
+| Host | Serves | Vercel project |
+|---|---|---|
+| `getkickr.com`, `www.getkickr.com` | public marketing site | `kickr-web` (existing) |
+| `portal.getkickr.com` | facility-manager portal | `kickr-web` (existing — same project) |
+| `cms.getkickr.com` | operator-only CMS + SEO admin | a **second** Vercel project, deployed from the same repo/branch |
+
+The CMS needs its own Vercel project, not just its own domain on the existing
+one, because **Vercel Deployment Protection is project-scoped**. Enabling it on
+`kickr-web` would password-protect the public marketing site and the portal
+along with it. A second project lets `cms.` carry Password Protection while
+`getkickr.com`, `www`, and `portal.` stay open. Both projects build from the
+same repo — the proxy's Host-header dispatch (`src/proxy.ts`) is what makes
+each host behave differently at runtime, so there is no divergent bundle to
+keep in sync.
+
+**DNS is on SiteGround** (`ns1/ns2.siteground.net`) — not Cloudflare. No
+nameserver migration is needed. `portal` is already a CNAME to
+`cname.vercel-dns.com`; `cms` needs the identical record:
+
+```
+cms   CNAME   cname.vercel-dns.com
+```
+
+**Supabase Auth → URL Configuration → Redirect URLs** must include
+`https://cms.getkickr.com/**`, or the CMS login's redirect leg fails even
+though the credential check itself succeeds.
+
+---
+
+## 7. Launching the CMS host (you)
+
+These are manual, owner-performed steps — not code, and not something an
+agent should attempt.
+
+1. **Create the second Vercel project** from this repo (same branch). Attach
+   `cms.getkickr.com` as its domain under **Settings → Domains**.
+2. **Add the CNAME at SiteGround** (§6) and wait for Vercel to issue the
+   certificate.
+3. **Step 0 — Deployment Protection.** Vercel → the new CMS project →
+   **Settings → Deployment Protection**. If **Password Protection** is
+   available on the plan, enable it — this is Layer 1 of the CMS's two-layer
+   gate, and it is a maintained product rather than hand-written
+   authentication code. If it is **not** available, the fallback is
+   Appendix A of `docs/superpowers/specs/2026-07-26-cms-operator-isolation-design.md`
+   (a proxy-enforced edge gate). That is separate work, not part of this
+   runbook — do not attempt it inline here.
+4. **Apply the CMS migrations to production**, in this exact order:
+
+   ```
+   1. supabase/pending/20260726100000_cms_operators_role_gate.sql
+   2. supabase/pending/20260726100100_cms_rpcs_use_cms_operator.sql
+   ```
+
+   **The order is not cosmetic.** Migration 2 redefines 13 functions to call
+   `public.is_cms_operator()`. If it runs before migration 1 creates that
+   function, every CMS and SEO write on production starts failing with
+   `function public.is_cms_operator() does not exist` — a hard outage of the
+   CMS write path.
+
+   Even after both migrations are applied in the right order, every write
+   still fails authorization, because `cms_operators` starts **empty** — no
+   row means `is_cms_operator()` returns `false` for everyone, including the
+   real operator. **Apply migration 2 and the seed insert below in the same
+   transaction**, so there is never a window where the RPCs check a
+   populated function against an empty table:
+
+   ```sql
+   -- same transaction as migration 20260726100100:
+   insert into public.cms_operators (user_id)
+   values ('0e003e0f-017d-43d9-acaa-fc88f6259bb1'); -- gabriel688466@gmail.com
+   ```
+
+   This identity goes in **`cms_operators`**, not `portal_operators`. The
+   existing portal operator, `gabe.ramos097@gmail.com`
+   (`b69163f3-e9d5-4b2a-b0b9-c8cec43b36cf`), is untouched by this migration and
+   keeps its `portal_operators` row — claims and facility-verify access are
+   unaffected.
+
+   Both migrations are already applied to **kickr-test**
+   (`drcysaebqkelijbpxtln`). Production (`xrduhifwueagtlwibhme`) has neither
+   `cms_operators` nor `is_cms_operator()` yet.
+5. **Add the redirect URL** from §6 to Supabase Auth before testing sign-in,
+   or the login flow will complete the credential check and then fail to
+   land back on `cms.getkickr.com`.
+
+> **Do not "simplify" `config.matcher` in `src/proxy.ts`.** It has two kinds
+> of entries: the original single clause (which skips any path containing a
+> dot — that's what lets static assets, `/sitemap.xml`, `/robots.txt`, and
+> `/.well-known/apple-app-site-association` bypass the proxy and serve
+> directly) and four CMS-specific entries (`/cms`, `/cms/:path*`, `/seo`,
+> `/seo/:path*`) added alongside it. Collapsing the CMS entries back into the
+> single clause would let a dotted path like `/cms/foo.bar` skip the proxy
+> entirely — no 404 guard, no session gate, served straight through. And
+> touching the original clause to "fix" that breaks universal links, because
+> it's the same clause that lets the AASA file bypass the proxy.
+
+---
+
+## 8. CMS operator provisioning (owner-only, out-of-band)
+
+There is deliberately **no signup route and no password-recovery route** in
+the CMS zone — account recovery goes through the Supabase dashboard, not
+through CMS-facing UI, because the operator population is exactly one person
+(§4.4 of the isolation spec).
+
+**Granting access:**
+
+1. Set the Vercel Password Protection password (or, if Appendix A is in play,
+   the `CMS_GATE_*` env vars) in the Vercel dashboard.
+2. Create the operator's Supabase Auth account, if it doesn't already exist.
+3. Insert its `user_id` into `cms_operators` — **not** `portal_operators`.
+   Inserting into the latter grants claims/verify access instead of CMS
+   access; the two roles are no longer interchangeable.
+
+**Revoking access** is the reverse, in this order: delete the `cms_operators`
+row, then rotate the Vercel password.
+
+---
+
+## 9. CMS acceptance checks
+
+Run these against production after §7 is complete:
+
+- [ ] `cms.getkickr.com/cms` redirects to `/cms/login` when signed out
+- [ ] `gabriel688466@gmail.com` signs in at `cms.getkickr.com` and can publish
+- [ ] `gabe.ramos097@gmail.com` is REFUSED at `cms.getkickr.com/cms/login`
+- [ ] `portal.getkickr.com/cms` returns 404, not a redirect
+- [ ] `getkickr.com/seo` returns 404, not a redirect
+- [ ] `getkickr.com/%63ms/pages` returns 404 (percent-encoded bypass check)
+- [ ] `getkickr.com/cms/foo.bar` returns 404 (dotted-path matcher check)
+- [ ] A portal session does not grant CMS access
+- [ ] `gabe.ramos097@gmail.com` can still use `/admin/claims` and
+      `/admin/facilities/verify`
+- [ ] `getkickr.com`, `www`, `/robots.txt`, `/sitemap.xml`, and
+      `/.well-known/apple-app-site-association` all still load unprotected
+
+---
+
 **Division of labor:** the codebase is production-ready (build passes, SEO +
-AASA + legal routes in place). The remaining launch steps — Vercel import, env
-vars, DNS, filling the `[placeholders]`, and legal review — are yours.
+AASA + legal routes in place, CMS isolation code merged). The remaining
+launch steps — Vercel import for both projects, env vars, DNS at SiteGround,
+the CMS migrations and operator seed, filling the `[placeholders]`, and legal
+review — are yours.
