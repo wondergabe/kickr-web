@@ -20,7 +20,8 @@ Deno.serve(async (req) => {
     // Async variant is required on Deno (Web Crypto).
     event = await stripe.webhooks.constructEventAsync(body, signature, secret);
   } catch (e) {
-    return new Response(`Bad signature: ${String(e?.message ?? e)}`, { status: 400 });
+    console.warn("[stripe-webhook] signature verification failed", e);
+    return new Response("Invalid signature.", { status: 400 });
   }
 
   if (event.type === "payment_intent.succeeded") {
