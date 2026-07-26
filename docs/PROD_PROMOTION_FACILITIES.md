@@ -73,7 +73,7 @@ idempotent, so re-running is safe.
 
 ## Bundle C — SEO content editing (operator-editable page meta / FAQs / guides)
 
-Powers the **/admin/seo** editor and the DB-backed public FAQ + /resources
+Powers the **/seo** editor and the DB-backed public FAQ + /resources
 content. Two migrations, both timestamped after prod's head, so they slot in
 without renumbering. Apply in filename order:
 
@@ -86,7 +86,7 @@ Depends only on `is_portal_operator()` (already on prod). **Until this bundle is
 on prod, the web app degrades gracefully** — `listPillarsSafe`/`listSpokesSafe`
 swallow the "function not found" error and public pages fall back to their empty
 state / the `src/content/faqs.ts` snapshot, so shipping the web app before this
-promotion is safe. After applying, /resources reads from the DB and /admin/seo
+promotion is safe. After applying, /resources reads from the DB and /seo
 becomes usable by any `portal_operator`.
 
 Verify on prod after applying:

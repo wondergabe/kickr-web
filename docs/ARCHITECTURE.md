@@ -172,7 +172,7 @@ Deliberately tracked, not hidden — full runbook in [DEPLOY.md](DEPLOY.md):
    after promotion: table + partial unique index + 3 RLS policies + 6 functions,
    `search_path` pinned empty, EXECUTE limited to `authenticated`/`service_role`
    (`is_portal_operator` also to `anon`, by design). **Still open:** three other
-   migrations remain unpromoted, so `/admin/facilities/verify` and `/admin/seo`
+   migrations remain unpromoted, so `/admin/facilities/verify` and `/seo`
    are dark on prod — see
    [PROD_PROMOTION_FACILITIES.md](PROD_PROMOTION_FACILITIES.md).
 5. **One rehearsal migration is deliberately held back** (revoking hosts'

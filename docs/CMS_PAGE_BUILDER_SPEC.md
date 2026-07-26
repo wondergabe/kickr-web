@@ -34,10 +34,10 @@ Built in prior sessions — read these before starting:
 - **Public route**: `src/app/[slug]/page.tsx` — top-level catch-all, published
   only via anon client, `dynamicParams=true`, `revalidate=300`, WebPage +
   BreadcrumbList JSON-LD, renders body via `src/components/cms/CmsProse.tsx`.
-- **Admin**: `src/app/admin/cms/` — list (`page.tsx`), `new/`, `[slug]/`,
+- **Admin**: `src/app/cms/(authenticated)/` — list (`page.tsx`), `new/`, `[slug]/`,
   `PageForm.tsx`, TipTap `Editor.tsx` (+ `extensions.ts` callout/button),
   `actions.ts` (sanitize→upsert→revalidate). Operator-gated (`isOperator` from
-  `@/lib/db/claims`). Nav link "Pages" in `src/app/admin/layout.tsx`.
+  `@/lib/db/claims`). Nav link "Pages" in `src/app/cms/(authenticated)/layout.tsx`.
 - **Slug guard**: `src/lib/cms/slug.ts` (`RESERVED_SLUGS` + validation).
 - **Sanitizer**: `src/lib/cms/sanitize.ts` (`sanitizeCmsHtml`, allowlist +
   curated marker classes `cms-callout`, `cms-button`).
@@ -172,7 +172,7 @@ Replace TipTap-as-the-whole-body with a **block list builder**. Keep the existin
 TipTap `Editor` component — reuse it as the editor for `richText` fields and the
 `html` field of `imageText`.
 
-`src/app/admin/cms/BlockEditor.tsx` (client):
+`src/app/cms/(authenticated)/BlockEditor.tsx` (client):
 - Holds `blocks: Block[]` in state; serializes to a hidden `<input name="bodyJson">`
   (JSON.stringify) consumed by the server action.
 - **Block list**: each row shows the block's type + a one-line summary, with
@@ -198,8 +198,8 @@ field run `sanitizeCmsHtml`; validate required fields (heading, ctaHref format,
 image URLs http(s)); reject unknown block types. Then call `upsert_cms_page` with
 `p_body_json = JSON.stringify(cleanBlocks)` and `p_body_html = ''`.
 
-Update `src/app/admin/cms/actions.ts` `savePageAction` accordingly, and
-`src/app/admin/cms/PageForm.tsx` to render `<BlockEditor>` instead of the single
+Update `src/app/cms/(authenticated)/actions.ts` `savePageAction` accordingly, and
+`src/app/cms/(authenticated)/PageForm.tsx` to render `<BlockEditor>` instead of the single
 `<Editor>` (title/slug/meta/og fields stay).
 
 ---
@@ -226,12 +226,12 @@ Update `src/app/admin/cms/actions.ts` `savePageAction` accordingly, and
 - `src/lib/cms/blocks/sanitizeBlocks.ts` — deep-sanitize + validate a `Block[]`.
 - `src/components/cms/blocks/{Hero,FeatureGrid,ImageText,RichTextBlock,CtaBanner,FaqBlock}.tsx`
 - `src/components/cms/BlockRenderer.tsx`
-- `src/app/admin/cms/BlockEditor.tsx` + field-form components
+- `src/app/cms/(authenticated)/BlockEditor.tsx` + field-form components
   (`fields/TextField.tsx`, `RichTextField.tsx`, `ImageField.tsx`,
   `ListField.tsx`, `SelectField.tsx`) — or one `Fields.tsx`.
 - **Modify**: `src/lib/db/cms.ts` (add `bodyJson: Block[]` to `CmsPage`; parse in
-  `getPage`; pass in `upsertPage`), `src/app/admin/cms/actions.ts`,
-  `src/app/admin/cms/PageForm.tsx`, `src/app/[slug]/page.tsx`,
+  `getPage`; pass in `upsertPage`), `src/app/cms/(authenticated)/actions.ts`,
+  `src/app/cms/(authenticated)/PageForm.tsx`, `src/app/[slug]/page.tsx`,
   `src/lib/supabase/database.types.ts`.
 
 ---
@@ -255,7 +255,7 @@ Update `src/app/admin/cms/actions.ts` `savePageAction` accordingly, and
 
 - **Mobile-first**: every block single-column by default; multi-column only at
   `sm:`/`md:`/`lg:`. Images `w-full h-auto` / `max-w-full`. Test at 390px.
-- **Operator-only**: all writes gated by `is_portal_operator()`; `/admin/cms/**`
+- **Operator-only**: all writes gated by `is_portal_operator()`; `/cms/**`
   guarded by `isOperator`. No public write path.
 - **No raw HTML/CSS**: users compose blocks; rich-text fields are sanitized to the
   existing allowlist. No arbitrary classes/styles/scripts. This is what keeps
@@ -272,8 +272,8 @@ Update `src/app/admin/cms/actions.ts` `savePageAction` accordingly, and
 Apply the base `20260725070000_cms_pages.sql` (if not already on prod) **and** the
 new `2026XXXX_cms_body_json.sql` to prod (`xrduhifwueagtlwibhme`) via the Supabase
 SQL editor. No seed. Then record both as dated migrations in the iOS repo's
-`Game Finded/supabase/migrations/`. `/admin/cms` then supports the block builder
-live at `portal.getkickr.com/admin/cms/new`.
+`Game Finded/supabase/migrations/`. `/cms` then supports the block builder
+live at `cms.getkickr.com/cms/new`.
 
 ---
 

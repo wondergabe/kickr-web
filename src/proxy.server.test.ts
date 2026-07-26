@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
 // The proxy's only I/O — the Supabase session lookup — is mocked, so these are
@@ -230,6 +230,69 @@ describe("proxy — config.matcher covers the CMS zone even with a dotted path",
     expect(config.matcher).toEqual(
       expect.arrayContaining(["/seo", "/seo/:path*"]),
     );
+  });
+});
+
+describe("proxy — single-host mode in production (.vercel.app) 404s the CMS zone", () => {
+  // The production `kickr-web` Vercel project has its own `*.vercel.app`
+  // alias, which resolves to single-host mode. That project has no Vercel
+  // Password Protection in front of it (only the dedicated `cms.` project
+  // does) — so single-host mode gating the CMS behind only a Supabase
+  // session would leave the CMS one layer short of the spec's three. In
+  // production, single-host mode must 404 CMS paths instead of gating them.
+  const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
+
+  beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "production");
+  });
+
+  afterEach(() => {
+    vi.stubEnv("NODE_ENV", ORIGINAL_NODE_ENV ?? "test");
+    vi.unstubAllEnvs();
+  });
+
+  it("404s /cms on a .vercel.app host when NODE_ENV=production", async () => {
+    const res = await proxy(req("/cms", SINGLE_HOST));
+    expect(res.status).toBe(404);
+    expect(res.headers.get("location")).toBeNull();
+    expect(updateSession).not.toHaveBeenCalled();
+  });
+
+  it("404s /seo on a .vercel.app host when NODE_ENV=production", async () => {
+    const res = await proxy(req("/seo", SINGLE_HOST));
+    expect(res.status).toBe(404);
+    expect(res.headers.get("location")).toBeNull();
+  });
+
+  it("still gates (does not 404) the unrelated /admin zone in production single-host mode", async () => {
+    const res = await proxy(req("/admin", SINGLE_HOST));
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
+  });
+});
+
+describe("proxy — single-host mode outside production still gates-and-redirects the CMS zone", () => {
+  // Local dev (`next dev`, NODE_ENV=development) and the test runner
+  // (NODE_ENV=test) must keep the CMS reachable and gated, not 404ing —
+  // `localhost:3000/cms` has to stay usable.
+  it("redirects an unauthenticated /cms visitor to the CMS login rather than 404ing (NODE_ENV=test, the default here)", async () => {
+    expect(process.env.NODE_ENV).not.toBe("production");
+    const res = await proxy(req("/cms", SINGLE_HOST));
+    expect(res.status).toBe(307);
+    const loc = new URL(res.headers.get("location")!);
+    expect(loc.pathname).toBe("/cms/login");
+  });
+
+  it("redirects an unauthenticated /cms visitor to the CMS login rather than 404ing under NODE_ENV=development", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    try {
+      const res = await proxy(req("/cms", SINGLE_HOST));
+      expect(res.status).toBe(307);
+      const loc = new URL(res.headers.get("location")!);
+      expect(loc.pathname).toBe("/cms/login");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

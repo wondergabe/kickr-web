@@ -126,9 +126,16 @@ nameserver migration is needed. `portal` is already a CNAME to
 cms   CNAME   cname.vercel-dns.com
 ```
 
-**Supabase Auth → URL Configuration → Redirect URLs** must include
-`https://cms.getkickr.com/**`, or the CMS login's redirect leg fails even
-though the credential check itself succeeds.
+**Supabase Auth → URL Configuration → Redirect URLs** should still include
+`https://cms.getkickr.com/**` — it's harmless and correct to have there for
+any future email-based flow (password recovery via the Supabase dashboard,
+an eventual invite flow, etc.). But it is **not** required for the CMS login
+to work today: `login()` in `src/app/cms/login/actions.ts` calls
+`supabase.auth.signInWithPassword()` and then Next's own `redirect()` — a
+same-origin server action, not a Supabase email link — so the redirect
+allowlist is never consulted on that path. Don't debug a broken CMS sign-in
+by looking here; look at `is_cms_operator()` and the `cms_operators` seed row
+first (§7 below).
 
 ---
 
@@ -137,19 +144,45 @@ though the credential check itself succeeds.
 These are manual, owner-performed steps — not code, and not something an
 agent should attempt.
 
-1. **Create the second Vercel project** from this repo (same branch). Attach
-   `cms.getkickr.com` as its domain under **Settings → Domains**.
-2. **Add the CNAME at SiteGround** (§6) and wait for Vercel to issue the
-   certificate.
-3. **Step 0 — Deployment Protection.** Vercel → the new CMS project →
-   **Settings → Deployment Protection**. If **Password Protection** is
-   available on the plan, enable it — this is Layer 1 of the CMS's two-layer
-   gate, and it is a maintained product rather than hand-written
-   authentication code. If it is **not** available, the fallback is
-   Appendix A of `docs/superpowers/specs/2026-07-26-cms-operator-isolation-design.md`
-   (a proxy-enforced edge gate). That is separate work, not part of this
-   runbook — do not attempt it inline here.
-4. **Apply the CMS migrations to production**, in this exact order:
+**Do these in this exact order.** This branch collapses two spec steps into
+one `kickr-web` deploy: the moment the new code ships, `/admin/cms` and
+`/admin/seo` cease to exist on the portal, *and* `/cms` / `/seo` start
+404ing on the portal and apex hosts. That makes the relative order of
+"apply migrations" vs. "deploy `kickr-web`" a real correctness question, not
+a formality — the two orderings fail differently:
+
+- **Deploy `kickr-web` before the migrations:** `is_cms_operator()` doesn't
+  exist yet, so `isCmsOperator()` (which calls it) fails closed and **every**
+  `/cms` and `/seo` request 404s in production — a hard outage of the entire
+  CMS, for anyone, until the migrations catch up.
+- **Apply migration `20260726100100` before deploying `kickr-web`:** the
+  still-live *old* code still lets the current portal operator
+  (`gabe.ramos097@gmail.com`) into `/admin/cms` (it gates that route with
+  `is_portal_operator()`, unchanged). But the RPCs that route now calls have
+  been repointed to `is_cms_operator()`, and that table has only the new CMS
+  operator in it — so every write the old UI attempts is refused. Nobody can
+  publish, but nothing is publicly broken: the failure is scoped to the one
+  already-privileged operator clicking Save, not to site visitors or to the
+  CMS's own new front door (which doesn't exist yet).
+
+  Only migration `20260726100000` (the new table + `is_cms_operator()`
+  function, unused by any currently-deployed code) is backward-compatible
+  with what's live in production today. `20260726100100` (which repoints 13
+  existing RPCs onto that function) is not — it's the one that opens the
+  "old UI, new authorization rule" gap described above.
+
+  Between these, the second ordering is the only safe one: a temporary
+  publish block on a route only the owner uses is recoverable and low-stakes;
+  a public 404 across the entire CMS is not. So: migrations (and the CMS
+  project standing up a working `cms.getkickr.com`) go first, and the
+  `kickr-web` deploy — the step that actually cuts off `/admin/cms` and
+  starts 404ing `/cms`/`/seo` elsewhere — goes last, once the replacement
+  front door already works. Deploying `kickr-web` first would also mean
+  there's a window with **no working CMS entry point at all**: the old path
+  is gone (new code) and the new path doesn't exist yet (CMS project not
+  created). Standing up the CMS project before that deploy closes that gap.
+
+1. **Apply the CMS migrations to production**, in this exact order:
 
    ```
    1. supabase/pending/20260726100000_cms_operators_role_gate.sql
@@ -184,9 +217,37 @@ agent should attempt.
    Both migrations are already applied to **kickr-test**
    (`drcysaebqkelijbpxtln`). Production (`xrduhifwueagtlwibhme`) has neither
    `cms_operators` nor `is_cms_operator()` yet.
-5. **Add the redirect URL** from §6 to Supabase Auth before testing sign-in,
-   or the login flow will complete the credential check and then fail to
-   land back on `cms.getkickr.com`.
+2. **Create the second Vercel project** from this repo (same branch).
+3. **Add its environment variables** (Production + Preview) — the same
+   Supabase values as `kickr-web` in §2 above:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+
+   Skipping this step is the most common way this launch goes wrong: without
+   it, the project builds fine and then fails at runtime on every request —
+   there's no Supabase URL or key to create a client with.
+4. **Attach `cms.getkickr.com`** as its domain under **Settings → Domains**,
+   add the CNAME at SiteGround (§6), and wait for Vercel to issue the
+   certificate.
+5. **Deployment Protection.** Vercel → the new CMS project →
+   **Settings → Deployment Protection**. If **Password Protection** is
+   available on the plan, enable it — this is Layer 1 of the CMS's
+   three-layer gate, and it is a maintained product rather than hand-written
+   authentication code. If it is **not** available, the fallback is
+   Appendix A of `docs/superpowers/specs/2026-07-26-cms-operator-isolation-design.md`
+   (a proxy-enforced edge gate). That is separate work, not part of this
+   runbook — do not attempt it inline here.
+6. **Add the redirect URL** from §6 to Supabase Auth before testing sign-in
+   on the new project.
+7. **Confirm the CMS project actually works** — sign in at
+   `cms.getkickr.com/cms/login` as the CMS operator and publish something —
+   before moving on to step 8. This is the "replacement front door" the
+   ordering above depends on; don't cut over to it sight unseen.
+8. **Only now, merge and deploy `kickr-web`** from this branch. This is the
+   step that removes `/admin/cms` and `/admin/seo` from the portal and makes
+   `/cms` / `/seo` 404 on the portal and apex hosts — safe to do now because
+   the migrations are already live and `cms.getkickr.com` is already the
+   working replacement.
 
 > **Do not "simplify" `config.matcher` in `src/proxy.ts`.** It has two kinds
 > of entries: the original single clause (which skips any path containing a

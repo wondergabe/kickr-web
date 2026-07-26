@@ -107,6 +107,20 @@ export async function proxy(request: NextRequest) {
   // Single-host mode (local dev, previews, unrecognised hosts): the original
   // behavior — Supabase is consulted only on the protected /admin zone, widened
   // to also gate the CMS zone so dev and previews still protect /cms and /seo.
+  //
+  // Production is the one exception: the `kickr-web` Vercel project carries
+  // its own `*.vercel.app` alias, which resolves to single-host mode (see
+  // isNonSplitHost in hosts.ts) and is NOT behind Vercel Password Protection
+  // (that's project-scoped, and Password Protection is only enabled on the
+  // dedicated `cms.` project — see docs/DEPLOY.md §6). Gating the CMS zone
+  // there with only a Supabase session would leave the CMS reachable through
+  // Layer 2 alone, one layer short of the spec's three. 404 it instead, the
+  // same treatment the portal/apex hosts already give CMS paths. `next dev`
+  // and local previews run with NODE_ENV !== "production", so this leaves
+  // `localhost:3000/cms` untouched.
+  if (isCmsPath(decodedPathname) && process.env.NODE_ENV === "production") {
+    return new NextResponse(null, { status: 404 });
+  }
   if (!isProtectedAdminPath(decodedPathname) && !isCmsPath(decodedPathname)) {
     return NextResponse.next();
   }
