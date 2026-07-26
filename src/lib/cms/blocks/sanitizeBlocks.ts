@@ -5,19 +5,15 @@
  * `javascript:` hrefs, no rich text outside the existing allowlist, no block
  * that renders as an empty band because a required field was left blank.
  *
- * Anything that can't be repaired is dropped rather than half-saved: a block the
- * operator can see is missing beats a block that silently renders wrong.
+ * This module cleans; `validate.ts` decides what counts as renderable, and the
+ * editor shows the operator those same rules before they publish.
  *
  * Server-only (pulls in sanitize-html via sanitize.ts) — call it from the server
  * action, never from a client component.
  */
 import { sanitizeCmsHtml } from "../sanitize";
-import {
-  isBlockType,
-  newBlockId,
-  type Block,
-  type FeatureItem,
-} from "./types";
+import { isBlockType, newBlockId, type Block, type FeatureItem } from "./types";
+import { isRenderable, safeHref, safeImageUrl } from "./validate";
 
 /** A page with more bands than this is a mistake, not a page. */
 const MAX_BLOCKS = 60;
@@ -39,28 +35,6 @@ function text(value: unknown, max = MAX_SHORT): string {
   return flat.slice(0, max);
 }
 
-/**
- * A link the site is willing to render: an internal path, an http(s) URL, or a
- * mailto:. Everything else — `javascript:`, `data:`, protocol-relative `//evil`
- * — becomes null and takes its button with it.
- */
-export function safeHref(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const href = value.trim();
-  if (!href) return null;
-  if (href.startsWith("//")) return null;
-  if (href.startsWith("/")) return href.slice(0, MAX_SHORT);
-  if (/^https?:\/\//i.test(href) || /^mailto:/i.test(href)) return href.slice(0, MAX_SHORT);
-  return null;
-}
-
-/** Images must be fetchable over http(s) — no paths, no data: payloads. */
-export function safeImageUrl(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const url = value.trim();
-  return /^https?:\/\//i.test(url) ? url.slice(0, MAX_SHORT) : null;
-}
-
 /** A CTA is all-or-nothing: a label with a dead href renders as a broken button. */
 function cta(rec: Record<string, unknown>): { ctaLabel: string; ctaHref: string } | null {
   const label = text(rec.ctaLabel, 80);
@@ -77,35 +51,31 @@ function listOf(value: unknown): Record<string, unknown>[] {
   return value.slice(0, MAX_ITEMS).map(asRecord).filter((r): r is Record<string, unknown> => !!r);
 }
 
-/** One block in, one clean block out — or null if it can't render meaningfully. */
-function sanitizeBlock(input: unknown): Block | null {
+/** One block in, one cleaned block out — shape only; renderability is checked after. */
+function cleanBlock(input: unknown): Block | null {
   const rec = asRecord(input);
   if (!rec || !isBlockType(rec.type)) return null;
+  const base = { id: id(rec) };
 
   switch (rec.type) {
-    case "hero": {
-      const heading = text(rec.heading);
-      if (!heading) return null;
-      const pair = cta(rec);
-      const image = safeImageUrl(rec.imageUrl);
+    case "hero":
       return {
-        id: id(rec),
+        ...base,
         type: "hero",
-        heading,
+        heading: text(rec.heading),
         align: rec.align === "center" ? "center" : "left",
         ...(text(rec.eyebrow, 60) ? { eyebrow: text(rec.eyebrow, 60) } : {}),
         ...(text(rec.subheading, MAX_LONG) ? { subheading: text(rec.subheading, MAX_LONG) } : {}),
-        ...(pair ?? {}),
-        ...(image ? { imageUrl: image } : {}),
+        ...(cta(rec) ?? {}),
+        ...(safeImageUrl(rec.imageUrl) ? { imageUrl: safeImageUrl(rec.imageUrl)! } : {}),
       };
-    }
 
-    case "richText": {
-      const html = sanitizeCmsHtml(typeof rec.html === "string" ? rec.html : "");
-      // TipTap's empty document is "<p></p>" — an empty band, not content.
-      if (!html.replace(/<[^>]*>/g, "").trim() && !/<img/i.test(html)) return null;
-      return { id: id(rec), type: "richText", html };
-    }
+    case "richText":
+      return {
+        ...base,
+        type: "richText",
+        html: sanitizeCmsHtml(typeof rec.html === "string" ? rec.html : ""),
+      };
 
     case "featureGrid": {
       const items: FeatureItem[] = listOf(rec.items)
@@ -115,59 +85,47 @@ function sanitizeBlock(input: unknown): Block | null {
           ...(text(item.icon, 40) ? { icon: text(item.icon, 40) } : {}),
         }))
         .filter((item) => !!item.title);
-      if (items.length === 0) return null;
-      const columns = rec.columns === 2 || rec.columns === 4 ? rec.columns : 3;
       return {
-        id: id(rec),
+        ...base,
         type: "featureGrid",
-        columns,
+        columns: rec.columns === 2 || rec.columns === 4 ? rec.columns : 3,
         items,
         ...(text(rec.heading) ? { heading: text(rec.heading) } : {}),
       };
     }
 
-    case "imageText": {
-      const imageUrl = safeImageUrl(rec.imageUrl);
-      if (!imageUrl) return null;
-      const html = sanitizeCmsHtml(typeof rec.html === "string" ? rec.html : "");
-      const pair = cta(rec);
+    case "imageText":
       return {
-        id: id(rec),
+        ...base,
         type: "imageText",
-        imageUrl,
+        imageUrl: safeImageUrl(rec.imageUrl) ?? "",
         imagePosition: rec.imagePosition === "right" ? "right" : "left",
-        html,
+        html: sanitizeCmsHtml(typeof rec.html === "string" ? rec.html : ""),
         ...(text(rec.heading) ? { heading: text(rec.heading) } : {}),
-        ...(pair ?? {}),
+        ...(cta(rec) ?? {}),
       };
-    }
 
     case "ctaBanner": {
-      const heading = text(rec.heading);
       const pair = cta(rec);
-      // The whole block *is* the call to action — without one there's nothing to render.
-      if (!heading || !pair) return null;
       return {
-        id: id(rec),
+        ...base,
         type: "ctaBanner",
-        heading,
-        ...pair,
+        heading: text(rec.heading),
+        ctaLabel: pair?.ctaLabel ?? "",
+        ctaHref: pair?.ctaHref ?? "",
         ...(text(rec.subheading, MAX_LONG) ? { subheading: text(rec.subheading, MAX_LONG) } : {}),
       };
     }
 
-    case "faq": {
-      const items = listOf(rec.items)
-        .map((item) => ({ q: text(item.q, MAX_SHORT), a: text(item.a, MAX_LONG) }))
-        .filter((item) => !!item.q && !!item.a);
-      if (items.length === 0) return null;
+    case "faq":
       return {
-        id: id(rec),
+        ...base,
         type: "faq",
-        items,
+        items: listOf(rec.items)
+          .map((item) => ({ q: text(item.q, MAX_SHORT), a: text(item.a, MAX_LONG) }))
+          .filter((item) => !!item.q && !!item.a),
         ...(text(rec.heading) ? { heading: text(rec.heading) } : {}),
       };
-    }
   }
 }
 
@@ -176,8 +134,8 @@ export function sanitizeBlocks(input: unknown): Block[] {
   if (!Array.isArray(input)) return [];
   return input
     .slice(0, MAX_BLOCKS)
-    .map(sanitizeBlock)
-    .filter((b): b is Block => b !== null);
+    .map(cleanBlock)
+    .filter((block): block is Block => block !== null && isRenderable(block));
 }
 
 /** Parse the editor's hidden JSON field, then sanitize it. Bad JSON → empty page. */

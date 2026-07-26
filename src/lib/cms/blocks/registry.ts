@@ -258,11 +258,12 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
   },
 };
 
-/** The add-block menu, in the order an operator most often reaches for them. */
-export const BLOCK_MENU: readonly { type: BlockType; label: string; blurb: string }[] = (
-  ["hero", "richText", "featureGrid", "imageText", "ctaBanner", "faq"] as const
-).map((type) => ({
-  type,
-  label: BLOCK_REGISTRY[type].label,
-  blurb: BLOCK_REGISTRY[type].blurb,
-}));
+/** Add-block menu order — how often an operator reaches for each one. */
+export const BLOCK_ORDER = [
+  "hero",
+  "richText",
+  "featureGrid",
+  "imageText",
+  "ctaBanner",
+  "faq",
+] as const satisfies readonly BlockType[];
