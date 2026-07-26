@@ -1,3 +1,8 @@
+-- *** DO NOT PROMOTE TO PRODUCTION. ***
+-- This is test-only tooling. tests/support/testEnv.ts refuses to run the DB
+-- suite against production at all, so this function is never needed there.
+-- It sits in supabase/pending/ only because that is where this repo keeps
+-- SQL; skip it when working through the promotion runbook.
 -- Test-support introspection, added alongside the code-pages deploy-window
 -- fix. Supabase's PostgREST only exposes the `public` and `graphql_public`
 -- schemas — pg_catalog is unreachable from supabase-js, and this project has
