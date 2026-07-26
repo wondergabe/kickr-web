@@ -79,6 +79,12 @@ export function blockProblems(block: Block): string[] {
         problems.push("has at least one link with text and a destination");
       }
       break;
+    case "prosCons":
+      // One side is a legitimate half-written state; neither side is an empty band.
+      if (![...block.pros, ...block.cons].some((item) => item.trim())) {
+        problems.push("has a bullet on one side or the other");
+      }
+      break;
     case "hero":
       if (!block.heading.trim()) problems.push("has a heading");
       break;

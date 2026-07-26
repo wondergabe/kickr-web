@@ -104,12 +104,23 @@ export type RelatedLinksBlock = {
   links: { label: string; href: string }[];
 };
 
+/** Two columns of bullets — the comparison archetype's core. */
+export type ProsConsBlock = {
+  id: BlockId;
+  type: "prosCons";
+  prosHeading?: string;
+  pros: string[];
+  consHeading?: string;
+  cons: string[];
+};
+
 export type Block =
   | QuickAnswerBlock
   | DataTableBlock
   | StepsBlock
   | StatCalloutBlock
   | RelatedLinksBlock
+  | ProsConsBlock
   | RichTextBlock
   | HeroBlock
   | FeatureGridBlock
@@ -131,6 +142,7 @@ export const BLOCK_TYPES = [
   "steps",
   "statCallout",
   "relatedLinks",
+  "prosCons",
 ] as const satisfies readonly BlockType[];
 
 export type PageBody = Block[];

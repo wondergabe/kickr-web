@@ -83,6 +83,16 @@ const cases: { name: string; block: Block; renderable: boolean }[] = [
     renderable: false,
   },
   {
+    name: "pros and cons with only one side filled in",
+    block: { id: "pc1", type: "prosCons", pros: ["Runs year-round"], cons: [] },
+    renderable: true,
+  },
+  {
+    name: "pros and cons with only blank lines",
+    block: { id: "pc2", type: "prosCons", pros: ["", "  "], cons: [] },
+    renderable: false,
+  },
+  {
     name: "hero with a heading",
     block: { id: "1", type: "hero", heading: "Play tonight", align: "left" },
     renderable: true,

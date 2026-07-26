@@ -121,6 +121,23 @@ function cleanBlock(input: unknown): Block | null {
         ...(text(rec.heading) ? { heading: text(rec.heading) } : {}),
       };
 
+    case "prosCons": {
+      // Bare strings, not objects, so listOf doesn't apply here.
+      const bullets = (value: unknown): string[] =>
+        (Array.isArray(value) ? value : [])
+          .slice(0, MAX_ITEMS)
+          .map((v) => text(v, MAX_SHORT))
+          .filter(Boolean);
+      return {
+        ...base,
+        type: "prosCons",
+        pros: bullets(rec.pros),
+        cons: bullets(rec.cons),
+        ...(text(rec.prosHeading, 80) ? { prosHeading: text(rec.prosHeading, 80) } : {}),
+        ...(text(rec.consHeading, 80) ? { consHeading: text(rec.consHeading, 80) } : {}),
+      };
+    }
+
     case "hero":
       return {
         ...base,

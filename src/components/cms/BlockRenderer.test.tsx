@@ -252,3 +252,23 @@ it("renders relatedLinks as a labelled nav of real anchors", () => {
   expect(nav?.getAttribute("aria-label")).toBeTruthy();
   expect(container.querySelectorAll("nav a")).toHaveLength(2);
 });
+
+it("renders prosCons as two real lists", () => {
+  const { container } = render(
+    <BlockRenderer
+      blocks={[
+        {
+          id: "pc1",
+          type: "prosCons",
+          prosHeading: "Indoor",
+          pros: ["Runs year-round", "Never rained off"],
+          consHeading: "Outdoor",
+          cons: ["Free", "Bigger pitch"],
+        },
+      ]}
+    />,
+  );
+  expect(container.querySelectorAll("ul")).toHaveLength(2);
+  expect(container.querySelectorAll("li")).toHaveLength(4);
+  expect(container.querySelectorAll("h1")).toHaveLength(0);
+});

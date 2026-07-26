@@ -232,19 +232,25 @@ export function FieldControl({
         </div>
       );
 
-    case "textarea":
+    case "textarea": {
+      // prosCons stores its bullets as string[]; the same control edits them one
+      // per line. Blank lines are kept while typing — filtering them on every
+      // keystroke would eat the newline the moment it's pressed — and dropped on
+      // save instead.
+      const lines = Array.isArray(value);
       return (
         <div>
           <Label>{field.label}</Label>
           <textarea
-            value={str(value)}
+            value={lines ? strList(value).join("\n") : str(value)}
             placeholder={field.placeholder}
             rows={field.rows ?? 3}
-            onChange={(e) => onChange(e.target.value)}
-            className={`${inputCls} mt-1`}
+            onChange={(e) => onChange(lines ? e.target.value.split("\n") : e.target.value)}
+            className={`${inputCls} mt-1 ${field.mono ? "font-mono" : ""}`}
           />
         </div>
       );
+    }
 
     case "select":
       return (

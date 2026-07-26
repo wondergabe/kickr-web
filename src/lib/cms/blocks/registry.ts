@@ -15,6 +15,7 @@ import {
   type StepsBlock,
   type StatCalloutBlock,
   type RelatedLinksBlock,
+  type ProsConsBlock,
   type FeatureGridBlock,
   type FaqBlock,
   type HeroBlock,
@@ -222,6 +223,29 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
     },
   },
 
+  prosCons: {
+    label: "Pros and cons",
+    blurb: "Two columns of bullets, for comparison posts.",
+    defaults: (): ProsConsBlock => ({
+      id: newBlockId(),
+      type: "prosCons",
+      prosHeading: "Pros",
+      pros: [],
+      consHeading: "Cons",
+      cons: [],
+    }),
+    fields: [
+      { key: "prosHeading", kind: "text", label: "Left heading" },
+      { key: "pros", kind: "textarea", label: "Left bullets — one per line", rows: 4 },
+      { key: "consHeading", kind: "text", label: "Right heading" },
+      { key: "cons", kind: "textarea", label: "Right bullets — one per line", rows: 4 },
+    ],
+    summary: (b) => {
+      const pc = b as ProsConsBlock;
+      return `${pc.pros.length} vs ${pc.cons.length} points`;
+    },
+  },
+
   hero: {
     label: "Hero",
     blurb: "Big opening statement with one button.",
@@ -407,6 +431,7 @@ export const BLOCK_ORDER = [
   "featureGrid",
   "steps",
   "dataTable",
+  "prosCons",
   "statCallout",
   "imageText",
   "ctaBanner",
