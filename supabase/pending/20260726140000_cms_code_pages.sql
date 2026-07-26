@@ -15,6 +15,16 @@ alter table public.cms_pages
   add column if not exists page_js   text,
   add column if not exists json_ld   jsonb;
 
+-- CREATE OR REPLACE does NOT replace a function whose argument LIST differs —
+-- Postgres treats a different signature as a different function and simply adds
+-- an overload. The 13-arg version must therefore be dropped explicitly, or a
+-- 13-argument call keeps resolving to it (an exact match beats a match that
+-- relies on defaults) and silently writes none of the four new columns. That is
+-- data loss with no error, and it is the same stale-overload trap the SEO layer
+-- hit in 20260726000000. Drop first, then create the widened one.
+drop function if exists public.upsert_cms_page(
+  text, text, text, text, text, jsonb, text, text, text, text, boolean, boolean, text);
+
 create or replace function public.upsert_cms_page(
   p_slug text, p_title text, p_meta_description text, p_og_image_url text,
   p_body_html text, p_body_json jsonb, p_status text,
@@ -108,6 +118,20 @@ end;
 $function$
 ;
 
+-- Dropping and recreating reset this function's ACL, and a freshly created
+-- function gets EXECUTE for PUBLIC by default — plus anon and authenticated
+-- from Supabase's defaults. The pre-existing grant on this WRITE RPC was
+-- authenticated + service_role only. The body self-gates on is_cms_operator()
+-- so a wider grant is not exploitable, but "no anon on a write RPC" is a
+-- property this schema has been audited against, and it should not erode
+-- silently as a side effect of widening a signature.
+revoke execute on function public.upsert_cms_page(
+  text, text, text, text, text, jsonb, text, text, text, text, boolean, boolean,
+  text, text, text, text, jsonb) from public, anon;
+grant execute on function public.upsert_cms_page(
+  text, text, text, text, text, jsonb, text, text, text, text, boolean, boolean,
+  text, text, text, text, jsonb) to authenticated, service_role;
+
 -- get_cms_page's return type widens, so it must be dropped and recreated.
 drop function if exists public.get_cms_page(text);
 
@@ -133,4 +157,10 @@ as $function$
 $function$
 ;
 
+-- DROP reset this function's ACL, and CREATE hands EXECUTE to PUBLIC by default.
+-- The pre-existing grant was anon/authenticated/service_role with PUBLIC revoked,
+-- so the revoke has to be restated or the drop-and-recreate silently widens it.
+-- Not a leak either way — the function returns a draft only to a CMS operator —
+-- but a SECURITY DEFINER function should never quietly gain callers.
+revoke execute on function public.get_cms_page(text) from public;
 grant execute on function public.get_cms_page(text) to anon, authenticated, service_role;
