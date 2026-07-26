@@ -70,7 +70,7 @@ The direct-answer paragraph immediately after the `<h1>`. This is what search en
 **Interfaces:**
 - Produces: `QuickAnswerBlock = { id: BlockId; type: "quickAnswer"; text: string }`; component `QuickAnswer({ block }: { block: QuickAnswerBlock })`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Append to `src/components/cms/BlockRenderer.test.tsx`:
 
@@ -94,12 +94,12 @@ it("renders quickAnswer as a single real paragraph", () => {
 });
 ```
 
-- [ ] **Step 2: Run it and confirm it fails**
+- [x] **Step 2: Run it and confirm it fails**
 
 Run: `npx vitest run src/components/cms/BlockRenderer.test.tsx`
 Expected: FAIL — TypeScript rejects `"quickAnswer"` as a block type.
 
-- [ ] **Step 3: Add the type**
+- [x] **Step 3: Add the type**
 
 In `src/lib/cms/blocks/types.ts`, add above the `Block` union:
 
@@ -110,7 +110,7 @@ export type QuickAnswerBlock = { id: BlockId; type: "quickAnswer"; text: string 
 
 Add `| QuickAnswerBlock` to the `Block` union and `"quickAnswer",` to `BLOCK_TYPES`.
 
-- [ ] **Step 4: Write the renderer**
+- [x] **Step 4: Write the renderer**
 
 Create `src/components/cms/blocks/QuickAnswer.tsx`:
 
@@ -136,7 +136,7 @@ export function QuickAnswer({ block }: { block: QuickAnswerBlock }) {
 }
 ```
 
-- [ ] **Step 5: Wire the renderer**
+- [x] **Step 5: Wire the renderer**
 
 In `src/components/cms/BlockRenderer.tsx`, import `QuickAnswer` and add to `BlockSwitch`:
 
@@ -145,7 +145,7 @@ In `src/components/cms/BlockRenderer.tsx`, import `QuickAnswer` and add to `Bloc
       return <QuickAnswer block={block} />;
 ```
 
-- [ ] **Step 6: Add the sanitiser branch**
+- [x] **Step 6: Add the sanitiser branch**
 
 In `sanitizeBlock`'s switch in `src/lib/cms/blocks/sanitizeBlocks.ts`:
 
@@ -158,7 +158,7 @@ In `sanitizeBlock`'s switch in `src/lib/cms/blocks/sanitizeBlocks.ts`:
     }
 ```
 
-- [ ] **Step 7: Add the registry entry**
+- [x] **Step 7: Add the registry entry**
 
 In `BLOCK_REGISTRY` in `src/lib/cms/blocks/registry.ts` (import `QuickAnswerBlock` from `./types`):
 
@@ -182,12 +182,12 @@ In `BLOCK_REGISTRY` in `src/lib/cms/blocks/registry.ts` (import `QuickAnswerBloc
 
 Add `"quickAnswer"` **first** in the `BLOCK_MENU` array — it belongs at the top of a page and the menu order should say so.
 
-- [ ] **Step 8: Run tests**
+- [x] **Step 8: Run tests**
 
 Run: `npx vitest run src/components/cms/BlockRenderer.test.tsx && npx tsc --noEmit`
 Expected: PASS.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add src/lib/cms/blocks src/components/cms

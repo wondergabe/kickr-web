@@ -145,3 +145,21 @@ describe("BlockRenderer", () => {
     }
   });
 });
+
+it("renders quickAnswer as a single real paragraph", () => {
+  const { container } = render(
+    <BlockRenderer
+      blocks={[
+        {
+          id: "qa1",
+          type: "quickAnswer",
+          text: "Indoor pickup soccer in Denver runs year-round, most nights from 6pm.",
+        },
+      ]}
+    />,
+  );
+  const paras = container.querySelectorAll("p");
+  expect(paras).toHaveLength(1);
+  expect(paras[0].textContent).toContain("year-round");
+  expect(container.querySelectorAll("h1")).toHaveLength(0);
+});

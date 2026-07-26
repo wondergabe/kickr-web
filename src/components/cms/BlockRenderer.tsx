@@ -1,3 +1,4 @@
+import { QuickAnswer } from "./blocks/QuickAnswer";
 import { Hero } from "./blocks/Hero";
 import { RichText } from "./blocks/RichText";
 import { FeatureGrid } from "./blocks/FeatureGrid";
@@ -16,6 +17,8 @@ import type { Block } from "@/lib/cms/blocks/types";
  */
 function BlockSwitch({ block }: { block: Block }) {
   switch (block.type) {
+    case "quickAnswer":
+      return <QuickAnswer block={block} />;
     case "hero":
       return <Hero block={block} />;
     case "richText":

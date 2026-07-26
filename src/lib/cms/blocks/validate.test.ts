@@ -7,6 +7,20 @@ import { BLOCK_TYPES, type Block } from "./types";
 /** Realistic editor states — what an operator's half-filled block looks like. */
 const cases: { name: string; block: Block; renderable: boolean }[] = [
   {
+    name: "quickAnswer with an answer",
+    block: {
+      id: "qa1",
+      type: "quickAnswer",
+      text: "Indoor pickup soccer in Denver runs year-round, most nights from 6pm.",
+    },
+    renderable: true,
+  },
+  {
+    name: "quickAnswer with only whitespace",
+    block: { id: "qa2", type: "quickAnswer", text: "   " },
+    renderable: false,
+  },
+  {
     name: "hero with a heading",
     block: { id: "1", type: "hero", heading: "Play tonight", align: "left" },
     renderable: true,

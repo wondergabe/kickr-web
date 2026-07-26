@@ -10,6 +10,7 @@ import {
   newBlockId,
   type Block,
   type BlockType,
+  type QuickAnswerBlock,
   type FeatureGridBlock,
   type FaqBlock,
   type HeroBlock,
@@ -81,6 +82,22 @@ function stripTags(html: string): string {
 }
 
 export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
+  quickAnswer: {
+    label: "Quick answer",
+    blurb: "The one-paragraph answer search engines quote. Put it first.",
+    defaults: (): QuickAnswerBlock => ({ id: newBlockId(), type: "quickAnswer", text: "" }),
+    fields: [
+      {
+        key: "text",
+        kind: "textarea",
+        label: "The answer, in one or two plain sentences",
+        rows: 3,
+        placeholder: "Indoor pickup soccer in Denver runs year-round, most nights from 6pm.",
+      },
+    ],
+    summary: (b) => preview((b as QuickAnswerBlock).text, "No answer yet"),
+  },
+
   hero: {
     label: "Hero",
     blurb: "Big opening statement with one button.",
@@ -260,6 +277,7 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
 
 /** Add-block menu order — how often an operator reaches for each one. */
 export const BLOCK_ORDER = [
+  "quickAnswer",
   "hero",
   "richText",
   "featureGrid",

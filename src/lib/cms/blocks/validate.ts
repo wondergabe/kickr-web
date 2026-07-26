@@ -52,6 +52,10 @@ export function blockProblems(block: Block): string[] {
   };
 
   switch (block.type) {
+    case "quickAnswer":
+      // An empty callout is a visual dead band and an extraction miss.
+      if (!block.text.trim()) problems.push("has an answer");
+      break;
     case "hero":
       if (!block.heading.trim()) problems.push("has a heading");
       break;

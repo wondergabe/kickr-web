@@ -65,7 +65,11 @@ export type FaqBlock = {
   items: { q: string; a: string }[];
 };
 
+/** The direct answer, in prose, that search and AI engines quote verbatim. */
+export type QuickAnswerBlock = { id: BlockId; type: "quickAnswer"; text: string };
+
 export type Block =
+  | QuickAnswerBlock
   | RichTextBlock
   | HeroBlock
   | FeatureGridBlock
@@ -76,6 +80,7 @@ export type Block =
 export type BlockType = Block["type"];
 
 export const BLOCK_TYPES = [
+  "quickAnswer",
   "hero",
   "richText",
   "featureGrid",

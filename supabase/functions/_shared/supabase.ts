@@ -13,6 +13,15 @@ export const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+/** Logs provider/internal details while returning a stable public error. */
+export function internalError(context: string, error: unknown): Response {
+  console.error(`[edge:${context}]`, error);
+  return new Response(JSON.stringify({ error: "Internal server error." }), {
+    status: 500,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
 /** Service-role client — bypasses RLS. Use only for trusted, verified writes. */
 export function serviceClient(): SupabaseClient {
   return createClient(
