@@ -88,7 +88,11 @@ export function PageForm({ page }: { page?: CmsPage }) {
       <form action={action} className="space-y-4">
         <input type="hidden" name="bodyHtml" value={usingBuilder ? "" : bodyHtml} />
         <input type="hidden" name="bodyJson" value={JSON.stringify(usingBuilder ? blocks : [])} />
-        <input type="hidden" name="status" value={status} />
+        {/* No hidden status field: the two submit buttons carry their own
+            `name="status"`, so the value is whatever was actually clicked.
+            Routing it through state instead sent the PREVIOUS status, because
+            the form submits during the click event and React re-renders after
+            it — the first Publish click on a new page saved a draft. */}
         {/* Template marking has no UI until Stage E, but a save must round-trip
             it — an absent field would quietly un-mark an existing template. */}
         <input type="hidden" name="isTemplate" value={page?.isTemplate ? "on" : ""} />
@@ -247,8 +251,12 @@ export function PageForm({ page }: { page?: CmsPage }) {
         />
 
         <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-4">
+          {/* onClick only updates the "Saved ✓ · live/draft" label; the
+              submitted value comes from name/value above it. */}
           <Button
             type="submit"
+            name="status"
+            value="published"
             disabled={pending || !!problem}
             onClick={() => setStatus("published")}
           >
@@ -256,6 +264,8 @@ export function PageForm({ page }: { page?: CmsPage }) {
           </Button>
           <Button
             type="submit"
+            name="status"
+            value="draft"
             variant="secondary"
             disabled={pending || !!problem}
             onClick={() => setStatus("draft")}
