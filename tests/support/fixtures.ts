@@ -73,6 +73,42 @@ export async function seedPortalFixture(): Promise<PortalFixture> {
   };
 }
 
+export interface CmsRoleFixture {
+  cmsOperator: TestUser;
+  portalOperator: TestUser;
+  cleanup: () => Promise<void>;
+}
+
+/**
+ * Seeds one CMS operator and one portal operator — deliberately different users,
+ * so tests can prove the two roles are disjoint in both directions.
+ */
+export async function seedCmsRoleFixture(): Promise<CmsRoleFixture> {
+  const svc = serviceClient();
+
+  const cmsOperator = await createConfirmedUser({ email: uniqueEmail("cmsop") });
+  const portalOperator = await createConfirmedUser({ email: uniqueEmail("portalop") });
+
+  const { error: cmsErr } = await svc
+    .from("cms_operators")
+    .insert({ user_id: cmsOperator.id });
+  if (cmsErr) throw new Error(`seed cms operator failed: ${cmsErr.message}`);
+
+  const { error: portalErr } = await svc
+    .from("portal_operators")
+    .insert({ user_id: portalOperator.id });
+  if (portalErr) throw new Error(`seed portal operator failed: ${portalErr.message}`);
+
+  return {
+    cmsOperator,
+    portalOperator,
+    cleanup: async () => {
+      // Users cascade to cms_operators / portal_operators.
+      await Promise.all([deleteUser(cmsOperator.id), deleteUser(portalOperator.id)]);
+    },
+  };
+}
+
 export interface HostMatchEnv {
   host: TestUser;
   otherHost: TestUser;
