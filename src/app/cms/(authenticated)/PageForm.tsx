@@ -6,12 +6,14 @@ import { savePageAction, deletePageAction, type CmsFormState } from "./actions";
 import { BlockEditor } from "./BlockEditor";
 import { SeoPanel } from "./SeoPanel";
 import { Editor } from "./Editor";
-import { inputCls } from "./controls";
+import { CodePanes, CodePreview } from "./CodePanes";
+import { inputCls, Segmented } from "./controls";
 import { Button } from "@/components/ui/Button";
 import { slugProblem, slugify } from "@/lib/cms/slug";
 import { newBlockId, type Block } from "@/lib/cms/blocks/types";
 import { isRenderable } from "@/lib/cms/blocks/validate";
-import type { CmsPage } from "@/lib/db/cms";
+import { parseJsonLd, jsonLdTypes } from "@/lib/cms/jsonLd";
+import type { CmsPage, CmsPageType } from "@/lib/db/cms";
 
 const initial: CmsFormState = {};
 
@@ -28,11 +30,26 @@ export function PageForm({ page }: { page?: CmsPage }) {
   const [bodyHtml, setBodyHtml] = useState(page?.bodyHtml ?? "");
   const [blocks, setBlocks] = useState<Block[]>(page?.bodyJson ?? []);
   const [status, setStatus] = useState(page?.status ?? "draft");
+  const [pageType, setPageType] = useState<CmsPageType>(page?.pageType ?? "page");
+  const [headline, setHeadline] = useState(page?.headline ?? "");
+  const [pageCss, setPageCss] = useState(page?.pageCss ?? "");
+  const [pageJs, setPageJs] = useState(page?.pageJs ?? "");
+  const [jsonLdText, setJsonLdText] = useState(
+    page?.jsonLd == null ? "" : JSON.stringify(page.jsonLd, null, 2),
+  );
+  const [codeView, setCodeView] = useState<"edit" | "preview">("edit");
 
   // New pages are built from blocks. A page written before the builder keeps its
   // single-body editor until the operator chooses to convert it — silently
   // re-housing someone's existing page is not ours to do.
   const [usingBuilder, setUsingBuilder] = useState(isNew || (page?.bodyJson.length ?? 0) > 0);
+
+  // A page is a code page when its body is empty (new) or exactly one HTML
+  // block. Anything else is a block page and opens in the block editor.
+  const codeMode =
+    blocks.length === 0 || (blocks.length === 1 && blocks[0].type === "customHtml");
+  const codeHtml = blocks[0]?.type === "customHtml" ? blocks[0].html : "";
+  const parsedLd = parseJsonLd(jsonLdText);
 
   const convertToBlocks = useCallback(() => {
     const html = bodyHtml.trim();
@@ -58,8 +75,24 @@ export function PageForm({ page }: { page?: CmsPage }) {
         ogImageUrl,
         blocks,
         usingBuilder ? "" : bodyHtml,
+        headline,
+        pageCss,
+        pageJs,
+        jsonLdText,
       ]),
-    [title, slug, metaDescription, ogImageUrl, blocks, usingBuilder, bodyHtml],
+    [
+      title,
+      slug,
+      metaDescription,
+      ogImageUrl,
+      blocks,
+      usingBuilder,
+      bodyHtml,
+      headline,
+      pageCss,
+      pageJs,
+      jsonLdText,
+    ],
   );
   // Re-baseline the moment a save result arrives, and only then — adjusting
   // state during render rather than in an effect, so "Unsaved changes" is never
@@ -88,6 +121,10 @@ export function PageForm({ page }: { page?: CmsPage }) {
       <form action={action} className="space-y-4">
         <input type="hidden" name="bodyHtml" value={usingBuilder ? "" : bodyHtml} />
         <input type="hidden" name="bodyJson" value={JSON.stringify(usingBuilder ? blocks : [])} />
+        <input type="hidden" name="headline" value={headline} />
+        <input type="hidden" name="pageCss" value={pageCss} />
+        <input type="hidden" name="pageJs" value={pageJs} />
+        <input type="hidden" name="jsonLd" value={jsonLdText} />
         {/* No hidden status field: the two submit buttons carry their own
             `name="status"`, so the value is whatever was actually clicked.
             Routing it through state instead sent the PREVIOUS status, because
@@ -107,6 +144,21 @@ export function PageForm({ page }: { page?: CmsPage }) {
             required
             className={`${inputCls} mt-1`}
           />
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-muted" htmlFor="headline">
+            Headline — the H1 on the page
+          </label>
+          <input
+            id="headline"
+            className={`${inputCls} mt-1`}
+            value={headline}
+            onChange={(e) => setHeadline(e.target.value)}
+          />
+          <p className="mt-1 text-xs text-secondary">
+            Leave blank to reuse the title above. The title is what search results show.
+          </p>
         </div>
 
         <div>
@@ -178,7 +230,8 @@ export function PageForm({ page }: { page?: CmsPage }) {
             <label className="block text-xs font-medium text-muted">Page type</label>
             <select
               name="pageType"
-              defaultValue={page?.pageType ?? "page"}
+              value={pageType}
+              onChange={(e) => setPageType(e.target.value as CmsPageType)}
               className={`${inputCls} mt-1`}
             >
               <option value="page">Standalone page</option>
@@ -216,7 +269,45 @@ export function PageForm({ page }: { page?: CmsPage }) {
           <label className="block text-xs font-medium text-muted">Page</label>
           <div className="mt-1">
             {usingBuilder ? (
-              <BlockEditor initialBlocks={blocks} title={title} onChange={setBlocks} />
+              codeMode ? (
+                <div className="space-y-3">
+                  <Segmented
+                    label="Editor mode"
+                    value={codeView}
+                    onChange={setCodeView}
+                    options={[
+                      { value: "edit", label: "Edit" },
+                      { value: "preview", label: "Preview" },
+                    ]}
+                  />
+                  {codeView === "edit" ? (
+                    <CodePanes
+                      html={codeHtml}
+                      css={pageCss}
+                      js={pageJs}
+                      jsonLd={jsonLdText}
+                      onChange={(field, value) => {
+                        if (field === "css") setPageCss(value);
+                        else if (field === "js") setPageJs(value);
+                        else if (field === "jsonLd") setJsonLdText(value);
+                        // Functional form: the closure form has already lost a
+                        // block in this codebase when two edits landed in one
+                        // React batch.
+                        else
+                          setBlocks((prev) =>
+                            prev.length === 1 && prev[0].type === "customHtml"
+                              ? [{ ...prev[0], html: value }]
+                              : [{ id: newBlockId(), type: "customHtml", html: value, css: "" }],
+                          );
+                      }}
+                    />
+                  ) : (
+                    <CodePreview slug={slug || "preview"} html={codeHtml} css={pageCss} js={pageJs} />
+                  )}
+                </div>
+              ) : (
+                <BlockEditor initialBlocks={blocks} title={title} onChange={setBlocks} />
+              )
             ) : (
               <div className="space-y-2">
                 <Editor initialHtml={page?.bodyHtml ?? ""} onChange={setBodyHtml} />
@@ -248,6 +339,8 @@ export function PageForm({ page }: { page?: CmsPage }) {
           metaDescription={metaDescription}
           ogImageUrl={ogImageUrl}
           blocks={usingBuilder ? blocks : []}
+          jsonLdTypes={parsedLd.ok ? jsonLdTypes(parsedLd.value) : []}
+          pageType={pageType}
         />
 
         <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-4">

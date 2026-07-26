@@ -11,6 +11,7 @@ import {
 } from "@/lib/cms/blocks/sanitizeBlocks";
 import { slugProblem } from "@/lib/cms/slug";
 import { runSeoChecks } from "@/lib/cms/seo/checks";
+import { parseJsonLd, jsonLdTypes } from "@/lib/cms/jsonLd";
 
 export type CmsFormState = { ok?: boolean; error?: string; slug?: string };
 
@@ -50,12 +51,19 @@ export async function savePageAction(
   const noindex = formData.get("noindex") === "on";
   const isTemplate = formData.get("isTemplate") === "on";
   const templateLabel = String(formData.get("templateLabel") ?? "");
+  const headline = String(formData.get("headline") ?? "");
+  const pageCss = String(formData.get("pageCss") ?? "");
+  const pageJs = String(formData.get("pageJs") ?? "");
+  const parsedJsonLd = parseJsonLd(String(formData.get("jsonLd") ?? ""));
 
   const problem = slugProblem(slug);
   if (problem) return { error: problem };
   if (status !== "draft" && status !== "published") {
     return { error: "Invalid status." };
   }
+  if (!parsedJsonLd.ok) return { error: `JSON-LD: ${parsedJsonLd.error}` };
+  if (pageCss.length > 40000) return { error: "Page CSS must be 40000 characters or fewer." };
+  if (pageJs.length > 40000) return { error: "Page JavaScript must be 40000 characters or fewer." };
 
   // The panel is advice; this is the gate. A client that skipped the warnings —
   // or never ran them — still can't publish a page with a broken outline.
@@ -71,6 +79,8 @@ export async function savePageAction(
       metaDescription,
       ogImageUrl,
       blocks: parseBlocksAsAuthored(rawBodyJson),
+      pageType,
+      jsonLdTypes: jsonLdTypes(parsedJsonLd.value),
     }).filter((c) => c.severity === "error");
     if (blocking.length > 0) {
       return { error: blocking.map((c) => c.message).join(" ") };
@@ -82,9 +92,7 @@ export async function savePageAction(
     await upsertPage(supabase, {
       slug, title, metaDescription, ogImageUrl, bodyHtml, bodyJson, status,
       pageType, authorName, canonicalUrl, noindex, isTemplate, templateLabel,
-      // Code-page fields: this form doesn't collect them yet. Task 5 wires the
-      // real values through from the editor.
-      headline: "", pageCss: "", pageJs: "", jsonLd: null,
+      headline, pageCss, pageJs, jsonLd: parsedJsonLd.value,
     });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not save." };

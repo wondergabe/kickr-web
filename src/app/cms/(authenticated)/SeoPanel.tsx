@@ -13,15 +13,21 @@ export function SeoPanel({
   metaDescription,
   ogImageUrl,
   blocks,
+  jsonLdTypes,
+  pageType,
 }: {
   title: string;
   metaDescription: string;
   ogImageUrl: string;
   blocks: Block[];
+  /** The operator's own JSON-LD @types — feeds the duplicate-graph warning. */
+  jsonLdTypes?: string[];
+  /** Gates whether Article is counted among what the route already emits. */
+  pageType?: "page" | "article";
 }) {
   const checks = useMemo(
-    () => runSeoChecks({ title, metaDescription, ogImageUrl, blocks }),
-    [title, metaDescription, ogImageUrl, blocks],
+    () => runSeoChecks({ title, metaDescription, ogImageUrl, blocks, jsonLdTypes, pageType }),
+    [title, metaDescription, ogImageUrl, blocks, jsonLdTypes, pageType],
   );
 
   const errors = checks.filter((c) => c.severity === "error");
