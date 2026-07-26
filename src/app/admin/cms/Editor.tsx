@@ -8,6 +8,7 @@ import Link from "@tiptap/extension-link";
 import { Callout, CtaButton } from "./extensions";
 import { CmsProse } from "@/components/cms/CmsProse";
 import { uploadCmsMedia, UPLOAD_FAILED } from "./upload";
+import { Segmented } from "./controls";
 
 /** Toolbar button. `active` reflects the current selection's marks/nodes. */
 function TBtn({
@@ -206,12 +207,6 @@ export function Editor({
     );
   }
 
-  const segBtn = (active: boolean) =>
-    [
-      "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-      active ? "bg-brand text-white" : "text-muted hover:text-foreground",
-    ].join(" ");
-
   return (
     <div className="overflow-hidden rounded-card border border-border bg-card">
       {/* Sticky control bar: formatting (edit mode) + edit/preview switch. */}
@@ -231,28 +226,26 @@ export function Editor({
             onAddButton={addButton}
           />
         ) : (
-          <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
-            <button type="button" className={segBtn(device === "mobile")} onClick={() => setDevice("mobile")}>
-              Mobile
-            </button>
-            <button type="button" className={segBtn(device === "desktop")} onClick={() => setDevice("desktop")}>
-              Desktop
-            </button>
-          </div>
+          <Segmented
+            label="Preview width"
+            value={device}
+            onChange={setDevice}
+            options={[
+              { value: "mobile", label: "Mobile" },
+              { value: "desktop", label: "Desktop" },
+            ]}
+          />
         )}
         {!compact && (
-          <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
-            <button type="button" className={segBtn(mode === "edit")} onClick={() => setMode("edit")}>
-              Edit
-            </button>
-            <button
-              type="button"
-              className={segBtn(mode === "preview")}
-              onClick={() => setMode("preview")}
-            >
-              Preview
-            </button>
-          </div>
+          <Segmented
+            label="Editor mode"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "edit", label: "Edit" },
+              { value: "preview", label: "Preview" },
+            ]}
+          />
         )}
       </div>
 

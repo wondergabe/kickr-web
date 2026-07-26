@@ -1,18 +1,18 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useState } from "react";
+import { useActionState, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { savePageAction, deletePageAction, type CmsFormState } from "./actions";
 import { BlockEditor } from "./BlockEditor";
 import { Editor } from "./Editor";
+import { inputCls } from "./controls";
 import { Button } from "@/components/ui/Button";
 import { slugProblem, slugify } from "@/lib/cms/slug";
-import type { Block } from "@/lib/cms/blocks/types";
+import { newBlockId, type Block } from "@/lib/cms/blocks/types";
+import { isRenderable } from "@/lib/cms/blocks/validate";
 import type { CmsPage } from "@/lib/db/cms";
 
 const initial: CmsFormState = {};
-const inputCls =
-  "w-full rounded-lg border border-border bg-background/60 px-3 py-2 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30";
 
 export function PageForm({ page }: { page?: CmsPage }) {
   const isNew = !page;
@@ -32,7 +32,7 @@ export function PageForm({ page }: { page?: CmsPage }) {
 
   const convertToBlocks = useCallback(() => {
     const html = bodyHtml.trim();
-    setBlocks(html ? [{ id: crypto.randomUUID(), type: "richText", html }] : []);
+    setBlocks(html ? [{ id: newBlockId(), type: "richText", html }] : []);
     setUsingBuilder(true);
   }, [bodyHtml]);
 
@@ -43,8 +43,33 @@ export function PageForm({ page }: { page?: CmsPage }) {
     }
   }, [isNew, state, router]);
 
+  // Everything the form would send, as one string — the cheapest honest answer
+  // to "has anything changed since the last save?".
+  const snapshot = useMemo(
+    () => JSON.stringify([title, slug, blocks, usingBuilder ? "" : bodyHtml]),
+    [title, slug, blocks, usingBuilder, bodyHtml],
+  );
+  // Re-baseline the moment a save result arrives, and only then — adjusting
+  // state during render rather than in an effect, so "Unsaved changes" is never
+  // briefly wrong on the frame after a save.
+  const [lastSave, setLastSave] = useState({ state, snapshot });
+  if (lastSave.state !== state) {
+    setLastSave({ state, snapshot: state.ok ? snapshot : lastSave.snapshot });
+  }
+  const dirty = snapshot !== lastSave.snapshot;
+
+  // Closing the tab mid-edit loses the page — the browser's own prompt is the
+  // only thing that can interrupt that, and it only fires if we ask.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
   const problem = slug ? slugProblem(slug) : null;
   const publicHref = `/${slug}`;
+  const incomplete = usingBuilder ? blocks.filter((b) => !isRenderable(b)).length : 0;
 
   return (
     <div className="space-y-6">
@@ -148,6 +173,15 @@ export function PageForm({ page }: { page?: CmsPage }) {
           </div>
         </div>
 
+        {incomplete > 0 && (
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            {incomplete} block{incomplete === 1 ? "" : "s"} still need
+            {incomplete === 1 ? "s" : ""} filling in — open the ones marked{" "}
+            <span className="font-semibold">Incomplete</span> above. Saving now would drop{" "}
+            {incomplete === 1 ? "it" : "them"}.
+          </p>
+        )}
+
         <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-4">
           <Button
             type="submit"
@@ -169,10 +203,14 @@ export function PageForm({ page }: { page?: CmsPage }) {
               {state.error}
             </span>
           )}
-          {!pending && state.ok && (
+          {/* Once you type again, "Saved ✓" is a lie — say what's true now. */}
+          {!pending && state.ok && !dirty && (
             <span role="status" className="text-sm font-medium text-brand-600">
               Saved ✓ {status === "published" ? "· live" : "· draft"}
             </span>
+          )}
+          {!pending && dirty && (
+            <span className="text-sm text-secondary">Unsaved changes</span>
           )}
         </div>
       </form>
@@ -185,6 +223,12 @@ export function PageForm({ page }: { page?: CmsPage }) {
             variant="ghost"
             size="sm"
             className="text-muted hover:text-red-700"
+            // Deleting a published page breaks its live URL — no undo, so ask.
+            onClick={(e) => {
+              if (!window.confirm(`Delete "${page.title}"? This can't be undone.`)) {
+                e.preventDefault();
+              }
+            }}
           >
             Delete this page
           </Button>

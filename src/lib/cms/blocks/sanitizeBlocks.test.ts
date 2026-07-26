@@ -1,10 +1,6 @@
 import { describe, it, expect } from "vitest";
-import {
-  sanitizeBlocks,
-  parseAndSanitizeBlocks,
-  safeHref,
-  safeImageUrl,
-} from "./sanitizeBlocks";
+import { sanitizeBlocks, parseAndSanitizeBlocks } from "./sanitizeBlocks";
+import { safeHref, safeImageUrl } from "./validate";
 
 describe("safeHref", () => {
   it("keeps internal paths, http(s) URLs and mailto:", () => {
