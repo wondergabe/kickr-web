@@ -7,6 +7,10 @@ const { updateSession } = vi.hoisted(() => ({ updateSession: vi.fn() }));
 vi.mock("@/lib/supabase/proxy", () => ({ updateSession }));
 
 import { proxy, config } from "./proxy";
+import { issueGateCookie, CMS_GATE_COOKIE, CMS_GATE_FIELD } from "@/lib/auth/cmsGate";
+
+const GATE_PASSPHRASE = "test gate passphrase";
+const GATE_SECRET = "test-gate-secret";
 
 const PORTAL_HOST = "portal.getkickr.com";
 const APEX_HOST = "getkickr.com";
@@ -23,7 +27,28 @@ beforeEach(() => {
   updateSession.mockReset();
   // Default: no session (unauthenticated).
   updateSession.mockResolvedValue({ response: NextResponse.next(), user: null });
+  // The CMS host's Layer 1 edge gate is configured by default; the tests that
+  // care about it being absent clear these themselves. The portal, apex and
+  // single-host branches never read them.
+  vi.stubEnv("CMS_GATE_PASSPHRASE", GATE_PASSPHRASE);
+  vi.stubEnv("CMS_GATE_SECRET", GATE_SECRET);
 });
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+/**
+ * A CMS-host request that has already cleared Layer 1. Every assertion about
+ * what the CMS host does *behind* the gate needs one of these — an ungated
+ * request never gets that far, which is the point of the gate.
+ */
+async function cmsReq(path: string, host = "cms.getkickr.com") {
+  const cookie = await issueGateCookie(GATE_SECRET, Date.now());
+  return new NextRequest(new URL(`https://${host}${path}`), {
+    headers: { host, cookie: `${CMS_GATE_COOKIE}=${cookie}` },
+  });
+}
 
 describe("proxy — single-host mode (previews / dev)", () => {
   it("redirects an unauthenticated visitor from /admin/* to /login with returnTo", async () => {
@@ -121,9 +146,9 @@ describe("proxy — marketing apex", () => {
 
 const CMS_HOST = "cms.getkickr.com";
 
-describe("proxy — CMS host", () => {
+describe("proxy — CMS host (behind Layer 1)", () => {
   it("redirects an unauthenticated visitor to the CMS login with returnTo", async () => {
-    const res = await proxy(req("/cms", CMS_HOST));
+    const res = await proxy(await cmsReq("/cms"));
     expect(res.status).toBe(307);
     const loc = new URL(res.headers.get("location")!);
     expect(loc.host).toBe(CMS_HOST);
@@ -132,20 +157,136 @@ describe("proxy — CMS host", () => {
   });
 
   it("serves the CMS login itself without a session", async () => {
-    const res = await proxy(req("/cms/login", CMS_HOST));
+    const res = await proxy(await cmsReq("/cms/login"));
     expect(res.status).toBe(200);
   });
 
   it("sends marketing paths back to the apex", async () => {
-    const res = await proxy(req("/facilities", CMS_HOST));
+    const res = await proxy(await cmsReq("/facilities"));
     expect(res.status).toBe(307);
     expect(new URL(res.headers.get("location")!).host).toBe("getkickr.com");
   });
 
   it("sends portal paths back to the apex", async () => {
-    const res = await proxy(req("/admin", CMS_HOST));
+    const res = await proxy(await cmsReq("/admin"));
     expect(res.status).toBe(307);
     expect(new URL(res.headers.get("location")!).host).toBe("getkickr.com");
+  });
+});
+
+/*
+ * Layer 1 — the edge passphrase gate (Appendix A of the isolation spec), which
+ * stands in for Vercel Password Protection on the Hobby plan. It sits in front
+ * of EVERYTHING on the CMS host, including the CMS login page itself.
+ */
+describe("proxy — CMS host Layer 1 edge gate", () => {
+  function gateReq(path: string, cookie?: string) {
+    return new NextRequest(new URL(`https://${CMS_HOST}${path}`), {
+      headers: cookie
+        ? { host: CMS_HOST, cookie: `${CMS_GATE_COOKIE}=${cookie}` }
+        : { host: CMS_HOST },
+    });
+  }
+
+  function postReq(path: string, passphrase: string) {
+    const body = new URLSearchParams({ [CMS_GATE_FIELD]: passphrase });
+    return new NextRequest(new URL(`https://${CMS_HOST}${path}`), {
+      method: "POST",
+      headers: {
+        host: CMS_HOST,
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: body.toString(),
+    });
+  }
+
+  it("serves the passphrase form instead of the CMS when there is no cookie", async () => {
+    const res = await proxy(gateReq("/cms"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/html");
+    await expect(res.text()).resolves.toContain(CMS_GATE_FIELD);
+  });
+
+  // The whole point of a layer in FRONT: an ungated request must never reach
+  // the session lookup, let alone the application.
+  it("does not consult Supabase for an ungated request", async () => {
+    await proxy(gateReq("/cms"));
+    expect(updateSession).not.toHaveBeenCalled();
+  });
+
+  it("gates the CMS login page too — Layer 1 is in front of Layer 2", async () => {
+    const res = await proxy(gateReq("/cms/login"));
+    expect(res.status).toBe(200);
+    await expect(res.text()).resolves.toContain(CMS_GATE_FIELD);
+    expect(updateSession).not.toHaveBeenCalled();
+  });
+
+  it("never sets a cookie for a wrong passphrase", async () => {
+    const res = await proxy(postReq("/cms", "not the passphrase"));
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(updateSession).not.toHaveBeenCalled();
+  });
+
+  it("does not echo the submitted passphrase back into the page", async () => {
+    const secretish = "hunter2-should-not-appear";
+    const res = await proxy(postReq("/cms", secretish));
+    await expect(res.text()).resolves.not.toContain(secretish);
+  });
+
+  it("issues a hardened cookie for the correct passphrase and redirects", async () => {
+    const res = await proxy(postReq("/cms/pages", GATE_PASSPHRASE));
+    expect(res.status).toBe(303);
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/cms/pages");
+
+    const setCookie = res.headers.get("set-cookie")!;
+    expect(setCookie).toContain(`${CMS_GATE_COOKIE}=`);
+    expect(setCookie).toContain("HttpOnly");
+    expect(setCookie).toContain("Secure");
+    expect(setCookie).toContain("SameSite=lax");
+  });
+
+  it("lets a valid cookie through to the session layer", async () => {
+    const cookie = await issueGateCookie(GATE_SECRET, Date.now());
+    await proxy(gateReq("/cms", cookie));
+    expect(updateSession).toHaveBeenCalled();
+  });
+
+  it("rejects a cookie signed with a rotated-away secret", async () => {
+    const cookie = await issueGateCookie("the-old-secret", Date.now());
+    const res = await proxy(gateReq("/cms", cookie));
+    expect(res.status).toBe(200);
+    await expect(res.text()).resolves.toContain(CMS_GATE_FIELD);
+    expect(updateSession).not.toHaveBeenCalled();
+  });
+
+  it("rejects an expired cookie", async () => {
+    const cookie = await issueGateCookie(GATE_SECRET, Date.now() - 8 * 864e5);
+    const res = await proxy(gateReq("/cms", cookie));
+    expect(res.status).toBe(200);
+    expect(updateSession).not.toHaveBeenCalled();
+  });
+
+  // Sliding expiry: using the CMS keeps you signed in to Layer 1.
+  it("refreshes the cookie on a gated-through request", async () => {
+    const cookie = await issueGateCookie(GATE_SECRET, Date.now());
+    const res = await proxy(gateReq("/cms/login", cookie));
+    expect(res.headers.get("set-cookie")).toContain(`${CMS_GATE_COOKIE}=`);
+  });
+
+  // A CMS project deployed without its env vars must not silently lose Layer 1.
+  it("fails closed with 503 when the gate is not configured", async () => {
+    vi.stubEnv("CMS_GATE_PASSPHRASE", "");
+    vi.stubEnv("CMS_GATE_SECRET", "");
+    const res = await proxy(gateReq("/cms"));
+    expect(res.status).toBe(503);
+    expect(updateSession).not.toHaveBeenCalled();
+  });
+
+  it("does not gate the portal or apex hosts", async () => {
+    vi.stubEnv("CMS_GATE_PASSPHRASE", "");
+    vi.stubEnv("CMS_GATE_SECRET", "");
+    expect((await proxy(req("/facilities", APEX_HOST))).status).toBe(200);
+    expect((await proxy(req("/admin", PORTAL_HOST))).status).toBe(307);
   });
 });
 
@@ -302,8 +443,18 @@ describe("proxy — empty apex host fails closed instead of self-redirecting", (
     // would otherwise build a redirect whose `url.host = ""` assignment is
     // silently ignored by the WHATWG URL setter, sending the visitor right
     // back to the same URL instead of bouncing to the apex.
-    const res = await proxy(req("/games", "cms."));
+    //
+    // Gated, because the off-zone redirect this guards now sits BEHIND Layer 1
+    // — an ungated request is answered by the passphrase form and never gets
+    // far enough to build a redirect at all.
+    const res = await proxy(await cmsReq("/games", "cms."));
     expect(res.status).toBe(404);
+    expect(res.headers.get("location")).toBeNull();
+  });
+
+  it("answers the same host with the gate form when ungated — no loop either way", async () => {
+    const res = await proxy(req("/games", "cms."));
+    expect(res.status).toBe(200);
     expect(res.headers.get("location")).toBeNull();
   });
 });

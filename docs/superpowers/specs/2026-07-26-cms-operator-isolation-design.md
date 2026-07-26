@@ -425,6 +425,20 @@ changes are in play.
 
 ## Appendix A — Layer 1 fallback: proxy gate
 
+**BUILT 2026-07-26.** Step 0 found Password Protection unavailable — it is a Pro
+feature and the Vercel team is on Hobby. Implementation: `src/lib/auth/cmsGate.ts`
+(primitives) and the `cms` branch of `src/proxy.ts` (`cmsEdgeGate`), tested in
+`src/lib/auth/cmsGate.server.test.ts` and `src/proxy.server.test.ts`.
+
+Two deviations from the text below, both deliberate:
+
+- **Constant-time comparison is done on HMACs of the two passphrases**, not on
+  the raw strings. Comparing raw values leaks length through the loop bound even
+  when the loop itself doesn't short-circuit; digests are always 64 hex chars.
+- **The gate fails closed when unconfigured** (503). The spec didn't say what to
+  do with missing env vars, and the alternative — serving the CMS anyway — would
+  silently ship one layer short.
+
 Implement **only** if Step 0 finds Password Protection unavailable.
 
 A gate in `src/proxy.ts`, running on the CMS host before any other logic:

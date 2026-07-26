@@ -263,14 +263,34 @@ a formality — the two orderings fail differently:
 4. **Attach `cms.getkickr.com`** as its domain under **Settings → Domains**,
    add the CNAME at SiteGround (§6), and wait for Vercel to issue the
    certificate.
-5. **Deployment Protection.** Vercel → the new CMS project →
-   **Settings → Deployment Protection**. If **Password Protection** is
-   available on the plan, enable it — this is Layer 1 of the CMS's
-   three-layer gate, and it is a maintained product rather than hand-written
-   authentication code. If it is **not** available, the fallback is
-   Appendix A of `docs/superpowers/specs/2026-07-26-cms-operator-isolation-design.md`
-   (a proxy-enforced edge gate). That is separate work, not part of this
-   runbook — do not attempt it inline here.
+5. **Layer 1 — the edge gate.** Vercel's **Password Protection** is a Pro
+   feature and this account is on **Hobby**, so it is not available. Appendix A
+   of `docs/superpowers/specs/2026-07-26-cms-operator-isolation-design.md` —
+   a proxy-enforced edge gate — **is built** (`src/lib/auth/cmsGate.ts`, wired
+   into the `cms` branch of `src/proxy.ts`). It needs two more environment
+   variables on the **CMS project only**, alongside the Supabase pair in step 3:
+
+   - `CMS_GATE_PASSPHRASE` — what you type to get in
+   - `CMS_GATE_SECRET` — signs the session cookie; never typed by anyone
+
+   Generate the secret rather than inventing it, and don't reuse the
+   passphrase anywhere else:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
+
+   **The gate fails closed.** If either variable is missing or blank, every
+   request to the CMS host answers `503 CMS gate is not configured.` — it will
+   not serve the CMS with Layer 1 absent. If the CMS host returns 503 after a
+   deploy, this is why; check the variables before looking anywhere else.
+
+   To rotate, change either variable. Changing `CMS_GATE_SECRET` invalidates
+   every live gate cookie immediately, which is the revocation lever: pair it
+   with deleting the `cms_operators` row (spec §7).
+
+   Do **not** add these two variables to the `kickr-web` project. It never
+   serves the CMS host, and the CMS zone is already 404'd there.
 6. **Add the redirect URL** from §6 to Supabase Auth before testing sign-in
    on the new project.
 7. **Confirm the CMS project actually works** — sign in at

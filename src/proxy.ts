@@ -9,6 +9,15 @@ import {
   cmsLoginRedirectUrl,
 } from "@/lib/auth/adminGuard";
 import { resolveHostRouting, isPortalPath, isCmsPath } from "@/lib/routing/hosts";
+import {
+  gateConfig,
+  checkPassphrase,
+  issueGateCookie,
+  verifyGateCookie,
+  CMS_GATE_COOKIE,
+  CMS_GATE_FIELD,
+  GATE_TTL_MS,
+} from "@/lib/auth/cmsGate";
 
 /**
  * Proxy — Next.js 16's renamed Middleware (see node_modules/next/dist/docs
@@ -49,6 +58,11 @@ export async function proxy(request: NextRequest) {
   const decodedPathname = decodePathnameSafe(pathname);
 
   if (routing.mode === "cms") {
+    // LAYER 1, before anything else — including the off-zone redirects below,
+    // so an ungated visitor learns nothing about what is or isn't served here.
+    const layer1 = await cmsEdgeGate(request, decodedPathname);
+    if (layer1.challenge) return layer1.challenge;
+
     // Only the CMS zone lives here; everything else belongs to the apex.
     if (decodedPathname !== "/" && !isCmsPath(decodedPathname)) {
       return redirectToHost(request, routing.apexHost);
@@ -57,14 +71,16 @@ export async function proxy(request: NextRequest) {
     const { response, user } = await updateSession(request);
 
     if (gatePath !== CMS_LOGIN_PATH && !user) {
-      return NextResponse.redirect(cmsLoginRedirectUrl(gatePath, request.nextUrl));
+      return layer1.slide(
+        NextResponse.redirect(cmsLoginRedirectUrl(gatePath, request.nextUrl)),
+      );
     }
     if (decodedPathname === "/") {
       const rewrite = NextResponse.rewrite(new URL(DEFAULT_CMS_PATH, request.url));
       response.cookies.getAll().forEach((cookie) => rewrite.cookies.set(cookie));
-      return rewrite;
+      return layer1.slide(rewrite);
     }
-    return response;
+    return layer1.slide(response);
   }
 
   if (routing.mode === "portal") {
@@ -133,6 +149,153 @@ export async function proxy(request: NextRequest) {
     );
   }
   return response;
+}
+
+/** Wrong-passphrase delay. Fixed, not proportional to anything, so a failure
+ *  reveals nothing by how long it took. */
+const GATE_FAIL_DELAY_MS = 500;
+
+type Layer1 =
+  /** Stop here and return this instead — form, redirect-with-cookie, or 503. */
+  | { challenge: NextResponse; slide?: undefined }
+  /** Cleared. `slide` re-stamps the sliding cookie onto whatever we return. */
+  | { challenge: null; slide: (res: NextResponse) => NextResponse };
+
+/**
+ * Layer 1 of the CMS's three-layer gate — the edge passphrase in front of the
+ * entire CMS host (Appendix A of the isolation spec; the Hobby-plan stand-in
+ * for Vercel Password Protection). See src/lib/auth/cmsGate.ts for the
+ * primitives and for why one shared passphrase is the right size here.
+ *
+ * It runs before `updateSession`, so an ungated request costs no Supabase
+ * lookup and reveals nothing about what lives on this host.
+ */
+async function cmsEdgeGate(
+  request: NextRequest,
+  decodedPathname: string,
+): Promise<Layer1> {
+  const config = gateConfig(process.env as Record<string, string | undefined>);
+
+  // Fail CLOSED. A CMS deployment missing its env vars has no Layer 1, and
+  // serving the CMS anyway would silently ship one layer short of the spec.
+  // 503 rather than 404 so the cause is obvious in the Vercel logs.
+  if (!config) {
+    return {
+      challenge: new NextResponse("CMS gate is not configured.", {
+        status: 503,
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      }),
+    };
+  }
+
+  const now = Date.now();
+  const presented = request.cookies.get(CMS_GATE_COOKIE)?.value;
+  if (await verifyGateCookie(presented, config.secret, now)) {
+    const refreshed = await issueGateCookie(config.secret, now);
+    return {
+      challenge: null,
+      slide: (res) => {
+        setGateCookie(res, refreshed);
+        return res;
+      },
+    };
+  }
+
+  if (request.method === "POST") {
+    const submitted = await readGateField(request);
+    if (submitted !== null && (await checkPassphrase(submitted, config.passphrase, config.secret))) {
+      // 303: turn the POST into a GET of the page they were after.
+      const res = NextResponse.redirect(request.nextUrl, 303);
+      setGateCookie(res, await issueGateCookie(config.secret, now));
+      return { challenge: res };
+    }
+    // Generic, fixed-delay failure. The submitted value is never logged and
+    // never reflected into the page.
+    await new Promise((resolve) => setTimeout(resolve, GATE_FAIL_DELAY_MS));
+    return { challenge: gateForm(decodedPathname, true) };
+  }
+
+  return { challenge: gateForm(decodedPathname, false) };
+}
+
+function setGateCookie(res: NextResponse, value: string) {
+  res.cookies.set(CMS_GATE_COOKIE, value, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: GATE_TTL_MS / 1000,
+  });
+}
+
+/** The passphrase field, or null if the body isn't a form we can read. */
+async function readGateField(request: NextRequest): Promise<string | null> {
+  try {
+    const form = await request.formData();
+    const value = form.get(CMS_GATE_FIELD);
+    return typeof value === "string" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Served straight from the proxy rather than as a route: Layer 1 has to stand
+ * in front of the whole application, and a route would itself need excluding
+ * from the gate. Entirely self-contained — no scripts, no external assets,
+ * nothing that could be tampered with before the gate is passed. It carries no
+ * dynamic content at all: `failed` picks between two fixed strings, and the
+ * submitted value is never echoed back.
+ */
+function gateForm(action: string, failed: boolean): NextResponse {
+  const message = failed
+    ? `<p class="err" role="alert">That passphrase is not correct.</p>`
+    : "";
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Restricted</title>
+<style>
+  :root{color-scheme:light dark}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;
+    font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:#0b0b0c;color:#f4f4f5}
+  form{width:min(22rem,90vw);display:grid;gap:.75rem}
+  h1{font-size:1rem;font-weight:600;margin:0 0 .25rem}
+  input{width:100%;box-sizing:border-box;padding:.625rem .75rem;border-radius:.5rem;
+    border:1px solid #3f3f46;background:#18181b;color:inherit;font:inherit}
+  button{padding:.625rem;border:0;border-radius:9999px;background:#f4f4f5;color:#0b0b0c;
+    font:inherit;font-weight:600;cursor:pointer}
+  .err{margin:0;font-size:.875rem;color:#fca5a5}
+</style></head>
+<body><form method="post" action="${escapeAttr(action)}">
+<h1>Restricted</h1>
+${message}
+<input type="password" name="${CMS_GATE_FIELD}" aria-label="Passphrase"
+  autocomplete="current-password" autofocus required>
+<button type="submit">Continue</button>
+</form></body></html>`;
+
+  return new NextResponse(html, {
+    status: 200,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      // Never let a challenge page be cached and replayed to someone else.
+      "cache-control": "no-store, private",
+      "x-robots-tag": "noindex, nofollow",
+    },
+  });
+}
+
+/** The form action is a pathname we classified, not user text — but it reaches
+ *  an HTML attribute, so escape it rather than rely on that staying true. */
+function escapeAttr(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 /**
