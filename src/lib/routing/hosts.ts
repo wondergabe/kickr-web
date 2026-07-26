@@ -12,9 +12,11 @@
 export type HostRouting =
   | { mode: "single" }
   | { mode: "portal"; apexHost: string }
-  | { mode: "apex"; portalHost: string };
+  | { mode: "apex"; portalHost: string }
+  | { mode: "cms"; apexHost: string };
 
 const PORTAL_PREFIX = "portal.";
+const CMS_PREFIX = "cms.";
 
 /** Strip any `:port` suffix and lowercase, so `Portal.Getkickr.com:443` matches. */
 function normalizeHost(host: string): string {
@@ -49,6 +51,10 @@ export function resolveHostRouting(host: string): HostRouting {
   const h = normalizeHost(host);
   if (!h || isNonSplitHost(h)) return { mode: "single" };
 
+  if (h.startsWith(CMS_PREFIX)) {
+    return { mode: "cms", apexHost: h.slice(CMS_PREFIX.length) };
+  }
+
   if (h.startsWith(PORTAL_PREFIX)) {
     return { mode: "portal", apexHost: h.slice(PORTAL_PREFIX.length) };
   }
@@ -70,5 +76,22 @@ export function isPortalPath(pathname: string): boolean {
     pathname.startsWith("/auth/") ||
     pathname === "/admin" ||
     pathname.startsWith("/admin/")
+  );
+}
+
+/**
+ * True for paths that belong to the CMS zone — the surfaces that author the
+ * public website. Served ONLY on the `cms.` host; 404 everywhere else.
+ *
+ * `/cms/login` is a static segment and therefore wins over `/cms/[slug]`, which
+ * means `login` is a reserved CMS page slug. See the test in
+ * `src/proxy.server.test.ts` that pins this.
+ */
+export function isCmsPath(pathname: string): boolean {
+  return (
+    pathname === "/cms" ||
+    pathname.startsWith("/cms/") ||
+    pathname === "/seo" ||
+    pathname.startsWith("/seo/")
   );
 }

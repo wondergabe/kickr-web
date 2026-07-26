@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolveHostRouting, isPortalPath } from "./hosts";
+import { resolveHostRouting, isPortalPath, isCmsPath } from "./hosts";
 
 describe("resolveHostRouting", () => {
   it("classifies the portal subdomain and derives its apex", () => {
@@ -55,5 +55,49 @@ describe("isPortalPath", () => {
     // guards against a prefix false-positive
     expect(isPortalPath("/administrator")).toBe(false);
     expect(isPortalPath("/loginhelp")).toBe(false);
+  });
+});
+
+describe("resolveHostRouting — CMS host", () => {
+  it("classifies the cms subdomain and derives its apex", () => {
+    expect(resolveHostRouting("cms.getkickr.com")).toEqual({
+      mode: "cms",
+      apexHost: "getkickr.com",
+    });
+  });
+
+  it("ignores port and case", () => {
+    expect(resolveHostRouting("CMS.GetKickr.com:443")).toEqual({
+      mode: "cms",
+      apexHost: "getkickr.com",
+    });
+  });
+
+  it("does not match the prefix inside a longer label", () => {
+    expect(resolveHostRouting("notcms.getkickr.com")).toEqual({
+      mode: "apex",
+      portalHost: "portal.notcms.getkickr.com",
+    });
+  });
+
+  it("keeps cms previews single-host", () => {
+    expect(resolveHostRouting("cms.localhost:3210")).toEqual({ mode: "single" });
+  });
+});
+
+describe("isCmsPath", () => {
+  it("matches the CMS and SEO trees and the CMS login", () => {
+    expect(isCmsPath("/cms")).toBe(true);
+    expect(isCmsPath("/cms/some-slug")).toBe(true);
+    expect(isCmsPath("/cms/login")).toBe(true);
+    expect(isCmsPath("/seo")).toBe(true);
+  });
+
+  it("does not match portal or marketing paths", () => {
+    expect(isCmsPath("/admin")).toBe(false);
+    expect(isCmsPath("/admin/cms")).toBe(false);
+    expect(isCmsPath("/login")).toBe(false);
+    expect(isCmsPath("/facilities")).toBe(false);
+    expect(isCmsPath("/")).toBe(false);
   });
 });
