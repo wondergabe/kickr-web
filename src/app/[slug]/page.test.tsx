@@ -34,7 +34,8 @@ vi.mock("@/lib/db/cms", () => ({
   listPublishedPagesSafe: vi.fn(async () => []),
 }));
 
-import CmsStandalonePage from "./page";
+import CmsStandalonePage, { generateMetadata } from "./page";
+import { getPageSafe } from "@/lib/db/cms";
 
 /**
  * Regression test for the ordering bug fixed alongside PageCode/PageScript:
@@ -63,5 +64,39 @@ describe("[slug] route — operator script ordering", () => {
     // `heading` in document order.
     const position = heading!.compareDocumentPosition(operatorScript!);
     expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+/**
+ * The headline/title split's sole guarantee: `headline` is the on-page <h1>
+ * when set, and every page published before the column existed (headline ===
+ * null) must still render its <h1> exactly as before — from `title`. Nothing
+ * else in the suite asserts this fallback.
+ */
+describe("[slug] route — headline fallback", () => {
+  it("renders title as the h1 when headline is null", async () => {
+    vi.mocked(getPageSafe).mockResolvedValueOnce({ ...basePage, headline: null });
+
+    const jsx = await CmsStandalonePage({ params: Promise.resolve({ slug: "guide" }) });
+    const { container } = render(jsx);
+
+    const heading = container.querySelector("h1");
+    expect(heading?.textContent).toBe(basePage.title);
+  });
+
+  it("renders a non-null headline as the h1, while title still drives <title>/metadata", async () => {
+    const withHeadline: CmsPage = { ...basePage, headline: "On-Page Headline" };
+
+    vi.mocked(getPageSafe).mockResolvedValueOnce(withHeadline);
+    const jsx = await CmsStandalonePage({ params: Promise.resolve({ slug: "guide" }) });
+    const { container } = render(jsx);
+
+    const heading = container.querySelector("h1");
+    expect(heading?.textContent).toBe("On-Page Headline");
+    expect(heading?.textContent).not.toBe(withHeadline.title);
+
+    vi.mocked(getPageSafe).mockResolvedValueOnce(withHeadline);
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: "guide" }) });
+    expect(metadata.title).toBe(withHeadline.title);
   });
 });

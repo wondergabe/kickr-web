@@ -37,6 +37,30 @@ describe("CodePanes", () => {
     rerender(<CodePanes html="" css="" js="" jsonLd='{"@type":"HowTo"}' onChange={vi.fn()} />);
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  // CSS that fails cssProblem is scoped to "" at render — the live page gets no
+  // styles at all — but it still saves and still looks fine in CodePreview,
+  // which interpolates it raw. Without this, the operator has no way to find
+  // out why the published page came out unstyled.
+  it("shows the CSS problem inline instead of silently dropping the styles", () => {
+    render(
+      <CodePanes
+        html=""
+        css='@import url("https://fonts.example/font.css");'
+        js=""
+        jsonLd=""
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toMatch(/@import/i);
+  });
+
+  it("shows no CSS error for ordinary css", () => {
+    render(
+      <CodePanes html="" css=".hero { padding: 2rem }" js="" jsonLd="" onChange={vi.fn()} />,
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });
 
 describe("CodePreview", () => {

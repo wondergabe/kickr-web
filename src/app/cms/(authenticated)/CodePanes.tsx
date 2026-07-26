@@ -1,6 +1,8 @@
 "use client";
 
 import { parseJsonLd } from "@/lib/cms/jsonLd";
+// Pure re-export path (no sanitize-html), safe for a client component.
+import { cssProblem } from "@/lib/cms/customCss";
 import { inputCls } from "./controls";
 
 export type CodeField = "html" | "css" | "js" | "jsonLd";
@@ -31,6 +33,12 @@ export function CodePanes({
 }) {
   const values: Record<CodeField, string> = { html, css, js, jsonLd };
   const jsonProblem = parseJsonLd(jsonLd);
+  // Not a save-time gate — the value is stored either way, per scopePageCss's
+  // contract of dropping rather than blocking. This is a warning only: CSS
+  // that fails this still renders fine in CodePreview (which interpolates it
+  // raw), so without this the operator would have no way to learn that the
+  // published page will render unstyled.
+  const cssIssue = cssProblem(css);
 
   return (
     <div className="flex flex-col gap-4">
@@ -51,6 +59,11 @@ export function CodePanes({
           {field === "jsonLd" && !jsonProblem.ok && (
             <p role="alert" className="text-xs text-red-700">
               {jsonProblem.error}
+            </p>
+          )}
+          {field === "css" && cssIssue && (
+            <p role="alert" className="text-xs text-red-700">
+              {cssIssue}
             </p>
           )}
         </div>

@@ -26,4 +26,11 @@ describe("scopePageCss", () => {
     expect(scopePageCss("", "p")).toBe("");
     expect(scopePageCss("   ", "p")).toBe("");
   });
+
+  // The page-level twin of the same escape: an extra `}` would close @scope
+  // early and let the trailing rule repaint the site header instead of staying
+  // inside the page wrapper.
+  it("drops CSS with unbalanced braces that would escape @scope onto the site chrome", () => {
+    expect(scopePageCss("h2{color:red} } header{display:none}", "p")).toBe("");
+  });
 });

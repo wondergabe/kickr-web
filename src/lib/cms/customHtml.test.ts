@@ -43,6 +43,13 @@ describe("scopeCss", () => {
   it("refuses to build a scope from an id it can't quote safely", () => {
     expect(scopeCss("h2 { color: red }", 'a"] , * {}')).toBe("");
   });
+
+  // Same escape as cssProblem's brace-balance check, at the block level: an
+  // unbalanced `}` would close @scope early and let the rest of the CSS reach
+  // outside the block.
+  it("drops CSS with unbalanced braces rather than letting it escape @scope", () => {
+    expect(scopeCss("h2{color:red} } header{display:none}", "abc")).toBe("");
+  });
 });
 
 describe("cssProblem", () => {
@@ -60,5 +67,20 @@ describe("cssProblem", () => {
 
   it("accepts ordinary css", () => {
     expect(cssProblem(".hero { padding: 2rem }")).toBeNull();
+  });
+
+  // An extra `}` closes the wrapping @scope early, so whatever follows (here a
+  // bare `header` selector) becomes a document-level rule instead of staying
+  // inside the block/page wrapper.
+  it("rejects an extra closing brace that would end @scope early", () => {
+    expect(cssProblem("h2{color:red} } header{display:none}")).toBeTruthy();
+  });
+
+  it("rejects a stray closing brace before any opening one", () => {
+    expect(cssProblem("} h2 { color: red }")).toBeTruthy();
+  });
+
+  it("rejects a missing closing brace", () => {
+    expect(cssProblem("h2 { color: red")).toBeTruthy();
   });
 });

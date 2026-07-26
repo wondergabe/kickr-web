@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { seedCmsRoleFixture, type CmsRoleFixture } from "../support/fixtures";
-import { signedInClient } from "../support/testClients";
+import { signedInClient, serviceClient } from "../support/testClients";
 
 /*
  * Phase 1 of the code-pages spec: four new columns that must round-trip through
@@ -46,11 +46,20 @@ describe("cms_pages code columns", () => {
     expect(row.json_ld).toEqual({ "@type": "FAQPage" });
   });
 
-  // The deploy-window guarantee: the migration can land before the app.
-  it("still accepts the old 13-argument call", async () => {
+  // The deploy-window guarantee: the migration can land before the app. An
+  // `error === null` from the 13-arg call alone can't tell that guarantee apart
+  // from the bug 20260726140000 fixed: a stale 13-arg overload of
+  // upsert_cms_page resolving ahead of the widened one (an exact-arity match
+  // beats one that relies on defaults) also returns error === null, while
+  // silently writing none of the four new columns. Reading the row back is
+  // what actually distinguishes "used SQL defaults" from "used the wrong
+  // function" — and the pg_proc count below is what would have caught the
+  // stale overload directly, without depending on this row-shape inference.
+  it("still accepts the old 13-argument call, without silently dropping the new columns onto a stale overload", async () => {
     const cms = await signedInClient(fx.cmsOperator);
+    const oldSlug = `${SLUG}-old`;
     const { error } = await cms.rpc("upsert_cms_page", {
-      p_slug: `${SLUG}-old`,
+      p_slug: oldSlug,
       p_title: "Old caller",
       p_meta_description: "",
       p_og_image_url: "",
@@ -59,6 +68,32 @@ describe("cms_pages code columns", () => {
       p_status: "draft",
     });
     expect(error).toBeNull();
+
+    const { data } = await cms.rpc("get_cms_page", { p_slug: oldSlug });
+    const row = data![0];
+    expect(row.headline).toBeNull();
+    expect(row.page_css).toBeNull();
+    expect(row.page_js).toBeNull();
+    expect(row.json_ld).toBeNull();
+  });
+
+  // Direct check for the failure mode itself: CREATE OR REPLACE does not
+  // replace a function whose argument list differs from the version already in
+  // the catalog, it adds an overload — so a re-applied or drifted migration
+  // could resurrect the dropped 13-arg upsert_cms_page alongside the current
+  // one without any RPC call ever failing. PostgREST only exposes `public`
+  // (see tests/support/testClients.ts's serviceClient — the RPC calls above go
+  // through the anon-signed-in client instead, which is why this needs its
+  // own client), so pg_proc itself is reached through a tiny SQL wrapper
+  // (public.count_functions_named, added alongside this fix) rather than a
+  // direct Postgres connection.
+  it("has exactly one upsert_cms_page function in the catalog", async () => {
+    const svc = serviceClient();
+    const { data, error } = await svc.rpc("count_functions_named", {
+      p_name: "upsert_cms_page",
+    });
+    expect(error).toBeNull();
+    expect(data).toBe(1);
   });
 
   it("refuses a non-operator", async () => {

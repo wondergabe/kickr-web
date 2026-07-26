@@ -8,6 +8,26 @@
  * The HTML half of the escape hatch lives in customHtml.ts, which is server-only.
  */
 
+/**
+ * True when `{`/`}` don't balance, or a `}` appears before its matching `{`.
+ * Both callers wrap author CSS as `@scope (…) { <css> } ` — an extra `}` closes
+ * that at-rule early, and whatever text follows it (a bare `header {}`, say)
+ * becomes a document-level rule instead of staying inside the wrapper. That
+ * defeats the whole point of `@scope`, so it has to be caught before the CSS
+ * is ever wrapped.
+ */
+function hasUnbalancedBraces(css: string): boolean {
+  let depth = 0;
+  for (const ch of css) {
+    if (ch === "{") depth++;
+    else if (ch === "}") {
+      depth--;
+      if (depth < 0) return true;
+    }
+  }
+  return depth !== 0;
+}
+
 /** Author CSS that would reach beyond its own block, or fetch something. */
 export function cssProblem(css: string): string | null {
   if (typeof css !== "string" || !css.trim()) return null;
@@ -17,6 +37,9 @@ export function cssProblem(css: string): string | null {
   // React escapes this on the way out, so it can't close the tag — but it would
   // silently break the rest of the stylesheet, which is worth saying out loud.
   if (/<\/\s*style/i.test(css)) return "CSS can't contain </style>.";
+  if (hasUnbalancedBraces(css)) {
+    return "CSS braces are unbalanced — check for a missing or extra { or }.";
+  }
   return null;
 }
 

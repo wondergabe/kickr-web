@@ -965,6 +965,7 @@ export type Database = {
         Args: { p_match_id: string; p_reason: string }
         Returns: undefined
       }
+      count_functions_named: { Args: { p_name: string }; Returns: number }
       create_facility_full: { Args: { payload: Json }; Returns: string }
       delete_cms_page: { Args: { p_slug: string }; Returns: undefined }
       delete_seo_faq: { Args: { p_id: string }; Returns: undefined }
