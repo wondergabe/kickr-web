@@ -54,8 +54,15 @@ function listOf(value: unknown): Record<string, unknown>[] {
   return value.slice(0, MAX_ITEMS).map(asRecord).filter((r): r is Record<string, unknown> => !!r);
 }
 
+/**
+ * How a Custom HTML block's markup is treated. `sanitized` is the only mode
+ * whose output may be stored; `asAuthored` exists so the checks can see what
+ * the operator actually typed — see parseBlocksAsAuthored.
+ */
+type HtmlMode = "sanitized" | "asAuthored";
+
 /** One block in, one cleaned block out — shape only; renderability is checked after. */
-function cleanBlock(input: unknown): Block | null {
+function cleanBlock(input: unknown, htmlMode: HtmlMode = "sanitized"): Block | null {
   const rec = asRecord(input);
   if (!rec || !isBlockType(rec.type)) return null;
   const base = { id: id(rec) };
@@ -144,7 +151,12 @@ function cleanBlock(input: unknown): Block | null {
       return {
         ...base,
         type: "customHtml",
-        html: sanitizeCustomHtml(typeof rec.html === "string" ? rec.html : ""),
+        html:
+          htmlMode === "asAuthored"
+            ? typeof rec.html === "string"
+              ? rec.html
+              : ""
+            : sanitizeCustomHtml(typeof rec.html === "string" ? rec.html : ""),
         // Bad CSS drops the styles, not the markup — losing someone's content
         // over a stylesheet typo would be the worse failure. The renderer runs
         // the same check, so nothing stored here can style the page anyway.
@@ -224,19 +236,40 @@ function cleanBlock(input: unknown): Block | null {
 }
 
 /** Sanitize a whole page body. Accepts anything; returns only renderable blocks. */
-export function sanitizeBlocks(input: unknown): Block[] {
+export function sanitizeBlocks(input: unknown, htmlMode: HtmlMode = "sanitized"): Block[] {
   if (!Array.isArray(input)) return [];
-  return input
-    .slice(0, MAX_BLOCKS)
-    .map(cleanBlock)
-    .filter((block): block is Block => block !== null && isRenderable(block));
+  return (
+    input
+      .slice(0, MAX_BLOCKS)
+      // Not `.map(cleanBlock)` — map passes the index as the second argument,
+      // which would land in htmlMode.
+      .map((block) => cleanBlock(block, htmlMode))
+      .filter((block): block is Block => block !== null && isRenderable(block))
+  );
+}
+
+function parse(json: string): unknown {
+  try {
+    return JSON.parse(json || "[]");
+  } catch {
+    return [];
+  }
 }
 
 /** Parse the editor's hidden JSON field, then sanitize it. Bad JSON → empty page. */
 export function parseAndSanitizeBlocks(json: string): Block[] {
-  try {
-    return sanitizeBlocks(JSON.parse(json || "[]"));
-  } catch {
-    return [];
-  }
+  return sanitizeBlocks(parse(json));
+}
+
+/**
+ * The same blocks, but with Custom HTML left exactly as the operator typed it.
+ *
+ * FOR CHECKS ONLY — never store this. `runSeoChecks` has to see the authored
+ * markup or it can't judge it: sanitizing strips `<h1>`, so running the checks
+ * on sanitized blocks made the single-h1 rule unfireable, and the publish gate
+ * silently disagreed with the editor panel (which checks the authored blocks).
+ * `sanitizeBlocks` remains the only door into the database.
+ */
+export function parseBlocksAsAuthored(json: string): Block[] {
+  return sanitizeBlocks(parse(json), "asAuthored");
 }

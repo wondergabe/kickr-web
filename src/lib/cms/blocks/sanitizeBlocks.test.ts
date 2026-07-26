@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { sanitizeBlocks, parseAndSanitizeBlocks } from "./sanitizeBlocks";
+import {
+  sanitizeBlocks,
+  parseAndSanitizeBlocks,
+  parseBlocksAsAuthored,
+} from "./sanitizeBlocks";
 import { safeHref, safeImageUrl } from "./validate";
 
 describe("safeHref", () => {
@@ -174,5 +178,40 @@ describe("parseAndSanitizeBlocks", () => {
   it("treats malformed or missing JSON as an empty page", () => {
     expect(parseAndSanitizeBlocks("{not json")).toEqual([]);
     expect(parseAndSanitizeBlocks("")).toEqual([]);
+  });
+});
+
+describe("parseBlocksAsAuthored", () => {
+  const withHtml = (html: string) =>
+    JSON.stringify([{ id: "c", type: "customHtml", html, css: "" }]);
+
+  // The pair the publish gate depends on: the checks need to SEE the h1 the
+  // operator typed, and the row must never STORE it. If these two ever agree,
+  // one of them is wrong.
+  it("keeps Custom HTML exactly as typed, so the checks can judge it", () => {
+    const [block] = parseBlocksAsAuthored(withHtml("<h1>Heading</h1><p>Body.</p>"));
+    expect(block).toMatchObject({ type: "customHtml" });
+    expect((block as { html: string }).html).toContain("<h1>");
+  });
+
+  it("is the only variant that does — parseAndSanitizeBlocks still strips it", () => {
+    const [block] = parseAndSanitizeBlocks(withHtml("<h1>Heading</h1><p>Body.</p>"));
+    expect((block as { html: string }).html).not.toContain("<h1>");
+  });
+
+  it("sanitizes every block, not just the first (map's index is not the mode)", () => {
+    const out = parseAndSanitizeBlocks(
+      JSON.stringify([
+        { id: "a", type: "customHtml", html: "<p>One.</p>", css: "" },
+        { id: "b", type: "customHtml", html: "<h1>Two</h1><p>Body.</p>", css: "" },
+      ]),
+    );
+    expect(out).toHaveLength(2);
+    expect((out[1] as { html: string }).html).not.toContain("<h1>");
+  });
+
+  it("treats malformed or missing JSON as an empty page", () => {
+    expect(parseBlocksAsAuthored("{not json")).toEqual([]);
+    expect(parseBlocksAsAuthored("")).toEqual([]);
   });
 });

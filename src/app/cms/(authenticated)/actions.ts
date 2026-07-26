@@ -5,7 +5,10 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { upsertPage, setPageStatus, deletePage, type CmsStatus } from "@/lib/db/cms";
 import { sanitizeCmsHtml } from "@/lib/cms/sanitize";
-import { parseAndSanitizeBlocks } from "@/lib/cms/blocks/sanitizeBlocks";
+import {
+  parseAndSanitizeBlocks,
+  parseBlocksAsAuthored,
+} from "@/lib/cms/blocks/sanitizeBlocks";
 import { slugProblem } from "@/lib/cms/slug";
 import { runSeoChecks } from "@/lib/cms/seo/checks";
 
@@ -34,7 +37,8 @@ export async function savePageAction(
   const title = String(formData.get("title") ?? "");
   const metaDescription = String(formData.get("metaDescription") ?? "");
   const ogImageUrl = String(formData.get("ogImageUrl") ?? "");
-  const bodyJson = parseAndSanitizeBlocks(String(formData.get("bodyJson") ?? "[]"));
+  const rawBodyJson = String(formData.get("bodyJson") ?? "[]");
+  const bodyJson = parseAndSanitizeBlocks(rawBodyJson);
   // Once a page has blocks it is a built page; the legacy body would only be
   // dead weight the renderer never reaches.
   const bodyHtml =
@@ -55,12 +59,18 @@ export async function savePageAction(
 
   // The panel is advice; this is the gate. A client that skipped the warnings —
   // or never ran them — still can't publish a page with a broken outline.
+  //
+  // Checked against the blocks AS AUTHORED, not the sanitized ones the row
+  // stores. The panel judges what the operator typed, and the gate has to
+  // judge the same thing or the two disagree: sanitizing strips `<h1>`, so
+  // checking `bodyJson` here made the single-h1 rule — the only
+  // error-severity check there is — impossible to trip.
   if (status === "published") {
     const blocking = runSeoChecks({
       title,
       metaDescription,
       ogImageUrl,
-      blocks: bodyJson,
+      blocks: parseBlocksAsAuthored(rawBodyJson),
     }).filter((c) => c.severity === "error");
     if (blocking.length > 0) {
       return { error: blocking.map((c) => c.message).join(" ") };
