@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { isOperator } from "@/lib/db/claims";
+import { isCmsOperator } from "@/lib/db/cmsOperator";
 import { getPageMeta, listFaqs, listPillars, listSpokes } from "@/lib/db/seo";
 import { Container } from "@/components/ui/Container";
 import { PageMetaForm, type EditablePage } from "./PageMetaForm";
@@ -25,7 +25,7 @@ export default async function SeoAdminPage() {
 
   // Site-wide SEO content is operator-only — a facility manager (also a portal
   // admin) must never edit copy for pages outside their own venue.
-  if (!(await isOperator(supabase))) {
+  if (!(await isCmsOperator(supabase))) {
     notFound();
   }
 

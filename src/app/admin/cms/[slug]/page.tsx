@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { isOperator } from "@/lib/db/claims";
+import { isCmsOperator } from "@/lib/db/cmsOperator";
 import { getPage } from "@/lib/db/cms";
 import { Container } from "@/components/ui/Container";
 import { PageForm } from "../PageForm";
@@ -15,7 +15,7 @@ export default async function EditCmsPage({
 }) {
   const { slug } = await params;
   const supabase = await createClient();
-  if (!(await isOperator(supabase))) notFound();
+  if (!(await isCmsOperator(supabase))) notFound();
 
   // Operator sees drafts too (get_cms_page returns them to the operator).
   const page = await getPage(supabase, slug);

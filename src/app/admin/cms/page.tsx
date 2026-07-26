@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { isOperator } from "@/lib/db/claims";
+import { isCmsOperator } from "@/lib/db/cmsOperator";
 import { listAllPages } from "@/lib/db/cms";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
@@ -11,7 +11,7 @@ export const metadata = { title: "Pages" };
 
 export default async function CmsListPage() {
   const supabase = await createClient();
-  if (!(await isOperator(supabase))) notFound();
+  if (!(await isCmsOperator(supabase))) notFound();
 
   const pages = await listAllPages(supabase);
 
