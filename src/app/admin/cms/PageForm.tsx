@@ -4,6 +4,7 @@ import { useActionState, useCallback, useEffect, useMemo, useState } from "react
 import { useRouter } from "next/navigation";
 import { savePageAction, deletePageAction, type CmsFormState } from "./actions";
 import { BlockEditor } from "./BlockEditor";
+import { SeoPanel } from "./SeoPanel";
 import { Editor } from "./Editor";
 import { inputCls } from "./controls";
 import { Button } from "@/components/ui/Button";
@@ -21,6 +22,9 @@ export function PageForm({ page }: { page?: CmsPage }) {
   const [state, action, pending] = useActionState(savePageAction, initial);
   const [slug, setSlug] = useState(page?.slug ?? "");
   const [title, setTitle] = useState(page?.title ?? "");
+  // Controlled rather than defaultValue: the SEO panel scores these live.
+  const [metaDescription, setMetaDescription] = useState(page?.metaDescription ?? "");
+  const [ogImageUrl, setOgImageUrl] = useState(page?.ogImageUrl ?? "");
   const [bodyHtml, setBodyHtml] = useState(page?.bodyHtml ?? "");
   const [blocks, setBlocks] = useState<Block[]>(page?.bodyJson ?? []);
   const [status, setStatus] = useState(page?.status ?? "draft");
@@ -46,8 +50,16 @@ export function PageForm({ page }: { page?: CmsPage }) {
   // Everything the form would send, as one string — the cheapest honest answer
   // to "has anything changed since the last save?".
   const snapshot = useMemo(
-    () => JSON.stringify([title, slug, blocks, usingBuilder ? "" : bodyHtml]),
-    [title, slug, blocks, usingBuilder, bodyHtml],
+    () =>
+      JSON.stringify([
+        title,
+        slug,
+        metaDescription,
+        ogImageUrl,
+        blocks,
+        usingBuilder ? "" : bodyHtml,
+      ]),
+    [title, slug, metaDescription, ogImageUrl, blocks, usingBuilder, bodyHtml],
   );
   // Re-baseline the moment a save result arrives, and only then — adjusting
   // state during render rather than in an effect, so "Unsaved changes" is never
@@ -136,7 +148,8 @@ export function PageForm({ page }: { page?: CmsPage }) {
           </label>
           <textarea
             name="metaDescription"
-            defaultValue={page?.metaDescription ?? ""}
+            value={metaDescription}
+            onChange={(e) => setMetaDescription(e.target.value)}
             maxLength={160}
             rows={2}
             className={`${inputCls} mt-1`}
@@ -149,7 +162,8 @@ export function PageForm({ page }: { page?: CmsPage }) {
           </label>
           <input
             name="ogImageUrl"
-            defaultValue={page?.ogImageUrl ?? ""}
+            value={ogImageUrl}
+            onChange={(e) => setOgImageUrl(e.target.value)}
             placeholder="https://…"
             className={`${inputCls} mt-1`}
           />
@@ -224,6 +238,13 @@ export function PageForm({ page }: { page?: CmsPage }) {
             {incomplete === 1 ? "it" : "them"}.
           </p>
         )}
+
+        <SeoPanel
+          title={title}
+          metaDescription={metaDescription}
+          ogImageUrl={ogImageUrl}
+          blocks={usingBuilder ? blocks : []}
+        />
 
         <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-4">
           <Button

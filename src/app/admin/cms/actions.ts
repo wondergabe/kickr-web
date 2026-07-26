@@ -7,6 +7,7 @@ import { upsertPage, setPageStatus, deletePage, type CmsStatus } from "@/lib/db/
 import { sanitizeCmsHtml } from "@/lib/cms/sanitize";
 import { parseAndSanitizeBlocks } from "@/lib/cms/blocks/sanitizeBlocks";
 import { slugProblem } from "@/lib/cms/slug";
+import { runSeoChecks } from "@/lib/cms/seo/checks";
 
 export type CmsFormState = { ok?: boolean; error?: string; slug?: string };
 
@@ -50,6 +51,20 @@ export async function savePageAction(
   if (problem) return { error: problem };
   if (status !== "draft" && status !== "published") {
     return { error: "Invalid status." };
+  }
+
+  // The panel is advice; this is the gate. A client that skipped the warnings —
+  // or never ran them — still can't publish a page with a broken outline.
+  if (status === "published") {
+    const blocking = runSeoChecks({
+      title,
+      metaDescription,
+      ogImageUrl,
+      blocks: bodyJson,
+    }).filter((c) => c.severity === "error");
+    if (blocking.length > 0) {
+      return { error: blocking.map((c) => c.message).join(" ") };
+    }
   }
 
   const supabase = await createClient();
