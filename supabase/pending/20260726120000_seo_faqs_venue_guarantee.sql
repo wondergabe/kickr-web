@@ -1,5 +1,12 @@
--- PENDING PROD migration — apply to kickr-test first (dress rehearsal).
--- Reaches prod ONLY after founder approval.
+-- APPLIED 2026-07-26 to BOTH prod (xrduhifwueagtlwibhme) and kickr-test
+-- (drcysaebqkelijbpxtln). Prod went first — the kickr-test dress rehearsal was
+-- skipped and backfilled afterwards, so treat the usual test-then-promote order
+-- as unverified for this one. Both groups reconciled and verified identical:
+-- home = 9 rows, facilities = 5 untouched, question+answer+sort_order
+-- fingerprint 8fa82990963570a671314d8aa7e79dd0 on both.
+--
+-- Applied by SQL execution, not the CLI, so migration history on both projects
+-- needs `supabase migration repair --status applied 20260726120000`.
 --
 -- Brings the home FAQ group to parity with src/content/faqs.ts after the
 -- venue-guarantee copy pass. The static array in the repo is only the fallback
