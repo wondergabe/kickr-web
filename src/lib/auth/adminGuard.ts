@@ -86,6 +86,14 @@ function hasDotSegment(value: string): boolean {
  * open redirect by itself, but `safeCmsReturnTo` layers a same-zone check on
  * top of this, and a value like `/cms/../../evil.com` would pass the zone
  * check here only to normalize to `/evil.com` once the browser resolves it.
+ *
+ * Rejects a percent-encoded slash or backslash ANYWHERE in the value, which
+ * came from the parallel hardening on `main` (1931c40). The checks above
+ * already reject the literal characters, and `hasDotSegment` decodes before
+ * looking for `..` — but nothing else rejects an encoded separator that
+ * decodes to neither `//` at the start nor a `..` segment. Kept as its own
+ * clause rather than folded into the decode, because the point is that an
+ * internal path we generate never needs an encoded separator at all.
  */
 function isSafeInternalPath(value: string | null | undefined): value is string {
   return (
@@ -93,6 +101,7 @@ function isSafeInternalPath(value: string | null | undefined): value is string {
     value.startsWith("/") &&
     !/^\/[/\\]/.test(value) &&
     !value.includes("\\") &&
+    !/%(?:2f|5c)/i.test(value) &&
     !hasControlOrSpace(value) &&
     !hasDotSegment(value)
   );

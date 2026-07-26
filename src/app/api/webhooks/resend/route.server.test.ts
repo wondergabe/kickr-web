@@ -101,6 +101,26 @@ afterEach(() => {
 });
 
 describe("POST /api/webhooks/resend — authentication", () => {
+  it("rejects an oversized raw payload before signature verification", async () => {
+    const res = await POST(req("x".repeat(256 * 1024 + 1)));
+    expect(res.status).toBe(413);
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  it("enforces the payload limit when Content-Length is missing or misleading", async () => {
+    const missingLength = req("x".repeat(256 * 1024 + 1));
+    missingLength.headers.delete("content-length");
+    const missingLengthResponse = await POST(missingLength);
+
+    const misleadingLengthResponse = await POST(
+      req("x".repeat(256 * 1024 + 1), { "content-length": "1" }),
+    );
+
+    expect(missingLengthResponse.status).toBe(413);
+    expect(misleadingLengthResponse.status).toBe(413);
+    expect(verify).not.toHaveBeenCalled();
+  });
+
   it("rejects a request whose signature does not verify", async () => {
     verify.mockImplementation(() => {
       throw new Error("invalid signature");
@@ -276,13 +296,43 @@ describe("POST /api/webhooks/resend — forwarding", () => {
 
     await POST(req());
 
-    expect(fetchMock).toHaveBeenCalledWith("https://files.resend.com/att_1");
+    expect(fetchMock).toHaveBeenCalledWith("https://files.resend.com/att_1", {
+      redirect: "error",
+      signal: expect.any(AbortSignal),
+    });
     const sent = send.mock.calls[0][0];
     expect(sent.attachments).toHaveLength(1);
     expect(sent.attachments[0].filename).toBe("roster.pdf");
     expect(sent.attachments[0].content).toBe(
       Buffer.from(new Uint8Array([1, 2, 3])).toString("base64"),
     );
+    fetchMock.mockRestore();
+  });
+
+  it("does not download an attachment from an untrusted host", async () => {
+    listAttachments.mockResolvedValue({
+      data: {
+        data: [
+          {
+            id: "att_evil",
+            filename: "evil.pdf",
+            size: 12,
+            content_type: "application/pdf",
+            content_disposition: "attachment",
+            download_url: "https://files.resend.com.evil.example/att_evil",
+            expires_at: "2026-07-25T11:00:00.000Z",
+          },
+        ],
+      },
+      error: null,
+    });
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+
+    await POST(req());
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(send.mock.calls[0][0].attachments).toBeUndefined();
+    expect(send.mock.calls[0][0].text).toContain("evil.pdf");
     fetchMock.mockRestore();
   });
 });
@@ -304,6 +354,13 @@ describe("POST /api/webhooks/resend — failure handling", () => {
   it("still forwards the message when attachment listing fails", async () => {
     // Losing an attachment is better than losing the email entirely.
     listAttachments.mockResolvedValue({ data: null, error: { message: "boom" } });
+    const res = await POST(req());
+    expect(res.status).toBe(200);
+    expect(send).toHaveBeenCalled();
+  });
+
+  it("still forwards the message when attachment listing rejects", async () => {
+    listAttachments.mockRejectedValue(new Error("network failure"));
     const res = await POST(req());
     expect(res.status).toBe(200);
     expect(send).toHaveBeenCalled();
