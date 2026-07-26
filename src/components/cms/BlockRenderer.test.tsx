@@ -188,3 +188,24 @@ it("renders dataTable as a real table, not a card grid", () => {
   // The row relationship must survive on mobile: scroll, never restack.
   expect(container.querySelector(".overflow-x-auto")).toBeTruthy();
 });
+
+it("renders steps as a real ordered list", () => {
+  const { container } = render(
+    <BlockRenderer
+      blocks={[
+        {
+          id: "s1",
+          type: "steps",
+          heading: "How to join a game",
+          items: [
+            { title: "Download kickr", text: "It's free on iPhone." },
+            { title: "Pick a game", text: "Every listed game already has enough players." },
+          ],
+        },
+      ]}
+    />,
+  );
+  expect(container.querySelector("ol")).toBeTruthy();
+  expect(container.querySelectorAll("ol > li")).toHaveLength(2);
+  expect(container.querySelectorAll("h1")).toHaveLength(0);
+});

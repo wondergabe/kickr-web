@@ -41,6 +41,20 @@ const cases: { name: string; block: Block; renderable: boolean }[] = [
     renderable: false,
   },
   {
+    name: "steps with a titled step",
+    block: {
+      id: "st1",
+      type: "steps",
+      items: [{ title: "Download kickr", text: "It's free on iPhone." }],
+    },
+    renderable: true,
+  },
+  {
+    name: "steps whose only step has no title",
+    block: { id: "st2", type: "steps", items: [{ title: "  ", text: "orphan detail" }] },
+    renderable: false,
+  },
+  {
     name: "hero with a heading",
     block: { id: "1", type: "hero", heading: "Play tonight", align: "left" },
     renderable: true,

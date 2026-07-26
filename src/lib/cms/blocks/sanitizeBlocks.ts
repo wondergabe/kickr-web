@@ -87,6 +87,16 @@ function cleanBlock(input: unknown): Block | null {
       };
     }
 
+    case "steps":
+      return {
+        ...base,
+        type: "steps",
+        items: listOf(rec.items)
+          .map((item) => ({ title: text(item.title, 120), text: text(item.text, MAX_LONG) }))
+          .filter((item) => !!item.title),
+        ...(text(rec.heading) ? { heading: text(rec.heading) } : {}),
+      };
+
     case "hero":
       return {
         ...base,

@@ -12,6 +12,7 @@ import {
   type BlockType,
   type QuickAnswerBlock,
   type DataTableBlock,
+  type StepsBlock,
   type FeatureGridBlock,
   type FaqBlock,
   type HeroBlock,
@@ -127,6 +128,35 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
       const t = b as DataTableBlock;
       const rows = `${t.rows.length} row${t.rows.length === 1 ? "" : "s"}`;
       return t.caption?.trim() ? `${preview(t.caption, "")} · ${rows}` : rows;
+    },
+  },
+
+  steps: {
+    label: "Steps",
+    blurb: "A numbered how-to. Renders as a real ordered list.",
+    defaults: (): StepsBlock => ({
+      id: newBlockId(),
+      type: "steps",
+      heading: "",
+      items: [{ title: "", text: "" }],
+    }),
+    fields: [
+      { key: "heading", kind: "text", label: "Heading (optional)" },
+      {
+        key: "items",
+        kind: "list",
+        label: "Steps",
+        addLabel: "Add step",
+        newItem: () => ({ title: "", text: "" }),
+        itemFields: [
+          { key: "title", kind: "text", label: "Step title" },
+          { key: "text", kind: "textarea", label: "Detail", rows: 2 },
+        ],
+      },
+    ],
+    summary: (b) => {
+      const n = (b as StepsBlock).items.length;
+      return `${n} step${n === 1 ? "" : "s"}`;
     },
   },
 
@@ -313,6 +343,7 @@ export const BLOCK_ORDER = [
   "hero",
   "richText",
   "featureGrid",
+  "steps",
   "dataTable",
   "imageText",
   "ctaBanner",

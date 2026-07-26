@@ -78,9 +78,18 @@ export type DataTableBlock = {
   rows: string[][];
 };
 
+/** A numbered procedure. Always a real <ol>. */
+export type StepsBlock = {
+  id: BlockId;
+  type: "steps";
+  heading?: string;
+  items: { title: string; text: string }[];
+};
+
 export type Block =
   | QuickAnswerBlock
   | DataTableBlock
+  | StepsBlock
   | RichTextBlock
   | HeroBlock
   | FeatureGridBlock
@@ -99,6 +108,7 @@ export const BLOCK_TYPES = [
   "ctaBanner",
   "faq",
   "dataTable",
+  "steps",
 ] as const satisfies readonly BlockType[];
 
 export type PageBody = Block[];

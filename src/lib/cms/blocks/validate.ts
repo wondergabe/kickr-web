@@ -64,6 +64,11 @@ export function blockProblems(block: Block): string[] {
         problems.push("has at least one row with something in it");
       }
       break;
+    case "steps":
+      if (!block.items.some((item) => item.title.trim())) {
+        problems.push("has at least one step with a title");
+      }
+      break;
     case "hero":
       if (!block.heading.trim()) problems.push("has a heading");
       break;
