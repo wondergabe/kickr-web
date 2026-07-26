@@ -58,6 +58,9 @@ function cleanBlock(input: unknown): Block | null {
   const base = { id: id(rec) };
 
   switch (rec.type) {
+    case "quickAnswer":
+      return { ...base, type: "quickAnswer", text: text(rec.text, MAX_LONG) };
+
     case "hero":
       return {
         ...base,
