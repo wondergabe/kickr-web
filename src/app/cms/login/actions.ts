@@ -46,22 +46,42 @@ export async function login(
   let operator: boolean;
   try {
     operator = await isCmsOperator(supabase);
-  } catch {
-    await supabase.auth.signOut();
+  } catch (err) {
+    // Fail closed (the caller still sees the generic message below) but log
+    // server-side — otherwise a transport failure tells a legitimate operator
+    // "Invalid email or password." with no trace to debug from.
+    console.error("[cms-login] isCmsOperator check failed", err);
+    await signOutQuietly(supabase);
     return { error: "Invalid email or password." };
   }
 
   if (!operator) {
-    await supabase.auth.signOut();
+    await signOutQuietly(supabase);
     return { error: "Invalid email or password." };
   }
 
   redirect(returnTo);
 }
 
+/**
+ * `supabase.auth.signOut()`, but a rejection from it is never allowed to
+ * escape and change what the caller sees — every call site here has already
+ * decided on its `{ error }` return value, and a thrown signOut() must not
+ * override that with an unhandled exception while leaving the session live.
+ */
+async function signOutQuietly(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+): Promise<void> {
+  try {
+    await supabase.auth.signOut();
+  } catch (err) {
+    console.error("[cms-login] signOut failed", err);
+  }
+}
+
 /** Signs the current CMS operator out and returns them to the CMS's own login. */
 export async function logout(): Promise<void> {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  await signOutQuietly(supabase);
   redirect("/cms/login");
 }

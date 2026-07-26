@@ -59,6 +59,16 @@ describe("safeReturnTo — open-redirect guard", () => {
 // "/admin/facilities" is the one genuine internal path in this list, and it's
 // only genuine relative to the portal's own zone — safeCmsReturnTo rejects it
 // too, since /admin isn't part of the CMS zone (Fix 4).
+//
+// The control-character rows (second security pass, Fix 1) exist because the
+// WHATWG URL parser strips ASCII tab/LF/CR from a path *after* the
+// isSafeInternalPath check runs, so a value that looks like a same-site
+// single-segment path here — e.g. "/\t/evil.com" — resolves post-parse to
+// "//evil.com", a protocol-relative open redirect. The dot-segment rows
+// (second pass, Fix 2) exist because "/cms/../../evil.com" passes the CMS
+// zone check as written, then normalizes to "/evil.com" once a browser
+// resolves it — same-origin, not an open redirect, but it defeats the
+// zone check's purpose.
 const ADVERSARIAL_RETURN_TO_VALUES: Array<[string, string | null | undefined]> = [
   ["null", null],
   ["undefined", undefined],
@@ -68,7 +78,22 @@ const ADVERSARIAL_RETURN_TO_VALUES: Array<[string, string | null | undefined]> =
   ["/\\\\evil.com (double backslash)", "/\\\\evil.com"],
   ["https://evil.com (absolute URL)", "https://evil.com"],
   ["\\\\evil.com (no leading slash)", "\\\\evil.com"],
+  ["/\t/evil.com (tab-smuggled open redirect)", "/\t/evil.com"],
+  ["/\n/evil.com (LF-smuggled open redirect)", "/\n/evil.com"],
+  ["/\r/evil.com (CR-smuggled open redirect)", "/\r/evil.com"],
+  ["/\t//evil.com (tab + double slash)", "/\t//evil.com"],
+  ["/cms/../../evil.com (dot-segment zone escape)", "/cms/../../evil.com"],
+  [
+    "/cms/%2e%2e/%2e%2e/evil.com (percent-encoded dot-segment)",
+    "/cms/%2e%2e/%2e%2e/evil.com",
+  ],
 ];
+
+// The portal's own origin, used to resolve each fallback the way a browser
+// actually would — a string-only comparison would not have caught the
+// control-character bug, since "/admin" *looks* safe as a bare string even
+// when the predicate that produced it was fooled.
+const PORTAL_ORIGIN = "https://portal.getkickr.com";
 
 describe("safeReturnTo — backslash open-redirect guard (Fix 1)", () => {
   it("keeps the genuine internal path", () => {
@@ -78,7 +103,9 @@ describe("safeReturnTo — backslash open-redirect guard (Fix 1)", () => {
   it.each(ADVERSARIAL_RETURN_TO_VALUES)(
     "falls back to /admin for %s",
     (_label, value) => {
-      expect(safeReturnTo(value)).toBe(DEFAULT_POST_LOGIN_PATH);
+      const resolved = safeReturnTo(value);
+      expect(resolved).toBe(DEFAULT_POST_LOGIN_PATH);
+      expect(new URL(resolved, PORTAL_ORIGIN).origin).toBe(PORTAL_ORIGIN);
     },
   );
 
@@ -99,7 +126,9 @@ describe("safeCmsReturnTo — open-redirect + CMS-zone guard (Fix 1, Fix 4, Fix 
   it.each(ADVERSARIAL_RETURN_TO_VALUES)(
     "falls back to /cms for %s",
     (_label, value) => {
-      expect(safeCmsReturnTo(value)).toBe(DEFAULT_CMS_PATH);
+      const resolved = safeCmsReturnTo(value);
+      expect(resolved).toBe(DEFAULT_CMS_PATH);
+      expect(new URL(resolved, PORTAL_ORIGIN).origin).toBe(PORTAL_ORIGIN);
     },
   );
 
@@ -112,5 +141,13 @@ describe("safeCmsReturnTo — open-redirect + CMS-zone guard (Fix 1, Fix 4, Fix 
   it("falls back to /cms rather than dead-ending back on the login form (Fix 4)", () => {
     expect(safeCmsReturnTo(CMS_LOGIN_PATH)).toBe(DEFAULT_CMS_PATH);
     expect(safeCmsReturnTo("/cms/login")).toBe(DEFAULT_CMS_PATH);
+  });
+
+  it("rejects a dot-segment that would escape the CMS zone once resolved (Fix 2)", () => {
+    // "/cms/../admin" passes isCmsPath as a raw string (it starts with
+    // "/cms/") but a browser normalizes it to "/admin" — same-origin, so
+    // not an open redirect, but it defeats the zone check's purpose.
+    expect(safeCmsReturnTo("/cms/../admin")).toBe(DEFAULT_CMS_PATH);
+    expect(safeCmsReturnTo("/cms/%2e%2e/admin")).toBe(DEFAULT_CMS_PATH);
   });
 });

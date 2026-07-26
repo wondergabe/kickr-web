@@ -30,10 +30,42 @@ export function loginRedirectUrl(pathname: string, base: URL): URL {
 export const DEFAULT_POST_LOGIN_PATH = "/admin";
 
 /**
+ * True when `value` contains any ASCII control character or space — character
+ * code 0 through 32 inclusive (NUL through space), plus DEL (127). Written as
+ * a char-code scan rather than a regex escape so the control-character range
+ * can't be mis-rendered.
+ */
+function hasControlOrSpace(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code <= 32 || code === 127) return true;
+  }
+  return false;
+}
+
+/**
+ * True when `value` contains a `..` path segment, once percent-encoding is
+ * undone — e.g. `/cms/../../evil.com` or the percent-encoded
+ * `/cms/%2e%2e/%2e%2e/evil.com`. A malformed percent-escape decodes to
+ * neither a safe nor an unsafe string, so it's rejected outright rather than
+ * risking a bypass.
+ */
+function hasDotSegment(value: string): boolean {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(value);
+  } catch {
+    return true;
+  }
+  return decoded.split("/").some((segment) => segment === "..");
+}
+
+/**
  * True for a same-site absolute path — anything else (a full URL, a
- * protocol-relative `//host`, a backslash variant of either, or nothing) is
- * unsafe to redirect to. Shared by every `safe*ReturnTo` variant so the
- * open-redirect check lives in one place.
+ * protocol-relative `//host`, a backslash variant of either, a value
+ * containing a control character, or nothing) is unsafe to redirect to.
+ * Shared by every `safe*ReturnTo` variant so the open-redirect check lives in
+ * one place.
  *
  * Rejects a leading `//` or `/\` (and any `\` anywhere): the WHATWG URL parser
  * treats `\` as `/` for special schemes, so `new URL("/\\evil.com", base)`
@@ -41,13 +73,28 @@ export const DEFAULT_POST_LOGIN_PATH = "/admin";
  * open redirect that a plain `//` check misses. A `\` has no legitimate use in
  * an internal path here, so it's rejected unconditionally rather than only at
  * the front.
+ *
+ * Rejects any ASCII control character or space (see `hasControlOrSpace`):
+ * the WHATWG URL parser strips tab, newline, and carriage return from a path
+ * *after* this check would otherwise run, so `"/\t/evil.com"` — which looks
+ * like a same-site single-segment path here — resolves post-parse to
+ * `"//evil.com"`, a protocol-relative open redirect smuggled past the `//`
+ * check above. Space and the other control characters have no legitimate use
+ * in an internal path either, so the whole range is rejected in one clause.
+ *
+ * Rejects a `..` path segment (see `hasDotSegment`): same-origin so not an
+ * open redirect by itself, but `safeCmsReturnTo` layers a same-zone check on
+ * top of this, and a value like `/cms/../../evil.com` would pass the zone
+ * check here only to normalize to `/evil.com` once the browser resolves it.
  */
 function isSafeInternalPath(value: string | null | undefined): value is string {
   return (
     typeof value === "string" &&
     value.startsWith("/") &&
     !/^\/[/\\]/.test(value) &&
-    !value.includes("\\")
+    !value.includes("\\") &&
+    !hasControlOrSpace(value) &&
+    !hasDotSegment(value)
   );
 }
 
