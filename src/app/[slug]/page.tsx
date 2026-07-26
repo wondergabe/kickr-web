@@ -5,7 +5,7 @@ import { Breadcrumbs, type Crumb } from "@/components/content/Breadcrumbs";
 import { CmsProse } from "@/components/cms/CmsProse";
 import { CmsPageHeader } from "@/components/cms/CmsPageHeader";
 import { BlockRenderer } from "@/components/cms/BlockRenderer";
-import { PageCode } from "@/components/cms/PageCode";
+import { PageCode, PageScript } from "@/components/cms/PageCode";
 import { publicClient } from "@/lib/supabase/public";
 import { listPublishedPagesSafe, getPageSafe } from "@/lib/db/cms";
 import { isReservedSlug } from "@/lib/cms/slug";
@@ -131,7 +131,7 @@ export default async function CmsStandalonePage({
         )}
       />
       <div {...{ [PAGE_SCOPE_ATTR]: page.slug }}>
-        <PageCode slug={page.slug} css={page.pageCss} js={page.pageJs} jsonLd={page.jsonLd} />
+        <PageCode slug={page.slug} css={page.pageCss} jsonLd={page.jsonLd} />
         {/* headline is the on-page <h1>; title (above) stays the search-facing name */}
         <CmsPageHeader title={page.headline || page.title} spacing={built ? "sm" : "md"}>
           <Breadcrumbs items={crumbs} />
@@ -146,6 +146,16 @@ export default async function CmsStandalonePage({
             </div>
           </Container>
         )}
+        {/*
+          PageScript must be the LAST child here: it renders the operator's
+          page_js as an inline <script>, which the browser executes
+          synchronously while parsing this server-rendered HTML. Mounting it
+          before the content (as PageCode's CSS/JSON-LD are, deliberately)
+          would run operator widgets before the DOM they query exists. Per §5
+          and §8 of the code-pages spec, page_js is emitted after the page
+          content — do not move this above CmsPageHeader/BlockRenderer/CmsProse.
+        */}
+        <PageScript js={page.pageJs} />
       </div>
     </>
   );
