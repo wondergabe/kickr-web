@@ -36,9 +36,22 @@ export async function login(
     return { error: "Invalid email or password." };
   }
 
-  if (!(await isCmsOperator(supabase))) {
-    // signInWithPassword already minted a session by this point — drop it, or
-    // a valid-but-non-operator credential would leave a live CMS-host cookie.
+  // signInWithPassword already minted a session by this point — it must be
+  // dropped on every non-success path from here, including a transport
+  // failure that makes isCmsOperator() reject outright (it only fails closed
+  // on an RPC *error*, not on the call throwing). Otherwise a valid-but-
+  // non-operator credential — or a flaky RPC — could leave a live CMS-host
+  // cookie behind. redirect() below throws by design (that's how Next
+  // performs it), so the success path stays outside this try/catch.
+  let operator: boolean;
+  try {
+    operator = await isCmsOperator(supabase);
+  } catch {
+    await supabase.auth.signOut();
+    return { error: "Invalid email or password." };
+  }
+
+  if (!operator) {
     await supabase.auth.signOut();
     return { error: "Invalid email or password." };
   }
