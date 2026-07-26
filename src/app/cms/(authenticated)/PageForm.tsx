@@ -49,6 +49,13 @@ export function PageForm({ page }: { page?: CmsPage }) {
   const codeMode =
     blocks.length === 0 || (blocks.length === 1 && blocks[0].type === "customHtml");
   const codeHtml = blocks[0]?.type === "customHtml" ? blocks[0].html : "";
+  // §10 requires "a one-click switch to the block editor before anything is
+  // saved" out of a new (code-mode) page. codeMode itself stays purely derived
+  // from `blocks` — this is the operator's override on top of it. It only ever
+  // pushes code -> blocks; going back is `blocks = []`, which the operator can
+  // already do from inside the block editor, so there's no need for a return path.
+  const [forceBlocks, setForceBlocks] = useState(false);
+  const showCodePanes = codeMode && !forceBlocks;
   const parsedLd = parseJsonLd(jsonLdText);
 
   const convertToBlocks = useCallback(() => {
@@ -269,7 +276,7 @@ export function PageForm({ page }: { page?: CmsPage }) {
           <label className="block text-xs font-medium text-muted">Page</label>
           <div className="mt-1">
             {usingBuilder ? (
-              codeMode ? (
+              showCodePanes ? (
                 <div className="space-y-3">
                   <Segmented
                     label="Editor mode"
@@ -303,6 +310,31 @@ export function PageForm({ page }: { page?: CmsPage }) {
                     />
                   ) : (
                     <CodePreview slug={slug || "preview"} html={codeHtml} css={pageCss} js={pageJs} />
+                  )}
+                  {/* Only offered while the HTML pane is empty: once the operator
+                      has written HTML, switching would silently drop it (the
+                      block editor starts from `blocks`, and this control doesn't
+                      carry codeHtml over as a block). Gating on emptiness — rather
+                      than carrying the HTML into the switch as a preserved
+                      customHtml block — keeps this a true "before anything is
+                      saved" affordance for a blank new page, not a lossy
+                      converter competing with the explicit "Rebuild with blocks"
+                      flow the legacy editor already has. */}
+                  {codeHtml.trim() === "" && (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setForceBlocks(true)}
+                      >
+                        Use the block editor instead
+                      </Button>
+                      <span className="text-xs text-secondary">
+                        Blocks are the typed editor — FAQ, tables, steps — rather than
+                        hand-written HTML. Nothing is saved until you hit publish.
+                      </span>
+                    </div>
                   )}
                 </div>
               ) : (

@@ -47,6 +47,47 @@ async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(field("slug"), "a-page-title-long-enough");
 }
 
+/*
+ * §10 of docs/superpowers/specs/2026-07-26-cms-code-pages-design.md: a new page
+ * opens as a code page, but must offer "a one-click switch to the block editor
+ * before anything is saved." Before this fix, codeMode was derived purely from
+ * `blocks` and BlockEditor was never rendered while codeMode was true — a new
+ * page had no path to the block editor at all.
+ */
+describe("PageForm code/block switch", () => {
+  it("offers a one-click switch to the block editor on a new page", async () => {
+    render(<PageForm />);
+
+    expect(
+      screen.getByRole("button", { name: /use the block editor instead/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders the block editor after the switch is clicked", async () => {
+    const user = userEvent.setup();
+    render(<PageForm />);
+
+    await user.click(screen.getByRole("button", { name: /use the block editor instead/i }));
+
+    // BlockEditor's own empty-state copy — proof the block editor, not the code
+    // panes, is now mounted.
+    expect(
+      screen.getByText(/pick a block to start/i),
+    ).toBeInTheDocument();
+  });
+
+  it("hides the switch once HTML has been typed, so switching can't silently discard it", async () => {
+    const user = userEvent.setup();
+    render(<PageForm />);
+
+    await user.type(screen.getByRole("textbox", { name: "HTML" }), "<p>hello</p>");
+
+    expect(
+      screen.queryByRole("button", { name: /use the block editor instead/i }),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("PageForm status on submit", () => {
   it("sends status=published on the FIRST Publish click", async () => {
     const user = userEvent.setup();
