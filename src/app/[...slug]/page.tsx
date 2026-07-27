@@ -8,7 +8,7 @@ import { BlockRenderer } from "@/components/cms/BlockRenderer";
 import { PageCode, PageScript } from "@/components/cms/PageCode";
 import { publicClient } from "@/lib/supabase/public";
 import { listPublishedPagesSafe, getPageSafe } from "@/lib/db/cms";
-import { isReservedSlug } from "@/lib/cms/slug";
+import { parsePagePath, cmsPagePath, categoryLabel } from "@/lib/cms/path";
 import { PAGE_SCOPE_ATTR } from "@/lib/cms/pageCss";
 import { JsonLd } from "@/lib/seo/JsonLd";
 import {
@@ -22,37 +22,55 @@ import {
 import { absoluteUrl } from "@/lib/seo/site";
 
 /**
- * Operator-authored standalone pages at /{slug}. This top-level catch-all only
- * matches single-segment paths with no more specific route; existing routes
- * (/facilities, /games, …) and file conventions always win, and a reserved slug
- * 404s here as a belt-and-suspenders guard. Public render is published-only via
- * the anon client, so the route stays static/ISR; drafts are previewed in the
- * admin editor, not at the live URL.
+ * Operator-authored standalone pages at /{slug} and /{category}/{slug}. This
+ * root catch-all matches one or two segments; three or more 404, as do reserved
+ * first segments. Existing routes (/facilities, /games, …) and file conventions
+ * are more specific and always win. Public render is published-only via the anon
+ * client, so the route stays static/ISR; drafts are previewed in the admin
+ * editor, not at the live URL.
  */
 export const dynamicParams = true;
 export const revalidate = 300;
 
 export async function generateStaticParams() {
   const pages = await listPublishedPagesSafe(publicClient);
-  return pages.map((p) => ({ slug: p.slug }));
+  return pages.map((p) => ({
+    slug: p.category ? [p.category, p.slug] : [p.slug],
+  }));
 }
 
-async function loadPage(slug: string) {
-  if (isReservedSlug(slug)) return null;
-  const page = await getPageSafe(publicClient, slug);
+/**
+ * Resolve a request's segments to a published page, or null.
+ *
+ * `parsePagePath` runs first and is deliberately cheap: this is now a ROOT
+ * catch-all, so every unmatched URL on the site lands here, and without a
+ * pre-filter every bot scan would cost a Supabase round trip.
+ *
+ * The stored category is then compared to the URL's. A page has exactly one
+ * canonical URL — serving `/blog/x` and `/x` for the same row would put the
+ * same content on two paths and split its ranking.
+ */
+async function loadPage(segments: string[]) {
+  const parsed = parsePagePath(segments);
+  if (!parsed) return null;
+
+  const page = await getPageSafe(publicClient, parsed.slug);
   // Anon client only ever returns published pages; this is explicit anyway.
-  return page && page.status === "published" ? page : null;
+  if (!page || page.status !== "published") return null;
+  if ((page.category ?? null) !== parsed.category) return null;
+
+  return page;
 }
 
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ slug: string[] }>;
 }): Promise<Metadata> {
   const { slug } = await params;
   const page = await loadPage(slug);
   if (!page) return {};
-  const path = `/${page.slug}`;
+  const path = cmsPagePath(page.category, page.slug);
   return {
     title: page.title,
     description: page.metaDescription ?? undefined,
@@ -73,14 +91,23 @@ export async function generateMetadata({
 export default async function CmsStandalonePage({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ slug: string[] }>;
 }) {
   const { slug } = await params;
   const page = await loadPage(slug);
   if (!page) notFound();
 
-  const path = `/${page.slug}`;
-  const crumbs: Crumb[] = [{ label: "Home", href: "/" }, { label: page.title }];
+  const path = cmsPagePath(page.category, page.slug);
+
+  // The middle crumb carries no href on purpose: a category has no index page,
+  // and linking the trail to a URL that 404s is worse than a plain label.
+  const crumbs: Crumb[] = page.category
+    ? [
+        { label: "Home", href: "/" },
+        { label: categoryLabel(page.category) },
+        { label: page.title },
+      ]
+    : [{ label: "Home", href: "/" }, { label: page.title }];
   const built = page.bodyJson.length > 0;
 
   // Only claim an FAQPage when the page actually shows the questions — the FAQ
