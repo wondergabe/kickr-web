@@ -24,11 +24,13 @@ These bind every task. Copied from `docs/superpowers/specs/2026-07-26-cms-code-p
 
 ## Deviations from the spec, and why
 
-Both were found by reading the code the spec describes. They are recorded here so a reviewer does not read them as drift.
+All three were found by reading the code the spec describes. They are recorded here so a reviewer does not read them as drift.
 
 **§7.1's CMS-collision guard is replaced by a whitelist guard.** The spec says the `/seo` page-meta form "must refuse a path owned by the CMS", imagining a free-text path field. There is no such field: `src/app/seo/page.tsx` renders `EDITABLE_PAGES`, a hardcoded list of eight coded routes, into a hidden input. The literal guard — query every CMS page and compare composite paths — would be dead code behind a fixed list, and it would add a DB round trip to every meta save. Task 7 instead makes `savePageMetaAction` reject any `path` not in `EDITABLE_PAGES`. That is strictly stronger: a CMS composite path is never one of the eight, so the CMS collision is covered *a fortiori*, and so is every other forged path.
 
 **The route gains cheap pre-DB guards.** The spec does not mention it, but converting `/[slug]` to a root catch-all changes the cost of a 404. Today an unmatched path like `/wp-admin/setup-config.php` is rejected by the Next router at zero cost. After the change it reaches our route handler, and a naive implementation would issue a Supabase RPC for every one — turning routine bot scanning into database load. `parsePagePath` therefore rejects on segment count, pattern, and reserved names *before* any client is touched. Almost all junk traffic fails the kebab pattern (a dot, an uppercase letter, or a `%` is enough).
+
+**§6.5's BreadcrumbList "gains the matching middle entry" — it doesn't.** The spec pictures the category crumb getting a JSON-LD `ListItem` alongside its on-page one. It doesn't get one: a category has no index route, so that crumb has no `href`, and Google requires `item` on every `ListItem` except the last — a hrefless middle entry can invalidate the whole `BreadcrumbList`. `src/app/[...slug]/page.tsx` builds a separate `jsonLdCrumbs` array that drops the hrefless category crumb and gives the trailing entry its own URL, so every remaining entry stays `item`-complete. The visible three-crumb `<Breadcrumbs>` trail is untouched — this only affects the structured-data graph.
 
 ---
 

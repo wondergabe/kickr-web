@@ -3,7 +3,7 @@ import { absoluteUrl } from "@/lib/seo/site";
 import { staticPages } from "@/content/pages";
 import { publicClient } from "@/lib/supabase/public";
 import { listPublishedPagesSafe } from "@/lib/db/cms";
-import { cmsPagePath } from "@/lib/cms/path";
+import { cmsPagePath, parsePagePath } from "@/lib/cms/path";
 
 // Published CMS pages come from the DB; refresh on a timer (admin publish also
 // revalidatePath's this route).
@@ -30,6 +30,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       // A page the operator marked noindex must not be advertised here — that
       // is a mixed signal to a crawler.
       .filter((page) => !page.noindex)
+      // A row's category is only shape-checked by the DB (cms_pages_category_format).
+      // categoryProblem — the reserved-name check — is enforced by the CMS
+      // action, not the database, so a row with a reserved or malformed
+      // category is reachable only via a direct DB write. Run it back through
+      // the route's own parser: anything the route would 404 on must not be
+      // advertised to crawlers as a real URL.
+      .filter((page) =>
+        parsePagePath(page.category ? [page.category, page.slug] : [page.slug]) !== null,
+      )
       .map((page) => ({
         url: absoluteUrl(cmsPagePath(page.category, page.slug)),
         lastModified: page.updatedAt,

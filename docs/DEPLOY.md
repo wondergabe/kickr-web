@@ -325,6 +325,50 @@ a formality — the two orderings fail differently:
 
 ---
 
+## 7a. CMS code-pages migrations (pending, not yet applied)
+
+Two more migrations sit in `supabase/pending/`, layered on top of the CMS
+isolation work in §7: `20260726140000_cms_code_pages.sql` (phase 1 —
+operator-authored HTML/CSS/JS/JSON-LD per page) and
+`20260726160000_cms_page_category.sql` (phase 2 — optional
+`/{category}/{slug}` URLs). Neither is applied to production yet — prod's
+`cms_pages` has none of `headline`, `page_css`, `page_js`, `json_ld`,
+`category` — and the table currently has zero rows, so no published page is
+at risk during this window either way. The same "migration before app"
+ordering argument from §7 applies again here, with a wrinkle specific to
+these two files: **the migrations also have an order between themselves.**
+
+**Apply in this exact order, then deploy the app last:**
+
+1. `20260726140000_cms_code_pages.sql` first, always. It widens
+   `upsert_cms_page` from 13 to 17 arguments and adds the four new columns.
+2. `20260726160000_cms_page_category.sql` second — it depends on phase 1
+   having already run. Its own `drop function if exists
+   public.upsert_cms_page(...)` names the 17-argument signature phase 1
+   creates. Applied before phase 1, that DROP matches nothing — no
+   17-argument overload exists yet — and is a silent no-op (`if exists`
+   swallows it without warning). The `create or replace` right after does
+   NOT then replace the still-live 13-argument function; Postgres treats the
+   differing argument list as a new function and adds an 18-argument
+   overload beside the surviving 13-argument one — the exact stale-overload
+   trap this migration's own header comment exists to prevent, self-inflicted
+   by skipping phase 1. Every 13-argument caller (the currently deployed app)
+   keeps resolving to the untouched old function; every call shaped for the
+   new one inserts into `headline`, `page_css`, `page_js`, `json_ld` and
+   `category` — columns that don't exist on production without phase 1 — and
+   fails at runtime on the first save. plpgsql bodies aren't name-resolved at
+   `CREATE`, so none of this is caught at apply time; it only surfaces when
+   someone tries to save.
+3. Only then deploy the app. Deploying it before both migrations breaks
+   every page save immediately, categorised or not: `upsertPage` in
+   `src/lib/db/cms.ts` sends `p_category` to a function that has no such
+   parameter yet, PostgREST returns `PGRST202`, and `savePageAction` errors
+   out. The reverse order (both migrations first, app second) degrades
+   gracefully — `r.category` reads as `undefined`, which is falsy, so
+   phase-1 behavior continues serving until the app ships.
+
+---
+
 ## 8. CMS operator provisioning (owner-only, out-of-band)
 
 There is deliberately **no signup route and no password-recovery route** in

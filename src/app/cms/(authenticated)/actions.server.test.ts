@@ -4,17 +4,20 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // the publish gate — no network, no cookies. Mirrors the pattern in
 // src/app/cms/login/actions.server.test.ts.
 const upsertPage = vi.fn();
+const getPageSafe = vi.fn();
 vi.mock("@/lib/db/cms", () => ({
   upsertPage: (...args: unknown[]) => upsertPage(...args),
   setPageStatus: vi.fn(),
   deletePage: vi.fn(),
+  getPageSafe: (...args: unknown[]) => getPageSafe(...args),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({})),
 }));
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+const revalidatePath = vi.fn();
+vi.mock("next/cache", () => ({ revalidatePath: (...args: unknown[]) => revalidatePath(...args) }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
 import { savePageAction } from "./actions";
@@ -44,6 +47,8 @@ const customHtml = (html: string) =>
 beforeEach(() => {
   vi.clearAllMocks();
   upsertPage.mockResolvedValue(undefined);
+  // Default: no pre-existing row (the create path) unless a test overrides it.
+  getPageSafe.mockResolvedValue(null);
 });
 
 describe("savePageAction publish gate", () => {
@@ -101,5 +106,44 @@ describe("savePageAction publish gate", () => {
 
     const saved = upsertPage.mock.calls[0][1] as { bodyJson: { html: string }[] };
     expect(saved.bodyJson[0].html).not.toMatch(/<h1/i);
+  });
+});
+
+/**
+ * Finding 3: a category change must revalidate BOTH the old and new composite
+ * paths. Before this fix, `savePageAction` only ever revalidated the
+ * submitted (new) path — the old one stayed ISR-cached for up to
+ * `revalidate` seconds, serving the same content at two URLs.
+ */
+describe("savePageAction category-change revalidation", () => {
+  it("revalidates both the old and new composite paths when the category changes", async () => {
+    getPageSafe.mockResolvedValue({ slug: "a-test-page", category: "blog" });
+
+    await savePageAction({}, form(page({ category: "" })));
+
+    const paths = revalidatePath.mock.calls.map((c) => c[0]);
+    expect(paths).toContain("/blog/a-test-page");
+    expect(paths).toContain("/a-test-page");
+  });
+
+  it("revalidates only the current path when the category is unchanged", async () => {
+    getPageSafe.mockResolvedValue({ slug: "a-test-page", category: "blog" });
+
+    await savePageAction({}, form(page({ category: "blog" })));
+
+    const paths = revalidatePath.mock.calls.map((c) => c[0]);
+    expect(paths).toEqual(expect.arrayContaining(["/blog/a-test-page"]));
+    expect(paths.filter((p) => p === "/blog/a-test-page")).toHaveLength(1);
+    expect(paths).not.toContain("/a-test-page");
+  });
+
+  it("revalidates only the new path when creating a page (no existing row)", async () => {
+    getPageSafe.mockResolvedValue(null);
+
+    await savePageAction({}, form(page({ category: "blog" })));
+
+    const paths = revalidatePath.mock.calls.map((c) => c[0]);
+    expect(paths).toContain("/blog/a-test-page");
+    expect(paths).not.toContain("/a-test-page");
   });
 });

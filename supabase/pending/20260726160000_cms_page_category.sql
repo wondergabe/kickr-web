@@ -20,6 +20,24 @@
 -- get_cms_page or list_published_cms_pages absent — that takes down every
 -- public CMS page and the sitemap. Same shape as
 -- supabase/pending/20260726120000_seo_faqs_venue_guarantee.sql.
+--
+-- PREREQUISITE: 20260726140000_cms_code_pages.sql MUST be applied first. This
+-- file's `drop function if exists public.upsert_cms_page(...)` below names the
+-- 17-argument signature that phase 1 creates (13 original args + headline,
+-- page_css, page_js, json_ld). Applied standalone, before phase 1, that DROP
+-- matches nothing — no 17-argument overload exists yet — and is a silent
+-- no-op: `if exists` swallows it without warning. The `create or replace`
+-- immediately after then does NOT replace the still-live 13-argument
+-- function; Postgres treats the differing argument list as a new function and
+-- adds an 18-argument overload beside the surviving 13-argument one — exactly
+-- the stale-overload trap called out above, self-inflicted. Every 13-argument
+-- caller (the currently deployed app) keeps resolving to the untouched old
+-- function, and every new-shaped call resolves to a body that inserts into
+-- headline, page_css, page_js, json_ld and category — none of which exist on
+-- production's cms_pages without phase 1 — so it fails at runtime on the
+-- first save with an undefined-column error. plpgsql function bodies are not
+-- name-resolved at CREATE time, so none of this is caught at apply time; it
+-- only surfaces when the first save is attempted.
 
 begin;
 

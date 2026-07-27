@@ -93,6 +93,62 @@ describe.runIf(canRun)("cms_pages category", () => {
     expect(data?.[0]?.category).toBeNull();
   });
 
+  // The deploy-window test above only covers a 17-argument INSERT (OLD_CALLER_SLUG
+  // is fresh). What would actually happen during the deploy window is an
+  // already-deployed app UPDATING a row that already has a category — the app
+  // was in production before this migration shipped, so any row it touches
+  // predates category existing, but a row seeded by the migration's own test
+  // fixtures, or written by a since-updated caller, would have one. The
+  // `on conflict (slug) do update set category = excluded.category` clause
+  // means a 17-argument call — which never sends p_category, so it defaults
+  // to null — NULLS OUT the existing category on update. Prove that's the
+  // real, if surprising, behavior: this is not a bug this migration
+  // introduces (the app is never simultaneously on 13-arg calls with a
+  // category already set — categories only exist post-migration), but the
+  // deploy window is exactly when a 17-argument (pre-app-deploy) caller CAN
+  // collide with a row a human already gave a category via SQL or the
+  // dashboard, and silently wiping it is worth having in writing.
+  it("accepts a 17-argument call updating an already-categorised row, and nulls the category", async () => {
+    const { error: seedError } = await operator.rpc("upsert_cms_page", {
+      p_slug: OLD_CALLER_SLUG,
+      p_title: "Category test page",
+      p_meta_description: "",
+      p_og_image_url: "",
+      p_body_html: "",
+      p_body_json: [],
+      p_status: "draft",
+      p_category: "blog",
+    });
+    expect(seedError).toBeNull();
+
+    const { data: seeded } = await operator.rpc("get_cms_page", { p_slug: OLD_CALLER_SLUG });
+    expect(seeded?.[0]?.category).toBe("blog");
+
+    const { error: updateError } = await operator.rpc("upsert_cms_page", {
+      p_slug: OLD_CALLER_SLUG,
+      p_title: "Category test page",
+      p_meta_description: "",
+      p_og_image_url: "",
+      p_body_html: "",
+      p_body_json: [],
+      p_status: "draft",
+      p_page_type: "page",
+      p_author_name: "",
+      p_canonical_url: "",
+      p_noindex: false,
+      p_is_template: false,
+      p_template_label: "",
+      p_headline: "",
+      p_page_css: "",
+      p_page_js: "",
+      p_json_ld: null,
+    });
+    expect(updateError).toBeNull();
+
+    const { data: updated } = await operator.rpc("get_cms_page", { p_slug: OLD_CALLER_SLUG });
+    expect(updated?.[0]?.category).toBeNull();
+  });
+
   // Asserting error===null is not enough: it was true while a stale overload
   // was live and silently dropping the new column. Prove there is exactly one
   // of each RPC this migration drops and recreates — get_cms_page's return

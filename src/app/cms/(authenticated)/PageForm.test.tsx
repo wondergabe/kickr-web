@@ -158,6 +158,36 @@ describe("PageForm category", () => {
     expect(screen.getByText(/reserved path/i)).toBeInTheDocument();
   });
 
+  // The warning text is advisory; the gate is what actually stops a bad
+  // publish. Assert the buttons themselves are disabled, not just that the
+  // warning renders — a warning nobody reads is not a gate.
+  it("disables Publish and Save as draft while the category is reserved", async () => {
+    const user = userEvent.setup();
+    render(<PageForm />);
+    await fillRequiredFields(user);
+    await user.type(
+      document.querySelector<HTMLInputElement>('input[name="category"]')!,
+      "resources",
+    );
+
+    expect(screen.getByRole("button", { name: /^Publish$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Save as draft/i })).toBeDisabled();
+  });
+
+  it("re-enables Publish and Save as draft once the reserved category is cleared", async () => {
+    const user = userEvent.setup();
+    render(<PageForm />);
+    await fillRequiredFields(user);
+    const categoryField = document.querySelector<HTMLInputElement>(
+      'input[name="category"]',
+    )!;
+    await user.type(categoryField, "resources");
+    await user.clear(categoryField);
+
+    expect(screen.getByRole("button", { name: /^Publish$/i })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: /Save as draft/i })).not.toBeDisabled();
+  });
+
   it("submits the category", async () => {
     const user = userEvent.setup();
     render(<PageForm />);

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // The root sitemap now folds in published CMS pages from the DB; stub that read
 // so the test stays deterministic and offline. The static-page assertions below
@@ -11,6 +11,16 @@ vi.mock("@/lib/db/cms", () => ({
 import sitemap from "./sitemap";
 import { staticPages } from "@/content/pages";
 import { listPublishedPagesSafe } from "@/lib/db/cms";
+
+// `mockResolvedValueOnce` queues implementations that `mockClear()`/`vi.clearAllMocks()`
+// (the default in this repo's vitest setup) do NOT drain — they only clear call
+// records. Reset before every test so a value queued by one test can never leak
+// into the next, matching src/app/[...slug]/page.test.tsx's reset for the same
+// reason.
+beforeEach(() => {
+  vi.mocked(listPublishedPagesSafe).mockReset();
+  vi.mocked(listPublishedPagesSafe).mockImplementation(async () => []);
+});
 
 describe("root sitemap", () => {
   it("contains exactly the static page records (no CMS pages published)", async () => {
@@ -69,5 +79,20 @@ describe("sitemap: filed CMS pages", () => {
     ]);
     const urls = (await sitemap()).map((e) => e.url);
     expect(urls).not.toContain("https://getkickr.com/blog/hidden");
+  });
+
+  // A reserved category is reachable only via a direct DB write — the DB
+  // CHECK enforces shape only, and categoryProblem (the reserved-name check)
+  // is enforced in the CMS action, not the database. Such a row must not be
+  // advertised: the route's own parsePagePath would 404 it, since "resources"
+  // shadows the /resources/[pillar]/[spoke] route tree.
+  it("drops a page filed under a reserved category — the route would 404 it", async () => {
+    vi.mocked(listPublishedPagesSafe).mockResolvedValueOnce([
+      { slug: "top-level", category: null, noindex: false, title: "T", status: "published", publishedAt: null, updatedAt: "2026-01-01T00:00:00Z" },
+      { slug: "orphaned", category: "resources", noindex: false, title: "R", status: "published", publishedAt: null, updatedAt: "2026-01-01T00:00:00Z" },
+    ]);
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls).not.toContain("https://getkickr.com/resources/orphaned");
+    expect(urls).toContain("https://getkickr.com/top-level");
   });
 });

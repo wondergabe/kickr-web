@@ -98,6 +98,13 @@ export async function savePageAction(
   }
 
   const supabase = await createClient();
+  // Read the existing row before writing: if the category is changing, the
+  // OLD composite path is still ISR-cached and must be revalidated too, or
+  // it keeps serving the full page from cache for up to `revalidate` seconds
+  // after the category no longer matches it — the same page live at two
+  // URLs, which is exactly what loadPage's category check is meant to rule
+  // out. A page that doesn't exist yet (create, not edit) has no old path.
+  const existing = await getPageSafe(supabase, slug);
   try {
     await upsertPage(supabase, {
       slug, title, metaDescription, ogImageUrl, bodyHtml, bodyJson, status,
@@ -109,7 +116,11 @@ export async function savePageAction(
     return { error: e instanceof Error ? e.message : "Could not save." };
   }
 
-  revalidateForPage(category || null, slug);
+  const newCategory = category || null;
+  if (existing && (existing.category ?? null) !== newCategory) {
+    revalidateForPage(existing.category ?? null, slug);
+  }
+  revalidateForPage(newCategory, slug);
   return { ok: true, slug };
 }
 
@@ -122,15 +133,17 @@ export async function setStatusAction(
   const status = String(formData.get("status") ?? "") as CmsStatus;
 
   const supabase = await createClient();
+  // The page's path depends on its category, and status/delete forms only carry
+  // a slug — read it back so the right URL is revalidated, not just "/{slug}".
+  const existing = await getPageSafe(supabase, slug);
   try {
-    // The page's path depends on its category, and status/delete forms only carry
-    // a slug — read it back so the right URL is revalidated, not just "/{slug}".
-    const existing = await getPageSafe(supabase, slug);
     await setPageStatus(supabase, slug, status);
-    revalidateForPage(existing?.category ?? null, slug);
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not update." };
   }
+  // Outside the try: a revalidatePath throw here must not report "Could not
+  // update" for an update that already succeeded.
+  revalidateForPage(existing?.category ?? null, slug);
 
   return { ok: true, slug };
 }
