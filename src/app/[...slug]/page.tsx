@@ -57,7 +57,7 @@ async function loadPage(segments: string[]) {
   const page = await getPageSafe(publicClient, parsed.slug);
   // Anon client only ever returns published pages; this is explicit anyway.
   if (!page || page.status !== "published") return null;
-  if ((page.category ?? null) !== parsed.category) return null;
+  if ((page.category || null) !== parsed.category) return null;
 
   return page;
 }
@@ -108,6 +108,19 @@ export default async function CmsStandalonePage({
         { label: page.title },
       ]
     : [{ label: "Home", href: "/" }, { label: page.title }];
+
+  // `breadcrumbListNode` only adds `item` when a crumb has an `href`, and
+  // Google requires `item` on every ListItem except the last. The category
+  // crumb above deliberately has none, so feeding `crumbs` straight through
+  // would emit an invalid middle entry on every categorised page and can
+  // invalidate the whole BreadcrumbList. Build a separate array for the
+  // JSON-LD graph only: drop the hrefless category crumb and give the
+  // trailing "page itself" entry its own URL so every remaining entry is
+  // `item`-complete. The visible three-crumb trail (`crumbs`, above) is
+  // untouched, and for an uncategorised page this is the very same array.
+  const jsonLdCrumbs: Crumb[] = page.category
+    ? [{ label: "Home", href: "/" }, { label: page.title, href: path }]
+    : crumbs;
   const built = page.bodyJson.length > 0;
 
   // Only claim an FAQPage when the page actually shows the questions — the FAQ
@@ -152,7 +165,7 @@ export default async function CmsStandalonePage({
       <JsonLd
         data={graph(
           webPage,
-          breadcrumbListNode(path, crumbs),
+          breadcrumbListNode(path, jsonLdCrumbs),
           ...(article ? [article] : []),
           ...(faqs.length > 0 ? [faqPageNode(path, faqs)] : []),
         )}

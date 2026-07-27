@@ -2,9 +2,10 @@
  * CMS slug rules — pure, safe to import from client or server (the editor uses
  * this for live validation; the server action re-checks).
  *
- * A CMS page lives at the top-level URL `/{slug}`, so its slug must not collide
+ * A CMS page lives at `/{slug}` or, when filed under a category, at
+ * `/{category}/{slug}`. Either way its first path segment must not collide
  * with an existing route segment or a Next file-convention name, or the page
- * would be permanently shadowed (Next resolves those before the `/[slug]`
+ * would be permanently shadowed (Next resolves those before the `/[...slug]`
  * catch-all) and thus unreachable.
  */
 

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render } from "@testing-library/react";
 import type { CmsPage } from "@/lib/db/cms";
 
@@ -38,6 +38,15 @@ vi.mock("@/lib/db/cms", () => ({
 import CmsStandalonePage, { generateMetadata, generateStaticParams } from "./page";
 import { getPageSafe, listPublishedPagesSafe } from "@/lib/db/cms";
 
+// `mockResolvedValueOnce` queues implementations that `mockClear()` does NOT
+// drain (it only clears call records). Reset before every test so a value
+// queued by one test can never leak into the next, and restore the default
+// implementation the "operator script ordering" / fallback tests rely on.
+beforeEach(() => {
+  vi.mocked(getPageSafe).mockReset();
+  vi.mocked(getPageSafe).mockImplementation(async () => basePage);
+});
+
 /**
  * Regression test for the ordering bug fixed alongside PageCode/PageScript:
  * `page_js` must render AFTER the page content, not before it, because the
@@ -45,7 +54,7 @@ import { getPageSafe, listPublishedPagesSafe } from "@/lib/db/cms";
  * server-rendered HTML. See §5/§8 of the code-pages spec and the comment
  * above <PageScript /> in ./page.tsx.
  */
-describe("[slug] route — operator script ordering", () => {
+describe("[...slug] route — operator script ordering", () => {
   it("renders the operator's page_js after the page content, not before it", async () => {
     const jsx = await CmsStandalonePage({
       params: Promise.resolve({ slug: ["guide"] }),
@@ -74,7 +83,7 @@ describe("[slug] route — operator script ordering", () => {
  * null) must still render its <h1> exactly as before — from `title`. Nothing
  * else in the suite asserts this fallback.
  */
-describe("[slug] route — headline fallback", () => {
+describe("[...slug] route — headline fallback", () => {
   it("renders title as the h1 when headline is null", async () => {
     vi.mocked(getPageSafe).mockResolvedValueOnce({ ...basePage, headline: null });
 
@@ -108,6 +117,78 @@ const filedPage = (over: Partial<CmsPage> = {}): CmsPage => ({
   title: "Filed",
   category: "blog",
   ...over,
+});
+
+/**
+ * Google requires `item` on every `ListItem` in a `BreadcrumbList` except the
+ * last, and a missing one on a middle entry can invalidate the whole list.
+ * The visible trail's category crumb has no `href` (there's no category index
+ * route) — the JSON-LD graph must drop that entry rather than emit it without
+ * `item`, while the on-page <Breadcrumbs> trail stays exactly as authored.
+ */
+describe("[...slug] route — breadcrumb JSON-LD", () => {
+  function breadcrumbList(container: HTMLElement) {
+    const ldScript = container.querySelector('script[type="application/ld+json"]');
+    expect(ldScript).toBeTruthy();
+    type BreadcrumbListNode = {
+      "@type": string;
+      itemListElement: Array<{ position: number; name: string; item?: string }>;
+    };
+    const data = JSON.parse(ldScript!.innerHTML) as {
+      "@graph": Array<{ "@type": string }>;
+    };
+    const node = data["@graph"].find((n) => n["@type"] === "BreadcrumbList");
+    expect(node).toBeTruthy();
+    return node as BreadcrumbListNode;
+  }
+
+  it("still shows the three-crumb trail on the page for a categorised page", async () => {
+    vi.mocked(getPageSafe).mockResolvedValueOnce(filedPage());
+    const jsx = await CmsStandalonePage({ params: Promise.resolve({ slug: ["blog", "filed"] }) });
+    const { container } = render(jsx);
+
+    const nav = container.querySelector('nav[aria-label="Breadcrumb"]');
+    // Each <li> also holds an aria-hidden "/" separator span; select just the
+    // label element (an <a> when linked, a <span> otherwise) to avoid it.
+    const labels = Array.from(
+      nav?.querySelectorAll("li > a, li > span:not([aria-hidden])") ?? [],
+    ).map((el) => el.textContent);
+    expect(labels).toEqual(["Home", "Blog", "Filed"]);
+  });
+
+  it("emits a two-entry, fully item-complete BreadcrumbList for a categorised page", async () => {
+    vi.mocked(getPageSafe).mockResolvedValueOnce(filedPage());
+    const jsx = await CmsStandalonePage({ params: Promise.resolve({ slug: ["blog", "filed"] }) });
+    const { container } = render(jsx);
+
+    const { itemListElement } = breadcrumbList(container);
+    expect(itemListElement).toHaveLength(2);
+    for (const entry of itemListElement) {
+      expect(entry.item).toBeTruthy();
+    }
+    expect(itemListElement[0]).toMatchObject({
+      position: 1,
+      name: "Home",
+      item: "https://getkickr.com",
+    });
+    expect(itemListElement[1]).toMatchObject({
+      position: 2,
+      name: "Filed",
+      item: "https://getkickr.com/blog/filed",
+    });
+  });
+
+  it("leaves an uncategorised page's BreadcrumbList unchanged", async () => {
+    vi.mocked(getPageSafe).mockResolvedValueOnce(basePage);
+    const jsx = await CmsStandalonePage({ params: Promise.resolve({ slug: ["guide"] }) });
+    const { container } = render(jsx);
+
+    const { itemListElement } = breadcrumbList(container);
+    expect(itemListElement).toEqual([
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://getkickr.com" },
+      { "@type": "ListItem", position: 2, name: "Guide" },
+    ]);
+  });
 });
 
 describe("generateStaticParams", () => {
@@ -174,7 +255,6 @@ describe("route resolution", () => {
     [["resources", "anything"]],
     [["facilities"]],
   ])("rejects %j without touching the database", async (segments) => {
-    vi.mocked(getPageSafe).mockClear();
     const meta = await generateMetadata({ params: Promise.resolve({ slug: segments }) });
     expect(meta).toEqual({});
     expect(getPageSafe).not.toHaveBeenCalled();
