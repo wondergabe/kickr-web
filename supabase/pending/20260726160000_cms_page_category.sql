@@ -14,10 +14,23 @@
 -- `resources`, `cms` and `seo` are rejected as categories in the APPLICATION
 -- (src/lib/cms/slug.ts), not here — the reserved set tracks the Next route tree,
 -- which the database has no knowledge of. This check enforces only the shape.
+--
+-- Wrapped in an explicit transaction: statements below drop all four RPCs
+-- before recreating them, and a failure mid-window must not leave
+-- get_cms_page or list_published_cms_pages absent — that takes down every
+-- public CMS page and the sitemap. Same shape as
+-- supabase/pending/20260726120000_seo_faqs_venue_guarantee.sql.
+
+begin;
 
 alter table public.cms_pages
   add column if not exists category text;
 
+-- Idempotent re-run guard, matching 20260726000000_cms_seo_layer.sql's
+-- cms_pages_page_type_check: drop before add so re-applying this file (or a
+-- drifted apply) doesn't error on a duplicate constraint name.
+alter table public.cms_pages
+  drop constraint if exists cms_pages_category_format;
 alter table public.cms_pages
   add constraint cms_pages_category_format
   check (category is null or category ~ '^[a-z0-9]+(-[a-z0-9]+)*$');
@@ -235,5 +248,7 @@ end;
 $function$
 ;
 
-revoke execute on function public.list_all_cms_pages() from public;
+revoke execute on function public.list_all_cms_pages() from public, anon;
 grant execute on function public.list_all_cms_pages() to authenticated, service_role;
+
+commit;

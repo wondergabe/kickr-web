@@ -2,14 +2,25 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { seedCmsRoleFixture, type CmsRoleFixture } from "../support/fixtures";
-import { signedInClient, serviceClient } from "../support/testClients";
+import { signedInClient, serviceClient, anonClient } from "../support/testClients";
 
 // Runs only with the service_role key present (local .env.test, or CI secret).
 const canRun = !!process.env.SUPABASE_TEST_SERVICE_ROLE_KEY;
 
 type Client = SupabaseClient<Database>;
 
-const SLUG = "zz-category-test-page";
+// Timestamped, not a literal: a crashed run must not leave a permanent row
+// behind in kickr-test, a shared project. Same shape as
+// tests/db/cmsCodePages.integration.test.ts's `code-page-${Date.now()}`.
+const SLUG = `category-test-page-${Date.now()}`;
+// The deploy-window test below must prove the fresh-insert path rather than
+// distinguish itself only via a leftover row on SLUG — see finding notes on
+// cmsCodePages.integration.test.ts's `${SLUG}-old`.
+const OLD_CALLER_SLUG = `${SLUG}-old`;
+// A published fixture page: list_published_cms_pages and anon's get_cms_page
+// access both require status = 'published', which SLUG (used for the
+// draft-only validation tests above) never is.
+const PUBLISHED_SLUG = `${SLUG}-published`;
 
 describe.runIf(canRun)("cms_pages category", () => {
   let fx: CmsRoleFixture;
@@ -25,7 +36,12 @@ describe.runIf(canRun)("cms_pages category", () => {
   }, 60000);
 
   afterAll(async () => {
-    await operator.rpc("delete_cms_page", { p_slug: SLUG });
+    // `operator` can be undefined if beforeAll failed at signedInClient (the
+    // auth rate limit this comment warns about) — an unguarded call here
+    // would throw and bury the real failure under a TypeError.
+    await operator?.rpc("delete_cms_page", { p_slug: SLUG });
+    await operator?.rpc("delete_cms_page", { p_slug: OLD_CALLER_SLUG });
+    await operator?.rpc("delete_cms_page", { p_slug: PUBLISHED_SLUG });
     await fx?.cleanup();
   }, 60000);
 
@@ -47,10 +63,13 @@ describe.runIf(canRun)("cms_pages category", () => {
   });
 
   // The deploy-window guarantee: the currently deployed 17-argument caller must
-  // keep working after the migration and before the app ships.
+  // keep working after the migration and before the app ships. A distinct,
+  // never-before-touched slug proves this call took the fresh-insert path
+  // rather than merely inheriting SLUG's leftover category from the previous
+  // test — run this test in isolation and it must still mean something.
   it("accepts a 17-argument call and stores a null category", async () => {
     const { error } = await operator.rpc("upsert_cms_page", {
-      p_slug: SLUG,
+      p_slug: OLD_CALLER_SLUG,
       p_title: "Category test page",
       p_meta_description: "",
       p_og_image_url: "",
@@ -70,25 +89,35 @@ describe.runIf(canRun)("cms_pages category", () => {
     });
     expect(error).toBeNull();
 
-    const { data } = await operator.rpc("get_cms_page", { p_slug: SLUG });
+    const { data } = await operator.rpc("get_cms_page", { p_slug: OLD_CALLER_SLUG });
     expect(data?.[0]?.category).toBeNull();
   });
 
   // Asserting error===null is not enough: it was true while a stale overload
-  // was live and silently dropping the new column. Prove there is exactly one.
+  // was live and silently dropping the new column. Prove there is exactly one
+  // of each RPC this migration drops and recreates — get_cms_page's return
+  // type widens here too, so it is exactly as exposed to the same trap as
+  // upsert_cms_page.
   //
   // count_functions_named is granted to service_role only (see
   // 20260726150000_test_count_functions_named.sql and
   // tests/db/cmsCodePages.integration.test.ts, which calls it the same way) —
   // it is test tooling, not an application RPC, so the CMS-operator client
   // cannot call it; a service-role client is required here.
-  it("leaves exactly one upsert_cms_page — no stale overload", async () => {
+  it("leaves exactly one upsert_cms_page and get_cms_page — no stale overload", async () => {
     const svc = serviceClient();
-    const { data, error } = await svc.rpc("count_functions_named", {
+
+    const upsertCount = await svc.rpc("count_functions_named", {
       p_name: "upsert_cms_page",
     });
-    expect(error).toBeNull();
-    expect(data).toBe(1);
+    expect(upsertCount.error).toBeNull();
+    expect(upsertCount.data).toBe(1);
+
+    const getCount = await svc.rpc("count_functions_named", {
+      p_name: "get_cms_page",
+    });
+    expect(getCount.error).toBeNull();
+    expect(getCount.data).toBe(1);
   });
 
   it("stores an empty-string category as null", async () => {
@@ -117,6 +146,78 @@ describe.runIf(canRun)("cms_pages category", () => {
       p_status: "draft",
       p_category: "Blog Posts",
     });
-    expect(error?.message).toMatch(/kebab-case/i);
+    // Loosely matching /kebab-case/i would also match the slug-format error
+    // message ("Slug must be lowercase-kebab-case..."), which would pass even
+    // if this validation fired on the wrong field. Anchor on the category
+    // wording specifically.
+    expect(error?.message).toMatch(/Category must be/);
+  });
+
+  it("returns category from list_published_cms_pages and list_all_cms_pages for a published page", async () => {
+    const { error: upErr } = await operator.rpc("upsert_cms_page", {
+      p_slug: PUBLISHED_SLUG,
+      p_title: "Published category page",
+      p_meta_description: "",
+      p_og_image_url: "",
+      p_body_html: "",
+      p_body_json: [],
+      p_status: "published",
+      p_category: "blog",
+    });
+    expect(upErr).toBeNull();
+
+    const { data: publishedList, error: publishedErr } =
+      await operator.rpc("list_published_cms_pages");
+    expect(publishedErr).toBeNull();
+    expect(publishedList?.find((p) => p.slug === PUBLISHED_SLUG)?.category).toBe(
+      "blog",
+    );
+
+    const { data: allList, error: allErr } = await operator.rpc("list_all_cms_pages");
+    expect(allErr).toBeNull();
+    expect(allList?.find((p) => p.slug === PUBLISHED_SLUG)?.category).toBe("blog");
+  });
+
+  // The assertion that would catch list_all_cms_pages being accidentally
+  // recreated against is_portal_operator() instead of is_cms_operator() — see
+  // the same probe pattern in tests/db/cmsRole.integration.test.ts. This
+  // migration restates the function body verbatim, but a drift here would be
+  // a silent authorization regression, not a query error.
+  it("still refuses a portal operator who is not a CMS operator at list_all_cms_pages", async () => {
+    const portal = await signedInClient(fx.portalOperator);
+    const { error } = await portal.rpc("list_all_cms_pages");
+    expect(error).not.toBeNull();
+    expect(error!.message).toMatch(/not authorized/i);
+  });
+
+  // A published page must stay reachable by an anonymous caller through
+  // get_cms_page — every public /{slug} page and the sitemap depend on it.
+  // If the DROP + CREATE in this migration had dropped that grant, every
+  // public CMS page and the sitemap would 500 in production while the rest
+  // of this suite (which only ever calls through an authenticated operator
+  // client) stayed green.
+  it("lets an anon client read a published page via get_cms_page", async () => {
+    const { data, error } = await anonClient().rpc("get_cms_page", {
+      p_slug: PUBLISHED_SLUG,
+    });
+    expect(error).toBeNull();
+    expect(data?.[0]?.slug).toBe(PUBLISHED_SLUG);
+    expect(data?.[0]?.category).toBe("blog");
+  });
+
+  // list_all_cms_pages must stay unreachable by anon at the Postgres ACL
+  // level, not merely gated by the function body's is_cms_operator() check —
+  // this is exactly the property finding #1 restores (the restated revoke
+  // dropped `anon`, and Supabase's default privileges hand a fresh CREATE
+  // EXECUTE on that role back). A permission-denied error is raised by
+  // Postgres before the function body ever runs, so it is a different shape
+  // from the body's own "Not authorized" exception — asserting the
+  // permission-denied shape (and NOT the body's message) is what would catch
+  // the revoke silently eroding back to `from public` only.
+  it("refuses an anon client at list_all_cms_pages with a permission error, not the body's authorization message", async () => {
+    const { error } = await anonClient().rpc("list_all_cms_pages");
+    expect(error).not.toBeNull();
+    expect(error!.message).toMatch(/permission denied/i);
+    expect(error!.message).not.toMatch(/not authorized/i);
   });
 });
