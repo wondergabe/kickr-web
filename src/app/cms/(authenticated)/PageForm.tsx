@@ -10,7 +10,8 @@ import { CodePanes, CodePreview } from "./CodePanes";
 import { MediaPanel } from "./MediaPanel";
 import { inputCls, Segmented } from "./controls";
 import { Button } from "@/components/ui/Button";
-import { slugProblem, slugify } from "@/lib/cms/slug";
+import { slugProblem, slugify, categoryProblem } from "@/lib/cms/slug";
+import { cmsPagePath } from "@/lib/cms/path";
 import { newBlockId, type Block } from "@/lib/cms/blocks/types";
 import { isRenderable } from "@/lib/cms/blocks/validate";
 import { parseJsonLd, jsonLdTypes } from "@/lib/cms/jsonLd";
@@ -24,6 +25,7 @@ export function PageForm({ page }: { page?: CmsPage }) {
 
   const [state, action, pending] = useActionState(savePageAction, initial);
   const [slug, setSlug] = useState(page?.slug ?? "");
+  const [category, setCategory] = useState(page?.category ?? "");
   const [title, setTitle] = useState(page?.title ?? "");
   // Controlled rather than defaultValue: the SEO panel scores these live.
   const [metaDescription, setMetaDescription] = useState(page?.metaDescription ?? "");
@@ -121,7 +123,8 @@ export function PageForm({ page }: { page?: CmsPage }) {
   }, [dirty]);
 
   const problem = slug ? slugProblem(slug) : null;
-  const publicHref = `/${slug}`;
+  const catProblem = categoryProblem(category);
+  const publicHref = cmsPagePath(category || null, slug);
   const incomplete = usingBuilder ? blocks.filter((b) => !isRenderable(b)).length : 0;
 
   return (
@@ -167,6 +170,20 @@ export function PageForm({ page }: { page?: CmsPage }) {
           <p className="mt-1 text-xs text-secondary">
             Leave blank to reuse the title above. The title is what search results show.
           </p>
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-muted">
+            Category — optional; groups the page under a URL prefix
+          </label>
+          <input
+            name="category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            placeholder="blog"
+            className={`${inputCls} mt-1 max-w-xs`}
+          />
+          {catProblem && <p className="mt-1 text-sm text-red-700">{catProblem}</p>}
         </div>
 
         <div>
@@ -384,7 +401,7 @@ export function PageForm({ page }: { page?: CmsPage }) {
             type="submit"
             name="status"
             value="published"
-            disabled={pending || !!problem}
+            disabled={pending || !!problem || !!catProblem}
             onClick={() => setStatus("published")}
           >
             {pending ? "Saving…" : "Publish"}
@@ -394,7 +411,7 @@ export function PageForm({ page }: { page?: CmsPage }) {
             name="status"
             value="draft"
             variant="secondary"
-            disabled={pending || !!problem}
+            disabled={pending || !!problem || !!catProblem}
             onClick={() => setStatus("draft")}
           >
             Save as draft

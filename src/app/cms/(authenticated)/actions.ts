@@ -15,7 +15,7 @@ import {
   parseAndSanitizeBlocks,
   parseBlocksAsAuthored,
 } from "@/lib/cms/blocks/sanitizeBlocks";
-import { slugProblem } from "@/lib/cms/slug";
+import { slugProblem, categoryProblem } from "@/lib/cms/slug";
 import { runSeoChecks } from "@/lib/cms/seo/checks";
 import { parseJsonLd, jsonLdTypes } from "@/lib/cms/jsonLd";
 import { cmsPagePath } from "@/lib/cms/path";
@@ -42,6 +42,7 @@ export async function savePageAction(
   formData: FormData,
 ): Promise<CmsFormState> {
   const slug = String(formData.get("slug") ?? "").trim();
+  const category = String(formData.get("category") ?? "").trim();
   const title = String(formData.get("title") ?? "");
   const metaDescription = String(formData.get("metaDescription") ?? "");
   const ogImageUrl = String(formData.get("ogImageUrl") ?? "");
@@ -65,6 +66,8 @@ export async function savePageAction(
 
   const problem = slugProblem(slug);
   if (problem) return { error: problem };
+  const catProblem = categoryProblem(category);
+  if (catProblem) return { error: catProblem };
   if (status !== "draft" && status !== "published") {
     return { error: "Invalid status." };
   }
@@ -94,8 +97,6 @@ export async function savePageAction(
     }
   }
 
-  const category = ""; // Wired to a real form field in Task 6.
-
   const supabase = await createClient();
   try {
     await upsertPage(supabase, {
@@ -108,7 +109,7 @@ export async function savePageAction(
     return { error: e instanceof Error ? e.message : "Could not save." };
   }
 
-  revalidateForPage(category, slug);
+  revalidateForPage(category || null, slug);
   return { ok: true, slug };
 }
 

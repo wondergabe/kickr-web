@@ -122,3 +122,53 @@ describe("PageForm status on submit", () => {
     expect(captured.map((f) => f.get("status"))).toEqual(["published", "draft"]);
   });
 });
+
+describe("PageForm category", () => {
+  it("shows the composite URL as the category is typed", async () => {
+    const user = userEvent.setup();
+    render(<PageForm />);
+    const field = (name: string) =>
+      document.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+
+    await user.type(field("slug"), "how-to");
+    await user.type(field("category"), "blog");
+
+    expect(screen.getByText("/blog/how-to")).toBeInTheDocument();
+  });
+
+  it("shows the top-level URL when no category is set", async () => {
+    const user = userEvent.setup();
+    render(<PageForm />);
+    await user.type(
+      document.querySelector<HTMLInputElement>('input[name="slug"]')!,
+      "how-to",
+    );
+
+    expect(screen.getByText("/how-to")).toBeInTheDocument();
+  });
+
+  it("warns on a reserved category before submit", async () => {
+    const user = userEvent.setup();
+    render(<PageForm />);
+    await user.type(
+      document.querySelector<HTMLInputElement>('input[name="category"]')!,
+      "resources",
+    );
+
+    expect(screen.getByText(/reserved path/i)).toBeInTheDocument();
+  });
+
+  it("submits the category", async () => {
+    const user = userEvent.setup();
+    render(<PageForm />);
+    const field = (name: string) =>
+      document.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+
+    await user.type(field("title"), "A page title long enough");
+    await user.type(field("slug"), "a-page-title-long-enough");
+    await user.type(field("category"), "blog");
+    await user.click(screen.getByRole("button", { name: /^Publish$/i }));
+
+    expect(captured[0].get("category")).toBe("blog");
+  });
+});

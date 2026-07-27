@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isCmsOperator } from "@/lib/db/cmsOperator";
 import { listAllPages } from "@/lib/db/cms";
+import { cmsPagePath } from "@/lib/cms/path";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -45,7 +46,9 @@ export default async function CmsListPage() {
               >
                 <div>
                   <span className="font-semibold text-foreground">{p.title}</span>
-                  <span className="ml-2 text-sm text-secondary">/{p.slug}</span>
+                  <span className="ml-2 text-sm text-secondary">
+                    {cmsPagePath(p.category, p.slug)}
+                  </span>
                 </div>
                 <div className="flex items-center gap-3">
                   {p.status === "published" ? (
