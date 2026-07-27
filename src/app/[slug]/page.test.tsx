@@ -21,6 +21,7 @@ const basePage: CmsPage = {
   noindex: false,
   isTemplate: false,
   templateLabel: null,
+  category: null,
   headline: "Guide Headline",
   pageCss: null,
   pageJs: "window.__ran = true;",

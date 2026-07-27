@@ -40,6 +40,8 @@ export type CmsPage = {
   noindex: boolean;
   isTemplate: boolean;
   templateLabel: string | null;
+  /** URL prefix; null means the page stays at the top level. */
+  category: string | null;
   /** On-page <h1>; split off from `title` so `title` can stay SEO-only. */
   headline: string | null;
   /** Code page's own stylesheet, scoped by the renderer. */
@@ -56,6 +58,8 @@ export type CmsPageListItem = {
   slug: string;
   title: string;
   status: CmsStatus;
+  /** URL prefix; null means the page stays at the top level. */
+  category: string | null;
   /** The sitemap drops these — advertising a noindex page is a mixed signal. */
   noindex: boolean;
   publishedAt: string | null;
@@ -72,6 +76,7 @@ export async function listPublishedPages(supabase: Client): Promise<CmsPageListI
     slug: r.slug,
     title: r.title,
     status: "published" as const,
+    category: r.category,
     noindex: r.noindex,
     publishedAt: r.published_at,
     updatedAt: r.updated_at,
@@ -102,6 +107,7 @@ export async function getPage(supabase: Client, slug: string): Promise<CmsPage |
     noindex: r.noindex,
     isTemplate: r.is_template,
     templateLabel: r.template_label,
+    category: r.category,
     headline: r.headline,
     pageCss: r.page_css,
     pageJs: r.page_js,
@@ -119,6 +125,7 @@ export async function listAllPages(supabase: Client): Promise<CmsPageListItem[]>
     slug: r.slug,
     title: r.title,
     status: r.status as CmsStatus,
+    category: r.category,
     noindex: r.noindex,
     publishedAt: r.published_at,
     updatedAt: r.updated_at,
@@ -144,6 +151,8 @@ export type UpsertPageInput = {
   noindex: boolean;
   isTemplate: boolean;
   templateLabel: string;
+  /** Empty string is stored as null by the RPC. */
+  category: string;
   /** Empty strings are stored as null by the RPC. */
   headline: string;
   pageCss: string;
@@ -166,6 +175,7 @@ export async function upsertPage(supabase: Client, input: UpsertPageInput): Prom
     p_noindex: input.noindex,
     p_is_template: input.isTemplate,
     p_template_label: input.templateLabel,
+    p_category: input.category,
     p_headline: input.headline,
     p_page_css: input.pageCss,
     p_page_js: input.pageJs,

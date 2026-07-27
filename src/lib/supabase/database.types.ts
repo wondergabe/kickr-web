@@ -1023,6 +1023,7 @@ export type Database = {
           body_html: string
           body_json: Json
           canonical_url: string
+          category: string | null
           headline: string
           is_template: boolean
           json_ld: Json
@@ -1078,6 +1079,7 @@ export type Database = {
       list_all_cms_pages: {
         Args: never
         Returns: {
+          category: string | null
           is_template: boolean
           noindex: boolean
           page_type: string
@@ -1151,6 +1153,7 @@ export type Database = {
       list_published_cms_pages: {
         Args: never
         Returns: {
+          category: string | null
           noindex: boolean
           published_at: string
           slug: string
@@ -1300,6 +1303,7 @@ export type Database = {
           p_body_html: string
           p_body_json: Json
           p_canonical_url?: string
+          p_category?: string
           p_headline?: string
           p_is_template?: boolean
           p_json_ld?: Json

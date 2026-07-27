@@ -92,6 +92,7 @@ export async function savePageAction(
     await upsertPage(supabase, {
       slug, title, metaDescription, ogImageUrl, bodyHtml, bodyJson, status,
       pageType, authorName, canonicalUrl, noindex, isTemplate, templateLabel,
+      category: "", // Wired to a real form field in Task 6.
       headline, pageCss, pageJs, jsonLd: parsedJsonLd.value,
     });
   } catch (e) {
