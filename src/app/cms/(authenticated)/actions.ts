@@ -3,7 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { upsertPage, setPageStatus, deletePage, type CmsStatus } from "@/lib/db/cms";
+import {
+  upsertPage,
+  setPageStatus,
+  deletePage,
+  getPageSafe,
+  type CmsStatus,
+} from "@/lib/db/cms";
 import { sanitizeCmsHtml } from "@/lib/cms/sanitize";
 import {
   parseAndSanitizeBlocks,
@@ -12,12 +18,13 @@ import {
 import { slugProblem } from "@/lib/cms/slug";
 import { runSeoChecks } from "@/lib/cms/seo/checks";
 import { parseJsonLd, jsonLdTypes } from "@/lib/cms/jsonLd";
+import { cmsPagePath } from "@/lib/cms/path";
 
 export type CmsFormState = { ok?: boolean; error?: string; slug?: string };
 
 /** Revalidate everywhere a page's content or listing can appear. */
-function revalidateForSlug(slug: string) {
-  revalidatePath(`/${slug}`);
+function revalidateForPage(category: string | null, slug: string) {
+  revalidatePath(cmsPagePath(category, slug));
   revalidatePath("/sitemap.xml");
   revalidatePath("/cms");
 }
@@ -87,19 +94,21 @@ export async function savePageAction(
     }
   }
 
+  const category = ""; // Wired to a real form field in Task 6.
+
   const supabase = await createClient();
   try {
     await upsertPage(supabase, {
       slug, title, metaDescription, ogImageUrl, bodyHtml, bodyJson, status,
       pageType, authorName, canonicalUrl, noindex, isTemplate, templateLabel,
-      category: "", // Wired to a real form field in Task 6.
+      category,
       headline, pageCss, pageJs, jsonLd: parsedJsonLd.value,
     });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not save." };
   }
 
-  revalidateForSlug(slug);
+  revalidateForPage(category, slug);
   return { ok: true, slug };
 }
 
@@ -113,12 +122,15 @@ export async function setStatusAction(
 
   const supabase = await createClient();
   try {
+    // The page's path depends on its category, and status/delete forms only carry
+    // a slug — read it back so the right URL is revalidated, not just "/{slug}".
+    const existing = await getPageSafe(supabase, slug);
     await setPageStatus(supabase, slug, status);
+    revalidateForPage(existing?.category ?? null, slug);
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not update." };
   }
 
-  revalidateForSlug(slug);
   return { ok: true, slug };
 }
 
@@ -126,7 +138,10 @@ export async function setStatusAction(
 export async function deletePageAction(formData: FormData): Promise<void> {
   const slug = String(formData.get("slug") ?? "");
   const supabase = await createClient();
+  // Read before delete: once the row is gone, its category is unknowable, and a
+  // page that can't be read shouldn't stop the delete from completing.
+  const existing = await getPageSafe(supabase, slug);
   await deletePage(supabase, slug);
-  revalidateForSlug(slug);
+  revalidateForPage(existing?.category ?? null, slug);
   redirect("/cms");
 }

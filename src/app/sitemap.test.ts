@@ -10,6 +10,7 @@ vi.mock("@/lib/db/cms", () => ({
 
 import sitemap from "./sitemap";
 import { staticPages } from "@/content/pages";
+import { listPublishedPagesSafe } from "@/lib/db/cms";
 
 describe("root sitemap", () => {
   it("contains exactly the static page records (no CMS pages published)", async () => {
@@ -36,5 +37,37 @@ describe("root sitemap", () => {
       expect(entry.lastModified).toBeTypeOf("string");
       expect(entry.lastModified).toBe(staticPages[i].updated);
     }
+  });
+});
+
+describe("sitemap: filed CMS pages", () => {
+  it("advertises a filed page at its composite path", async () => {
+    vi.mocked(listPublishedPagesSafe).mockResolvedValueOnce([
+      { slug: "top-level", category: null, noindex: false, title: "T", status: "published", publishedAt: null, updatedAt: "2026-01-01T00:00:00Z" },
+      { slug: "filed", category: "blog", noindex: false, title: "F", status: "published", publishedAt: null, updatedAt: "2026-01-01T00:00:00Z" },
+      { slug: "hidden", category: "blog", noindex: true, title: "H", status: "published", publishedAt: null, updatedAt: "2026-01-01T00:00:00Z" },
+    ]);
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls).toContain("https://getkickr.com/blog/filed");
+  });
+
+  it("still advertises an uncategorised page at the top level", async () => {
+    vi.mocked(listPublishedPagesSafe).mockResolvedValueOnce([
+      { slug: "top-level", category: null, noindex: false, title: "T", status: "published", publishedAt: null, updatedAt: "2026-01-01T00:00:00Z" },
+      { slug: "filed", category: "blog", noindex: false, title: "F", status: "published", publishedAt: null, updatedAt: "2026-01-01T00:00:00Z" },
+      { slug: "hidden", category: "blog", noindex: true, title: "H", status: "published", publishedAt: null, updatedAt: "2026-01-01T00:00:00Z" },
+    ]);
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls).toContain("https://getkickr.com/top-level");
+  });
+
+  it("drops a noindex page — advertising it is a mixed signal", async () => {
+    vi.mocked(listPublishedPagesSafe).mockResolvedValueOnce([
+      { slug: "top-level", category: null, noindex: false, title: "T", status: "published", publishedAt: null, updatedAt: "2026-01-01T00:00:00Z" },
+      { slug: "filed", category: "blog", noindex: false, title: "F", status: "published", publishedAt: null, updatedAt: "2026-01-01T00:00:00Z" },
+      { slug: "hidden", category: "blog", noindex: true, title: "H", status: "published", publishedAt: null, updatedAt: "2026-01-01T00:00:00Z" },
+    ]);
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls).not.toContain("https://getkickr.com/blog/hidden");
   });
 });

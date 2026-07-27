@@ -3,6 +3,7 @@ import { absoluteUrl } from "@/lib/seo/site";
 import { staticPages } from "@/content/pages";
 import { publicClient } from "@/lib/supabase/public";
 import { listPublishedPagesSafe } from "@/lib/db/cms";
+import { cmsPagePath } from "@/lib/cms/path";
 
 // Published CMS pages come from the DB; refresh on a timer (admin publish also
 // revalidatePath's this route).
@@ -30,7 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       // is a mixed signal to a crawler.
       .filter((page) => !page.noindex)
       .map((page) => ({
-        url: absoluteUrl(`/${page.slug}`),
+        url: absoluteUrl(cmsPagePath(page.category, page.slug)),
         lastModified: page.updatedAt,
         changeFrequency: "monthly" as const,
         priority: 0.6,
