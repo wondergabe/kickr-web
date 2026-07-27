@@ -16,6 +16,7 @@ export const RESERVED_SLUGS = new Set<string>([
   "admin",
   "api",
   "auth",
+  "cms",
   "facilities",
   "forgot-password",
   "games",
@@ -24,6 +25,7 @@ export const RESERVED_SLUGS = new Set<string>([
   "privacy",
   "reset-password",
   "resources",
+  "seo",
   "signup",
   "support",
   "terms",
@@ -67,4 +69,24 @@ export function slugify(input: string): string {
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+/**
+ * Human-readable reason a category is unusable, or null if it's fine.
+ *
+ * An empty category is valid — it means the page stays at the top level. A
+ * category is validated by the same rules as a slug, and against the same
+ * reserved set, because it occupies the same first path segment: a category
+ * named `resources` would put CMS pages on top of the `/resources/[pillar]/[spoke]`
+ * tree, which is the one collision that breaks a live surface silently.
+ */
+export function categoryProblem(category: string): string | null {
+  if (!category) return null;
+  if (!isValidSlug(category)) {
+    return "Use lowercase letters, numbers, and hyphens only (e.g. blog).";
+  }
+  if (isReservedSlug(category)) {
+    return `"/${category}" is a reserved path on the site — pick a different category.`;
+  }
+  return null;
 }
