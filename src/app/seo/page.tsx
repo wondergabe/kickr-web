@@ -3,22 +3,12 @@ import { createClient } from "@/lib/supabase/server";
 import { isCmsOperator } from "@/lib/db/cmsOperator";
 import { getPageMeta, listFaqs, listPillars, listSpokes } from "@/lib/db/seo";
 import { Container } from "@/components/ui/Container";
-import { PageMetaForm, type EditablePage } from "./PageMetaForm";
+import { PageMetaForm } from "./PageMetaForm";
 import { FaqEditor } from "./FaqEditor";
 import { ResourcesEditor } from "./ResourcesEditor";
+import { EDITABLE_PAGES } from "./editablePages";
 
 export const metadata = { title: "SEO content" };
-
-const EDITABLE_PAGES: EditablePage[] = [
-  { path: "/", label: "Home", defaultDescription: "kickr connects players with reliable pickup soccer near them." },
-  { path: "/facilities", label: "For facilities", defaultDescription: "Turn empty field hours into booked, paid pickup games." },
-  { path: "/games", label: "Games (hub)", defaultDescription: "Find reliable pickup soccer near you." },
-  { path: "/venues", label: "Venues (hub)", defaultDescription: "The fields and facilities where kickr pickup soccer runs." },
-  { path: "/resources", label: "Guides (hub)", defaultDescription: "kickr's guides to pickup soccer." },
-  { path: "/support", label: "Support", defaultDescription: "Get help with kickr." },
-  { path: "/privacy", label: "Privacy Policy", defaultDescription: "How kickr collects, uses, and protects your information." },
-  { path: "/terms", label: "Terms of Service", defaultDescription: "The terms that govern your use of kickr." },
-];
 
 export default async function SeoAdminPage() {
   const supabase = await createClient();

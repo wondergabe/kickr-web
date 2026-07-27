@@ -4,13 +4,14 @@ import { useActionState } from "react";
 import { savePageMetaAction, type SeoActionState } from "./actions";
 import { Button } from "@/components/ui/Button";
 import type { PageMetaOverride } from "@/lib/db/seo";
+import type { EditablePage } from "./editablePages";
+
+export type { EditablePage };
 
 const initialState: SeoActionState = {};
 
 const inputCls =
   "w-full rounded-lg border border-border bg-background/60 px-3 py-2 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30";
-
-export type EditablePage = { path: string; label: string; defaultDescription: string };
 
 function PageMetaRow({
   page,

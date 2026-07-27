@@ -14,6 +14,7 @@ import {
   type FaqGroup,
 } from "@/lib/db/seo";
 import { textToParagraphs, textToSections } from "./sectionsText";
+import { isEditablePath } from "./editablePages";
 
 export type SeoActionState = { ok?: boolean; error?: string };
 
@@ -31,6 +32,12 @@ export async function savePageMetaAction(
   const path = String(formData.get("path") ?? "");
   const title = String(formData.get("title") ?? "");
   const description = String(formData.get("description") ?? "");
+
+  // seo_page_meta covers coded routes only — see editablePages.ts. Writing a
+  // row for anything else produces a setting that saves and then does nothing.
+  if (!isEditablePath(path)) {
+    return { error: "That page is not editable here." };
+  }
 
   const supabase = await createClient();
   try {
