@@ -28,13 +28,16 @@ export function CmsPageHeader({
   children?: React.ReactNode;
 }) {
   // Heading handed over: no band and no eyebrow — it labels a title that isn't
-  // here — just enough top padding to seat the breadcrumbs on the same rail the
-  // body reads on. The first block brings the space below them.
+  // here — just enough top padding to seat the breadcrumbs. They sit on the
+  // container's own left rail rather than the centred max-w-3xl the title uses,
+  // because that rail is the one thing the header and the operator's markup are
+  // guaranteed to share: the header can't know how wide their column is. The
+  // first block brings the space below them.
   if (!showTitle) {
     if (!children) return null;
     return (
       <Container>
-        <div className="mx-auto max-w-3xl pt-8">{children}</div>
+        <div className="pt-8">{children}</div>
       </Container>
     );
   }
