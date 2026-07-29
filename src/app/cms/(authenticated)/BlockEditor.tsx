@@ -7,6 +7,7 @@ import { IconChevronDown } from "@/components/ui/icons";
 import { BLOCK_ORDER, BLOCK_REGISTRY } from "@/lib/cms/blocks/registry";
 import { newBlockId, type Block, type BlockType } from "@/lib/cms/blocks/types";
 import { blockProblems, isRenderable } from "@/lib/cms/blocks/validate";
+import { bodyOwnsH1 } from "@/lib/cms/blocks/outline";
 import { DevicePreview } from "./DevicePreview";
 import { RowButton, Segmented } from "./controls";
 import { FieldControl } from "./fields/Fields";
@@ -26,7 +27,8 @@ export function BlockEditor({
   onChange,
 }: {
   initialBlocks: Block[];
-  /** Shown in the preview as the page's <h1>, exactly as the live page renders it. */
+  /** The preview's <h1>, exactly as the live page renders it — unless a Custom
+   *  HTML block brings its own, in which case the header stands down there too. */
   title: string;
   onChange: (blocks: Block[]) => void;
 }) {
@@ -178,6 +180,9 @@ export function BlockEditor({
             <CmsPageHeader
               title={title || "Untitled page"}
               spacing={blocks.length > 0 ? "sm" : "md"}
+              // Same handover the live page makes, so the preview keeps showing
+              // the real heading — including when the operator's own HTML owns it.
+              showTitle={!bodyOwnsH1(blocks)}
             />
             <BlockRenderer blocks={blocks} />
           </DevicePreview>

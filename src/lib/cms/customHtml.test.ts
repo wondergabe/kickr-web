@@ -25,8 +25,8 @@ describe("sanitizeCustomHtml", () => {
     expect(out).not.toContain("<form");
   });
 
-  it("drops an <h1> — the page title owns the only one", () => {
-    expect(sanitizeCustomHtml("<h1>Mine now</h1>")).not.toContain("<h1");
+  it("keeps an <h1> — a hand-authored page owns its own heading", () => {
+    expect(sanitizeCustomHtml("<h1>Mine now</h1>")).toContain("<h1");
   });
 });
 

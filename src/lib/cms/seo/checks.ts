@@ -8,6 +8,7 @@
  * who knows better should be able to ship anyway.
  */
 import type { Block } from "@/lib/cms/blocks/types";
+import { bodyH1Count } from "@/lib/cms/blocks/outline";
 
 export type SeoSeverity = "error" | "warning";
 export type SeoCheck = { id: string; severity: SeoSeverity; message: string };
@@ -79,12 +80,15 @@ export function runSeoChecks(input: SeoInput): SeoCheck[] {
 
   const customHtml = blocks.filter((b) => b.type === "customHtml");
 
-  // The page title is the only h1. A block emitting one breaks the outline.
-  if (customHtml.some((b) => /<h1[\s>]/i.test(b.html))) {
+  // Exactly one h1 per page. One in the body is legitimate — it takes the
+  // heading over from the page header, which stands down for it. Two is not:
+  // both the header and the checks can only hand the role to one of them.
+  const h1s = bodyH1Count(blocks);
+  if (h1s > 1) {
     checks.push({
       id: "single-h1",
       severity: "error",
-      message: "A Custom HTML block contains an <h1>. The page title is the only h1 — use <h2>.",
+      message: `Your HTML has ${h1s} <h1> headings. A page gets one — make the rest <h2>.`,
     });
   }
 

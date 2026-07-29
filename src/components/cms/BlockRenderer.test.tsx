@@ -132,7 +132,9 @@ describe("BlockRenderer", () => {
     expect(container.textContent).not.toContain("carousel");
   });
 
-  it("never emits an <h1> — the page title owns it", () => {
+  // Only hand-written Custom HTML may carry the page heading; every designed
+  // block starts at h2 so composing a page can never break the outline.
+  it("never emits an <h1> from a designed block", () => {
     const blocks = BLOCK_TYPES.map((type) => BLOCK_REGISTRY[type].defaults());
     const { container } = render(<BlockRenderer blocks={blocks} />);
     expect(container.querySelectorAll("h1")).toHaveLength(0);
@@ -291,4 +293,37 @@ it("renders customHtml inside its scoping wrapper", () => {
   expect(wrapper?.innerHTML).toContain("Custom");
   expect(container.querySelector("style")?.textContent).toContain('@scope ([data-cms-html="ch1"])');
   expect(container.querySelectorAll("h1")).toHaveLength(0);
+  // Default width: still on the page's rail.
+  expect(container.querySelector(".max-w-6xl")).toBeTruthy();
+});
+
+it("drops the container for a full-width customHtml block", () => {
+  const { container } = render(
+    <BlockRenderer
+      blocks={[
+        {
+          id: "ch2",
+          type: "customHtml",
+          html: '<aside class="band">Find a game</aside>',
+          css: "",
+          width: "full",
+        },
+      ]}
+    />,
+  );
+  expect(container.querySelector('[data-cms-html="ch2"]')).toBeTruthy();
+  // No Container between the section and the markup — that is what lets the
+  // band reach both screen edges.
+  expect(container.querySelector(".max-w-6xl")).toBeNull();
+});
+
+it("renders an operator's h1 — the page header stands down for it", () => {
+  const { container } = render(
+    <BlockRenderer
+      blocks={[
+        { id: "ch3", type: "customHtml", html: "<h1>Your first game</h1>", css: "" },
+      ]}
+    />,
+  );
+  expect(container.querySelector("h1")?.textContent).toBe("Your first game");
 });

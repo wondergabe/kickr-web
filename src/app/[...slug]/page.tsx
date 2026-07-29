@@ -9,6 +9,7 @@ import { PageCode, PageScript } from "@/components/cms/PageCode";
 import { publicClient } from "@/lib/supabase/public";
 import { listPublishedPagesSafe, getPageSafe } from "@/lib/db/cms";
 import { parsePagePath, cmsPagePath, categoryLabel } from "@/lib/cms/path";
+import { bodyOwnsH1 } from "@/lib/cms/blocks/outline";
 import { PAGE_SCOPE_ATTR } from "@/lib/cms/pageCss";
 import { JsonLd } from "@/lib/seo/JsonLd";
 import {
@@ -172,8 +173,16 @@ export default async function CmsStandalonePage({
       />
       <div {...{ [PAGE_SCOPE_ATTR]: page.slug }}>
         <PageCode slug={page.slug} css={page.pageCss} jsonLd={page.jsonLd} />
-        {/* headline is the on-page <h1>; title (above) stays the search-facing name */}
-        <CmsPageHeader title={page.headline || page.title} spacing={built ? "sm" : "md"}>
+        {/*
+          headline is the on-page <h1>; title (above) stays the search-facing
+          name. A page whose own markup opens with an <h1> keeps it — the header
+          drops to breadcrumbs so the document still has exactly one.
+        */}
+        <CmsPageHeader
+          title={page.headline || page.title}
+          spacing={built ? "sm" : "md"}
+          showTitle={!bodyOwnsH1(page.bodyJson)}
+        >
           <Breadcrumbs items={crumbs} />
         </CmsPageHeader>
         {built ? (

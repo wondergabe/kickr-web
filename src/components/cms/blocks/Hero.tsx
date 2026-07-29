@@ -5,8 +5,8 @@ import type { HeroBlock } from "@/lib/cms/blocks/types";
 
 /**
  * Opening band of a built page: eyebrow, heading, sub-line, one CTA, and an
- * optional image. The page's own <h1> is its title, so the hero heading is an
- * <h2> — no block ever emits a second <h1>.
+ * optional image. The page's <h1> comes from its headline (or from hand-written
+ * Custom HTML), so the hero heading is an <h2> — no designed block emits one.
  */
 export function Hero({ block }: { block: HeroBlock }) {
   const centered = block.align === "center";

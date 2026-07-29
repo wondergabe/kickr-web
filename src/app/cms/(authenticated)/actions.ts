@@ -80,9 +80,9 @@ export async function savePageAction(
   //
   // Checked against the blocks AS AUTHORED, not the sanitized ones the row
   // stores. The panel judges what the operator typed, and the gate has to
-  // judge the same thing or the two disagree: sanitizing strips `<h1>`, so
-  // checking `bodyJson` here made the single-h1 rule — the only
-  // error-severity check there is — impossible to trip.
+  // judge the same thing or the two disagree — sanitizing drops markup the
+  // checks have opinions about (a second heading inside a stripped tag, an
+  // <img> with no alt), and a gate that can't see it can't fire on it.
   if (status === "published") {
     const blocking = runSeoChecks({
       title,

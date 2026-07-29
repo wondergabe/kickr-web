@@ -137,6 +137,21 @@ describe("sanitizeBlocks", () => {
       },
     ]);
     expect(img).toMatchObject({ imagePosition: "left" });
+
+    // Full-bleed is one deliberate opt-in; a legacy row with no width at all
+    // has to land on the rail, not edge to edge.
+    const [full] = sanitizeBlocks([
+      { id: "c", type: "customHtml", html: "<p>x</p>", css: "", width: "full" },
+    ]);
+    expect(full).toMatchObject({ width: "full" });
+
+    const [legacy] = sanitizeBlocks([{ id: "c", type: "customHtml", html: "<p>x</p>", css: "" }]);
+    expect(legacy).toMatchObject({ width: "content" });
+
+    const [nonsense] = sanitizeBlocks([
+      { id: "c", type: "customHtml", html: "<p>x</p>", css: "", width: "gigantic" },
+    ]);
+    expect(nonsense).toMatchObject({ width: "content" });
   });
 
   it("drops feature items with no title but keeps their siblings", () => {
@@ -185,29 +200,36 @@ describe("parseBlocksAsAuthored", () => {
   const withHtml = (html: string) =>
     JSON.stringify([{ id: "c", type: "customHtml", html, css: "" }]);
 
-  // The pair the publish gate depends on: the checks need to SEE the h1 the
-  // operator typed, and the row must never STORE it. If these two ever agree,
-  // one of them is wrong.
+  // The pair the publish gate depends on: the checks judge what the operator
+  // actually typed, and the row only ever stores the sanitized version. If
+  // these two ever agree, one of them is wrong.
   it("keeps Custom HTML exactly as typed, so the checks can judge it", () => {
-    const [block] = parseBlocksAsAuthored(withHtml("<h1>Heading</h1><p>Body.</p>"));
+    const [block] = parseBlocksAsAuthored(withHtml("<script>evil()</script><p>Body.</p>"));
     expect(block).toMatchObject({ type: "customHtml" });
-    expect((block as { html: string }).html).toContain("<h1>");
+    expect((block as { html: string }).html).toContain("<script>");
   });
 
   it("is the only variant that does — parseAndSanitizeBlocks still strips it", () => {
+    const [block] = parseAndSanitizeBlocks(withHtml("<script>evil()</script><p>Body.</p>"));
+    expect((block as { html: string }).html).not.toContain("<script>");
+  });
+
+  // An <h1> is not in that set: the operator's markup is allowed to carry the
+  // page heading, and CmsPageHeader stands down when it does.
+  it("stores an authored <h1> rather than stripping it", () => {
     const [block] = parseAndSanitizeBlocks(withHtml("<h1>Heading</h1><p>Body.</p>"));
-    expect((block as { html: string }).html).not.toContain("<h1>");
+    expect((block as { html: string }).html).toContain("<h1>");
   });
 
   it("sanitizes every block, not just the first (map's index is not the mode)", () => {
     const out = parseAndSanitizeBlocks(
       JSON.stringify([
         { id: "a", type: "customHtml", html: "<p>One.</p>", css: "" },
-        { id: "b", type: "customHtml", html: "<h1>Two</h1><p>Body.</p>", css: "" },
+        { id: "b", type: "customHtml", html: "<script>two()</script><p>Body.</p>", css: "" },
       ]),
     );
     expect(out).toHaveLength(2);
-    expect((out[1] as { html: string }).html).not.toContain("<h1>");
+    expect((out[1] as { html: string }).html).not.toContain("<script>");
   });
 
   it("treats malformed or missing JSON as an empty page", () => {

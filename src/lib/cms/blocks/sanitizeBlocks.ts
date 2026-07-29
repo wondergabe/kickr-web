@@ -161,6 +161,8 @@ function cleanBlock(input: unknown, htmlMode: HtmlMode = "sanitized"): Block | n
         // over a stylesheet typo would be the worse failure. The renderer runs
         // the same check, so nothing stored here can style the page anyway.
         css: cssProblem(css) ? "" : css,
+        // Anything but the one opt-in reads as the default rail.
+        width: rec.width === "full" ? "full" : "content",
       };
     }
 
@@ -265,9 +267,9 @@ export function parseAndSanitizeBlocks(json: string): Block[] {
  * The same blocks, but with Custom HTML left exactly as the operator typed it.
  *
  * FOR CHECKS ONLY — never store this. `runSeoChecks` has to see the authored
- * markup or it can't judge it: sanitizing strips `<h1>`, so running the checks
- * on sanitized blocks made the single-h1 rule unfireable, and the publish gate
- * silently disagreed with the editor panel (which checks the authored blocks).
+ * markup or it can't judge it: sanitizing drops whole tags the checks have
+ * opinions about, so running them on sanitized blocks let the publish gate
+ * silently disagree with the editor panel (which checks the authored blocks).
  * `sanitizeBlocks` remains the only door into the database.
  */
 export function parseBlocksAsAuthored(json: string): Block[] {
