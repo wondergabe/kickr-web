@@ -19,7 +19,18 @@ import type { CmsPage, CmsPageType } from "@/lib/db/cms";
 
 const initial: CmsFormState = {};
 
-export function PageForm({ page }: { page?: CmsPage }) {
+export function PageForm({
+  page,
+  initialBlocks = [],
+}: {
+  page?: CmsPage;
+  /**
+   * Blocks a *new* page opens with — the standard template, seeded by
+   * `/cms/new`. Ignored when editing an existing page, whose own blocks always
+   * win.
+   */
+  initialBlocks?: Block[];
+}) {
   const isNew = !page;
   const router = useRouter();
 
@@ -31,7 +42,7 @@ export function PageForm({ page }: { page?: CmsPage }) {
   const [metaDescription, setMetaDescription] = useState(page?.metaDescription ?? "");
   const [ogImageUrl, setOgImageUrl] = useState(page?.ogImageUrl ?? "");
   const [bodyHtml, setBodyHtml] = useState(page?.bodyHtml ?? "");
-  const [blocks, setBlocks] = useState<Block[]>(page?.bodyJson ?? []);
+  const [blocks, setBlocks] = useState<Block[]>(page?.bodyJson ?? initialBlocks);
   const [status, setStatus] = useState(page?.status ?? "draft");
   const [pageType, setPageType] = useState<CmsPageType>(page?.pageType ?? "page");
   const [headline, setHeadline] = useState(page?.headline ?? "");

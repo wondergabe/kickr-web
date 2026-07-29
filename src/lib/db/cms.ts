@@ -66,6 +66,16 @@ export type CmsPageListItem = {
   updatedAt: string;
 };
 
+/**
+ * The admin list needs one thing the sitemap doesn't: whether the row is a
+ * template. Templates are scaffolding, not pages, so the list groups them apart
+ * rather than mixing them in with real content.
+ */
+export type CmsAdminPageListItem = CmsPageListItem & {
+  isTemplate: boolean;
+  templateLabel: string | null;
+};
+
 // ── Reads ────────────────────────────────────────────────────────────────────
 
 /** Published pages only (slug/title/dates) — for sitemap + generateStaticParams. */
@@ -118,7 +128,7 @@ export async function getPage(supabase: Client, slug: string): Promise<CmsPage |
 }
 
 /** Operator-only: every page, all statuses, newest-edited first (admin list). */
-export async function listAllPages(supabase: Client): Promise<CmsPageListItem[]> {
+export async function listAllPages(supabase: Client): Promise<CmsAdminPageListItem[]> {
   const { data, error } = await supabase.rpc("list_all_cms_pages");
   if (error) throw new Error(error.message);
   return (data ?? []).map((r) => ({
@@ -127,6 +137,8 @@ export async function listAllPages(supabase: Client): Promise<CmsPageListItem[]>
     status: r.status as CmsStatus,
     category: r.category,
     noindex: r.noindex,
+    isTemplate: r.is_template,
+    templateLabel: r.template_label,
     publishedAt: r.published_at,
     updatedAt: r.updated_at,
   }));

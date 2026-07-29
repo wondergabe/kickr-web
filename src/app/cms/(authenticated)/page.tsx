@@ -14,7 +14,11 @@ export default async function CmsListPage() {
   const supabase = await createClient();
   if (!(await isCmsOperator(supabase))) notFound();
 
-  const pages = await listAllPages(supabase);
+  const all = await listAllPages(supabase);
+  // Templates are scaffolding for new pages, not content. Listing them inline
+  // means the operator scrolls past a page that isn't a page.
+  const pages = all.filter((p) => !p.isTemplate);
+  const templates = all.filter((p) => p.isTemplate);
 
   return (
     <Container className="py-10 sm:py-14">
@@ -66,6 +70,33 @@ export default async function CmsListPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {templates.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-sm font-semibold text-foreground">Templates</h2>
+          <p className="mt-1 text-sm text-muted">
+            Every new page starts from the standard template. Edit it here and the
+            change applies to the next page you create.
+          </p>
+          <ul className="mt-4 divide-y divide-border/70 overflow-hidden rounded-card border border-border bg-card">
+            {templates.map((t) => (
+              <li key={t.slug}>
+                <Link
+                  href={`/cms/${t.slug}`}
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-brand/[0.03]"
+                >
+                  <span className="font-semibold text-foreground">
+                    {t.templateLabel || t.title}
+                  </span>
+                  <span className="text-xs text-secondary">
+                    {new Date(t.updatedAt).toLocaleDateString()}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </Container>
   );
