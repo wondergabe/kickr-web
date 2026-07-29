@@ -118,8 +118,18 @@ export type ProsConsBlock = {
  * The escape hatch: operator-authored markup and styles. The HTML is sanitised
  * on save and the CSS is scoped to this block at render, so "full control" never
  * means "can break the rest of the site".
+ *
+ * `width: "full"` drops the page container for this block alone, so a closing
+ * band can run edge to edge. Optional because pages authored before it exist —
+ * absent reads as "content".
  */
-export type CustomHtmlBlock = { id: BlockId; type: "customHtml"; html: string; css: string };
+export type CustomHtmlBlock = {
+  id: BlockId;
+  type: "customHtml";
+  html: string;
+  css: string;
+  width?: "content" | "full";
+};
 
 export type Block =
   | QuickAnswerBlock

@@ -17,7 +17,7 @@ export { cssProblem, scopeCss } from "./customCss";
 /** Deliberately wide — this block exists so the operator can build anything. */
 const ALLOWED_TAGS = [
   "section", "div", "article", "aside", "header", "footer", "figure", "figcaption",
-  "h2", "h3", "h4", "h5", "h6", "p", "span", "strong", "em", "small", "br", "hr",
+  "h1", "h2", "h3", "h4", "h5", "h6", "p", "span", "strong", "em", "small", "br", "hr",
   "ul", "ol", "li", "dl", "dt", "dd", "blockquote", "pre", "code",
   "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td",
   "a", "img", "picture", "source", "time", "mark", "sup", "sub",
@@ -39,8 +39,10 @@ export function sanitizeCustomHtml(html: string): string {
     // http(s) and mailto only — no javascript:, no data: payloads.
     allowedSchemes: ["http", "https", "mailto"],
     allowProtocolRelative: false,
-    // h1 is the page title's alone, and script/style aren't on the list at all;
-    // discarding the tag keeps any prose that was inside it.
+    // An h1 is kept: a hand-authored page puts its heading in its own markup,
+    // and the page header stands down when it does (lib/cms/blocks/outline).
+    // script/style aren't on the list at all; discarding the tag keeps any
+    // prose that was inside it.
     disallowedTagsMode: "discard",
     // Whatever was inside a <script> or <style> is code, not copy — dropping the
     // tag but keeping its text would paste the code into the page as prose.

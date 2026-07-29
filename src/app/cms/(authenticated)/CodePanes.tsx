@@ -8,7 +8,11 @@ import { inputCls } from "./controls";
 export type CodeField = "html" | "css" | "js" | "jsonLd";
 
 const PANES: { field: CodeField; label: string; hint: string }[] = [
-  { field: "html", label: "HTML", hint: "Starts at <h2> — the <h1> comes from Headline." },
+  {
+    field: "html",
+    label: "HTML",
+    hint: "Write your own <h1> and the page header steps aside. Leave it out and Headline supplies it.",
+  },
   { field: "css", label: "CSS", hint: "Scoped to this page. A bare h2 {} can't reach the site header." },
   { field: "js", label: "JavaScript", hint: "Runs on the published page and in the preview." },
   { field: "jsonLd", label: "JSON-LD", hint: "FAQ schema and the like. Must be valid JSON." },

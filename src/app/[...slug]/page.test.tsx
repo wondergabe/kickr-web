@@ -111,6 +111,50 @@ describe("[...slug] route — headline fallback", () => {
   });
 });
 
+/**
+ * The heading handover: a page whose own markup opens with an <h1> keeps it,
+ * and the header drops to breadcrumbs so the document still has exactly one.
+ * Pages that don't bring one are unchanged — the header still supplies it.
+ */
+describe("[...slug] route — who owns the h1", () => {
+  const withOwnH1 = (markup: string): CmsPage => ({
+    ...basePage,
+    bodyJson: [{ id: "c", type: "customHtml", html: markup, css: "", width: "content" }],
+  });
+
+  it("renders the operator's h1 and drops the header's, leaving exactly one", async () => {
+    vi.mocked(getPageSafe).mockResolvedValueOnce(withOwnH1("<h1>Your first game</h1>"));
+
+    const jsx = await CmsStandalonePage({ params: Promise.resolve({ slug: ["guide"] }) });
+    const { container } = render(jsx);
+
+    const headings = container.querySelectorAll("h1");
+    expect(headings).toHaveLength(1);
+    expect(headings[0].textContent).toBe("Your first game");
+    expect(container.textContent).not.toContain("Guide Headline");
+  });
+
+  it("keeps the breadcrumbs when the header stands down", async () => {
+    vi.mocked(getPageSafe).mockResolvedValueOnce(withOwnH1("<h1>Your first game</h1>"));
+
+    const jsx = await CmsStandalonePage({ params: Promise.resolve({ slug: ["guide"] }) });
+    const { container } = render(jsx);
+
+    expect(container.querySelector('nav[aria-label="Breadcrumb"]')).toBeTruthy();
+  });
+
+  it("still supplies the h1 for a body that brings none", async () => {
+    vi.mocked(getPageSafe).mockResolvedValueOnce(withOwnH1("<h2>Just a section</h2>"));
+
+    const jsx = await CmsStandalonePage({ params: Promise.resolve({ slug: ["guide"] }) });
+    const { container } = render(jsx);
+
+    const headings = container.querySelectorAll("h1");
+    expect(headings).toHaveLength(1);
+    expect(headings[0].textContent).toBe("Guide Headline");
+  });
+});
+
 const filedPage = (over: Partial<CmsPage> = {}): CmsPage => ({
   ...basePage,
   slug: "filed",

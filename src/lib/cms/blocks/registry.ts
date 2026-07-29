@@ -250,7 +250,13 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
   customHtml: {
     label: "Custom HTML",
     blurb: "Your own markup and styles, for anything the blocks can't do.",
-    defaults: (): CustomHtmlBlock => ({ id: newBlockId(), type: "customHtml", html: "", css: "" }),
+    defaults: (): CustomHtmlBlock => ({
+      id: newBlockId(),
+      type: "customHtml",
+      html: "",
+      css: "",
+      width: "content",
+    }),
     fields: [
       { key: "html", kind: "textarea", label: "HTML", rows: 12, mono: true },
       {
@@ -259,6 +265,15 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
         label: "CSS — scoped to this block, so plain selectors are safe",
         rows: 8,
         mono: true,
+      },
+      {
+        key: "width",
+        kind: "select",
+        label: "Width",
+        options: [
+          { value: "content", label: "Content column" },
+          { value: "full", label: "Full width — edge to edge" },
+        ],
       },
     ],
     summary: (b) => preview(stripTags((b as CustomHtmlBlock).html), "Empty"),

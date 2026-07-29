@@ -29,12 +29,26 @@ describe("runSeoChecks", () => {
     expect(runSeoChecks(clean)).toEqual([]);
   });
 
-  it("flags a custom-html h1 as an error", () => {
+  // One h1 in the body is the handover, not a mistake: the page header stands
+  // down for it (lib/cms/blocks/outline). Two is a real broken outline.
+  it("allows one custom-html h1 — the page header yields to it", () => {
     const out = runSeoChecks({
       ...clean,
       blocks: [
         ...clean.blocks,
-        { id: "x", type: "customHtml", html: "<h1>Nope</h1>", css: "" },
+        { id: "x", type: "customHtml", html: "<h1>Mine</h1><p>Body.</p>", css: "" },
+      ] as Block[],
+    });
+    expect(out.find((c) => c.id === "single-h1")).toBeUndefined();
+  });
+
+  it("flags a second h1 as an error", () => {
+    const out = runSeoChecks({
+      ...clean,
+      blocks: [
+        ...clean.blocks,
+        { id: "x", type: "customHtml", html: "<h1>Mine</h1>", css: "" },
+        { id: "y", type: "customHtml", html: '<h1 class="also">And mine</h1>', css: "" },
       ] as Block[],
     });
     const h1 = out.find((c) => c.id === "single-h1");

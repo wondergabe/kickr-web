@@ -12,10 +12,15 @@ const navLinks = [
   { href: "/", label: "For players" },
   { href: "/host", label: "Host a game" },
   { href: "/facilities", label: "For facilities" },
+  // The hub lives at /resources; individual CMS guides are published under
+  // /guides/…, so the tab has to light up for both or it goes dark on the very
+  // pages it leads to.
+  { href: "/resources", label: "Guides", alsoActiveOn: ["/guides"] },
 ];
 
-function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+function isActive(pathname: string, link: { href: string; alsoActiveOn?: string[] }) {
+  if (link.href === "/") return pathname === "/";
+  return [link.href, ...(link.alsoActiveOn ?? [])].some((prefix) => pathname.startsWith(prefix));
 }
 
 export function SiteHeader() {
@@ -36,7 +41,7 @@ export function SiteHeader() {
                 href={link.href}
                 className={cn(
                   "rounded-full px-4 py-2 text-sm font-medium transition-colors",
-                  isActive(pathname, link.href)
+                  isActive(pathname, link)
                     ? "text-brand"
                     : "text-muted hover:text-foreground",
                 )}
@@ -80,7 +85,7 @@ export function SiteHeader() {
                 onClick={() => setOpen(false)}
                 className={cn(
                   "rounded-xl px-4 py-3 text-base font-medium transition-colors",
-                  isActive(pathname, link.href)
+                  isActive(pathname, link)
                     ? "bg-brand/10 text-brand"
                     : "text-foreground hover:bg-foreground/5",
                 )}
