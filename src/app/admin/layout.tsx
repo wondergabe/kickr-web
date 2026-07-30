@@ -57,9 +57,9 @@ export default async function AdminLayout({
               {operator ? (
                 <Link
                   href="/admin/claims"
-                  className="hidden text-sm font-medium text-muted transition-colors hover:text-foreground sm:block"
+                  className="text-sm font-medium text-muted transition-colors hover:text-foreground"
                 >
-                  Claims
+                  Approvals
                 </Link>
               ) : null}
               {operator ? (

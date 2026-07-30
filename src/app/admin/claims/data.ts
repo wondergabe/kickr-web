@@ -5,3 +5,4 @@
  * the route's data access keeps one obvious front door.
  */
 export * from "@/lib/db/claims";
+export * from "@/lib/db/facilityLeads";
