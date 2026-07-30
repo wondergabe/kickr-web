@@ -48,6 +48,14 @@ export default async function AdminLayout({
             <div className="flex items-center gap-3">
               {operator ? (
                 <Link
+                  href="/admin/games"
+                  className="text-sm font-medium text-muted transition-colors hover:text-foreground"
+                >
+                  Games
+                </Link>
+              ) : null}
+              {operator ? (
+                <Link
                   href="/admin/claims"
                   className="hidden text-sm font-medium text-muted transition-colors hover:text-foreground sm:block"
                 >
