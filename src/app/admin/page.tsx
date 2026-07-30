@@ -80,7 +80,12 @@ export default async function AdminPage() {
           </p>
         </div>
         {operator ? (
-          <Button href="/admin/games">Create &amp; assign game</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button href="/admin/claims" variant="secondary">
+              Review facility approvals
+            </Button>
+            <Button href="/admin/games">Create &amp; assign game</Button>
+          </div>
         ) : null}
       </div>
 
