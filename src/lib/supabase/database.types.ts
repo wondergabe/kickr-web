@@ -436,27 +436,51 @@ export type Database = {
       }
       host_applications: {
         Row: {
+          agreed_conduct: boolean
+          agreed_liability: boolean
+          city: string | null
           created_at: string
           id: string
+          intended_frequency: string | null
+          is_adult: boolean
           message: string | null
+          phone: string | null
+          postal_code: string | null
+          review_note: string | null
           reviewed_at: string | null
           reviewed_by: string | null
           status: string
           user_id: string
         }
         Insert: {
+          agreed_conduct?: boolean
+          agreed_liability?: boolean
+          city?: string | null
           created_at?: string
           id?: string
+          intended_frequency?: string | null
+          is_adult?: boolean
           message?: string | null
+          phone?: string | null
+          postal_code?: string | null
+          review_note?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
           user_id: string
         }
         Update: {
+          agreed_conduct?: boolean
+          agreed_liability?: boolean
+          city?: string | null
           created_at?: string
           id?: string
+          intended_frequency?: string | null
+          is_adult?: boolean
           message?: string | null
+          phone?: string | null
+          postal_code?: string | null
+          review_note?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
@@ -1322,6 +1346,27 @@ export type Database = {
           user_id: string
         }[]
       }
+      portal_list_host_applications: {
+        Args: { p_status?: string }
+        Returns: {
+          agreed_conduct: boolean
+          agreed_liability: boolean
+          application_id: string
+          city: string | null
+          created_at: string
+          display_name: string | null
+          email: string | null
+          intended_frequency: string | null
+          is_adult: boolean
+          message: string | null
+          phone: string | null
+          postal_code: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          status: string
+          user_id: string
+        }[]
+      }
       portal_list_open_game_slots: {
         Args: never
         Returns: {
@@ -1356,6 +1401,14 @@ export type Database = {
           start_time: string
           status: string
         }[]
+      }
+      portal_review_host_application: {
+        Args: {
+          p_application_id: string
+          p_approve: boolean
+          p_note?: string
+        }
+        Returns: undefined
       }
       publish_facility: { Args: { p_facility_id: string }; Returns: undefined }
       recompute_hosted_games: { Args: never; Returns: undefined }
@@ -1392,6 +1445,19 @@ export type Database = {
           p_zip: string
         }
         Returns: undefined
+      }
+      submit_host_application: {
+        Args: {
+          p_agreed_conduct: boolean
+          p_agreed_liability: boolean
+          p_city: string
+          p_intended_frequency: string
+          p_is_adult: boolean
+          p_message: string
+          p_phone: string
+          p_postal_code: string
+        }
+        Returns: string
       }
       update_slot_price: {
         Args: { p_new_price: number; p_slot_id: string }
