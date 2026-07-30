@@ -7,13 +7,16 @@ import { Container } from "@/components/ui/Container";
 import { IconPitch, IconPin } from "./icons";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "./StatusBadge";
-import { getMyClaim } from "./claims/data";
+import { getMyClaim, isOperator } from "./claims/data";
 
 export const metadata = { title: "Your facilities" };
 
 export default async function AdminPage() {
   const supabase = await createClient();
-  const allowed = await isPortalAdmin(supabase);
+  const [allowed, operator] = await Promise.all([
+    isPortalAdmin(supabase),
+    isOperator(supabase),
+  ]);
 
   // The proxy already guarantees a signed-in user here; this checks whether that
   // user is actually a facility manager or the operator (spec A7). A non-admin
@@ -69,10 +72,17 @@ export default async function AdminPage() {
 
   return (
     <Container className="py-10 sm:py-14">
-      <h1 className="text-3xl font-bold tracking-tight">Your facilities</h1>
-      <p className="mt-2 text-base text-muted">
-        Pick a venue to manage pricing and the slot board.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Your facilities</h1>
+          <p className="mt-2 text-base text-muted">
+            Pick a venue to manage pricing and the slot board.
+          </p>
+        </div>
+        {operator ? (
+          <Button href="/admin/games">Create &amp; assign game</Button>
+        ) : null}
+      </div>
 
       {facilities.length === 0 ? (
         <Card className="mt-8 max-w-xl p-8">
