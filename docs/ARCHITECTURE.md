@@ -160,8 +160,9 @@ Deliberately tracked, not hidden — full runbook in [DEPLOY.md](DEPLOY.md):
 
 1. **Legal pages are drafts** with visible `[bracketed]` placeholders (entity,
    governing law, ages, processor). Counsel review required before publishing.
-2. **Universal links**: AASA serves `[APPLE_TEAM_ID].[BUNDLE_ID]` — must be the
-   real appID before iOS deep links work.
+2. ~~**Universal links appID**~~ — **resolved (2026-08-04).** AASA serves
+   `QGPQ468D32.Soccer.Game-Finded`, matching the production iOS signing team and
+   bundle identifier. Keep the value synchronized if either identifier changes.
 3. **App Store CTAs**: `lib/appLinks.ts` `APP_STORE_URL` is a placeholder id.
 4. ~~**Facility-claims backend**~~ — **resolved (prod, 2026-07-25).** The
    `facility_claims` schema + RPCs

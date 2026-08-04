@@ -14,9 +14,9 @@ so nothing incomplete ships by accident. Search the repo for `[` brackets:
   `[State/Country …]`, `[Stripe / payment processor]`, `[13/16]`, `[18]`, `[GDPR/CCPA]`.
   **Have counsel review both before publishing — these are drafts, not legal advice.**
 - **Universal links** (`src/app/.well-known/apple-app-site-association/route.ts`) —
-  replace `[APPLE_TEAM_ID].[BUNDLE_ID]` with the real appID. Team ID is in your Apple
-  Developer account / Xcode → Signing; the app entitlement is `applinks:getkickr.com`
-  and the Apple Pay merchant is `merchant.Soccer.Game-Finded` (hints the bundle id).
+  the AASA appID is `QGPQ468D32.Soccer.Game-Finded`, matching the iOS signing team,
+  bundle identifier, and `applinks:getkickr.com` entitlement. Re-verify it whenever
+  those identifiers change.
 
 ## 1. Prerequisites (you)
 
