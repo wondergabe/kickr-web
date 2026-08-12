@@ -235,25 +235,22 @@ function SlotRow({
       </div>
 
       <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-3">
+        {/* Field cost stays editable once a game is on the session: saving
+            re-quotes the game against the corrected cost. The DB refuses only
+            after a player has actually paid, and that error surfaces inline. */}
+        <RepriceForm
+          slotId={slot.id}
+          facilityId={facilityId}
+          currentPrice={slot.base_price}
+        />
         {open ? (
-          <>
-            <RepriceForm
-              slotId={slot.id}
-              facilityId={facilityId}
-              currentPrice={slot.base_price}
-            />
-            <SlotStatusForm
-              slotId={slot.id}
-              facilityId={facilityId}
-              closed={true}
-              label="Close"
-            />
-          </>
-        ) : (
-          <span className="text-sm font-medium tabular-nums text-muted">
-            {formatMoney(slot.base_price)}
-          </span>
-        )}
+          <SlotStatusForm
+            slotId={slot.id}
+            facilityId={facilityId}
+            closed={true}
+            label="Close"
+          />
+        ) : null}
         {closed ? (
           <SlotStatusForm
             slotId={slot.id}
@@ -264,7 +261,7 @@ function SlotRow({
         ) : null}
         {booked ? (
           <span className="text-sm text-secondary">
-            Has a game — locked
+            Has a game — saving re-prices it
           </span>
         ) : null}
       </div>

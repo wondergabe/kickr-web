@@ -11,9 +11,10 @@ import {
 export type RepriceState = { ok?: boolean; error?: string };
 
 /**
- * Reprices a slot on behalf of the signed-in manager. Authorization and the
- * open/unreserved guards live in the DB (update_slot_price); this validates input
- * and surfaces the DB's message on any violation.
+ * Sets a session's field cost on behalf of the signed-in manager. Authorization,
+ * the re-quote of any attached game, and the paid-player lock all live in the DB
+ * (update_slot_price); this validates input and surfaces the DB's message on any
+ * violation.
  */
 export async function repriceSlotAction(
   _prev: RepriceState,
@@ -24,7 +25,7 @@ export async function repriceSlotAction(
   const price = Number(formData.get("price"));
 
   if (!slotId || Number.isNaN(price) || price < 0) {
-    return { error: "Enter a valid price (0 or more)." };
+    return { error: "Enter a valid field cost (0 or more)." };
   }
 
   const supabase = await createClient();
@@ -32,7 +33,8 @@ export async function repriceSlotAction(
     await repriceSlot(supabase, slotId, price);
   } catch (e) {
     return {
-      error: e instanceof Error ? e.message : "Could not update the price.",
+      error:
+        e instanceof Error ? e.message : "Could not update the field cost.",
     };
   }
 

@@ -7,7 +7,10 @@ import { PriceInput, FormFeedback } from "./PriceInput";
 
 const initialState: RepriceState = {};
 
-/** Inline price editor for a single open slot. */
+/**
+ * Inline field-cost editor for a single session. Editable for the life of the
+ * session — on a claimed slot, saving re-quotes the attached game server-side.
+ */
 export function RepriceForm({
   slotId,
   facilityId,
@@ -26,7 +29,7 @@ export function RepriceForm({
       <PriceInput
         name="price"
         defaultValue={currentPrice}
-        ariaLabel="New slot price"
+        ariaLabel="Field cost for this session"
         disabled={pending}
       />
       <Button type="submit" variant="secondary" size="sm" disabled={pending}>

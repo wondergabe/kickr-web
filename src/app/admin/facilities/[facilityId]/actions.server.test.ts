@@ -26,16 +26,16 @@ function form(fields: Record<string, string>): FormData {
 beforeEach(() => vi.clearAllMocks());
 
 describe("repriceSlotAction", () => {
-  it("rejects an invalid price without hitting the database", async () => {
+  it("rejects an invalid field cost without hitting the database", async () => {
     const res = await repriceSlotAction(
       {},
       form({ slotId: "s1", facilityId: "f1", price: "-5" }),
     );
-    expect(res).toEqual({ error: expect.stringMatching(/valid price/i) });
+    expect(res).toEqual({ error: expect.stringMatching(/valid field cost/i) });
     expect(repriceSlot).not.toHaveBeenCalled();
   });
 
-  it("reprices and returns ok on success", async () => {
+  it("sets the field cost and returns ok on success", async () => {
     repriceSlot.mockResolvedValue(undefined);
     const res = await repriceSlotAction(
       {},
@@ -45,15 +45,19 @@ describe("repriceSlotAction", () => {
     expect(repriceSlot).toHaveBeenCalledWith(expect.anything(), "s1", 120);
   });
 
-  it("surfaces the DB guard message on failure", async () => {
+  // A claimed session is no longer refused up front — the DB re-quotes it. The
+  // one remaining guard is a session that already took money.
+  it("surfaces the paid-player lock from the database", async () => {
     repriceSlot.mockRejectedValue(
-      new Error("Cannot reprice a slot that is not open (status is claimed)."),
+      new Error(
+        "This session already has a paid player, so its field cost is locked.",
+      ),
     );
     const res = await repriceSlotAction(
       {},
       form({ slotId: "s1", facilityId: "f1", price: "120" }),
     );
-    expect(res.error).toMatch(/not open/i);
+    expect(res.error).toMatch(/paid player/i);
   });
 });
 
