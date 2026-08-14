@@ -175,6 +175,7 @@ export type Database = {
           longitude: number | null
           name: string
           offerings: Json | null
+          operating_model: string
           photo_url: string | null
           source: string | null
           status: Database["public"]["Enums"]["facility_status"]
@@ -196,6 +197,7 @@ export type Database = {
           longitude?: number | null
           name: string
           offerings?: Json | null
+          operating_model?: string
           photo_url?: string | null
           source?: string | null
           status?: Database["public"]["Enums"]["facility_status"]
@@ -217,6 +219,7 @@ export type Database = {
           longitude?: number | null
           name?: string
           offerings?: Json | null
+          operating_model?: string
           photo_url?: string | null
           source?: string | null
           status?: Database["public"]["Enums"]["facility_status"]
@@ -1200,6 +1203,7 @@ export type Database = {
           longitude: number | null
           name: string
           offerings: Json | null
+          operating_model: string
           photo_url: string | null
           source: string | null
           status: Database["public"]["Enums"]["facility_status"]
@@ -1322,6 +1326,68 @@ export type Database = {
           reviewed_at: string
           status: string
           user_id: string
+        }[]
+      }
+      portal_create_booked_game: {
+        Args: {
+          p_description: string
+          p_duration_minutes: number
+          p_facility_id: string
+          p_field_cost: number
+          p_field_size: string
+          p_gender_mix: string
+          p_host_id: string
+          p_idempotency_key: string
+          p_local_date: string
+          p_local_start: string
+          p_min_players: number
+          p_player_cap: number
+          p_skill_level: string
+        }
+        Returns: string
+      }
+      portal_create_booked_venue: {
+        Args: {
+          p_address: string
+          p_city: string
+          p_name: string
+          p_timezone: string
+        }
+        Returns: string
+      }
+      portal_list_upcoming_games: {
+        Args: never
+        Returns: {
+          match_id: string
+          facility_name: string
+          facility_timezone: string
+          field_name: string
+          field_size: string
+          start_time: string
+          end_time: string
+          host_id: string
+          host_name: string | null
+          skill_level: string
+          gender_mix: string
+          player_cap: number
+          min_players: number
+          status: string
+          price_per_player: number | null
+          joined_count: number
+          paid_count: number
+          operator_created: boolean
+        }[]
+      }
+      portal_list_bookable_facilities: {
+        Args: never
+        Returns: {
+          city: string
+          facility_id: string
+          last_field_cost: number
+          last_field_size: string
+          name: string
+          timezone: string
+          upcoming_game_count: number
         }[]
       }
       portal_create_assigned_game: {

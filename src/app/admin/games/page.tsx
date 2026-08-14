@@ -5,12 +5,16 @@ import { Container } from "@/components/ui/Container";
 import { isOperator } from "@/lib/db/claims";
 import {
   listApprovedHosts,
+  listBookableFacilities,
   listOpenGameSlots,
-  listUpcomingAssignedGames,
-  type UpcomingAssignedGame,
+  listUpcomingGames,
+  type UpcomingGame,
 } from "@/lib/db/games";
 import { createClient } from "@/lib/supabase/server";
+import { AddVenueForm } from "./AddVenueForm";
+import { CancelGameButton } from "./CancelGameButton";
 import { CreateGameForm } from "./CreateGameForm";
+import { PublishGameForm } from "./PublishGameForm";
 
 export const metadata = { title: "Game operations" };
 
@@ -23,14 +27,18 @@ export default async function GameOperationsPage() {
     notFound();
   }
 
-  const [slots, hosts, upcomingGames] = await Promise.all([
+  const [bookableFacilities, slots, hosts, upcomingGames] = await Promise.all([
+    listBookableFacilities(supabase),
     listOpenGameSlots(supabase),
     listApprovedHosts(supabase),
-    listUpcomingAssignedGames(supabase),
+    listUpcomingGames(supabase),
   ]);
   const requestKeys = Object.fromEntries(
     slots.map((slot) => [slot.id, randomUUID()]),
   );
+  // A fresh key per render; publishing revalidates this page, so the next
+  // submit cannot replay the last one.
+  const bookedRequestKey = randomUUID();
 
   return (
     <Container className="py-10 sm:py-14">
@@ -38,40 +46,74 @@ export default async function GameOperationsPage() {
         <p className="text-sm font-semibold uppercase tracking-wide text-brand-600">
           Operator tools
         </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">
-          Create and assign a game
-        </h1>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight">Publish a game</h1>
         <p className="mt-2 text-muted">
-          Publish a game for a facility and put an approved host in charge. Slot
-          claiming, host eligibility, pricing, and the host reservation are
-          applied together.
+          For venues kickr books directly: enter the field time you reserved and
+          the game goes live. The field record, the slot, the host reservation,
+          and the player price are all created together — no facility setup
+          required.
         </p>
       </div>
 
       <Card className="mt-8 p-6 sm:p-8">
-        <CreateGameForm
-          key={slots.map((slot) => slot.id).join(":")}
-          slots={slots}
+        <PublishGameForm
+          key={bookedRequestKey}
+          facilities={bookableFacilities}
           hosts={hosts}
-          requestKeys={requestKeys}
+          requestKey={bookedRequestKey}
+          minDate={todayIn("America/Denver")}
         />
       </Card>
 
+      <div className="mt-12 max-w-3xl">
+        <h2 className="text-xl font-semibold tracking-tight">Add a venue</h2>
+        <p className="mt-1 text-sm text-muted">
+          A venue kickr books by hand needs nothing but a name, a city, and its
+          local clock. It becomes selectable above right away.
+        </p>
+      </div>
+      <Card className="mt-4 p-6 sm:p-8">
+        <AddVenueForm />
+      </Card>
+
+      {slots.length > 0 ? (
+        <>
+          <div className="mt-12 max-w-3xl">
+            <h2 className="text-xl font-semibold tracking-tight">
+              From facility inventory
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Venues that manage their own availability publish open slots.
+              Assign a host to one of those instead of entering a time.
+            </p>
+          </div>
+          <Card className="mt-4 p-6 sm:p-8">
+            <CreateGameForm
+              key={slots.map((slot) => slot.id).join(":")}
+              slots={slots}
+              hosts={hosts}
+              requestKeys={requestKeys}
+            />
+          </Card>
+        </>
+      ) : null}
+
       <div className="mt-12">
         <h2 className="text-xl font-semibold tracking-tight">
-          Upcoming assigned games
+          Upcoming games
         </h2>
         <p className="mt-1 text-sm text-muted">
-          The newest operational schedule, including the server-set player
-          price.
+          Every game still to be played, however it was created, with the
+          server-set player price. Cancelling refunds each paid player in full
+          and releases the field time.
         </p>
       </div>
 
       {upcomingGames.length === 0 ? (
         <Card className="mt-4 max-w-xl p-6">
-          <h3 className="font-semibold">No upcoming assigned games</h3>
+          <h3 className="font-semibold">No upcoming games</h3>
           <p className="mt-1 text-sm text-muted">
-            Games created here will appear in this list.
+            Publish one above and it will appear here.
           </p>
         </Card>
       ) : (
@@ -85,7 +127,7 @@ export default async function GameOperationsPage() {
   );
 }
 
-function UpcomingGameRow({ game }: { game: UpcomingAssignedGame }) {
+function UpcomingGameRow({ game }: { game: UpcomingGame }) {
   return (
     <Card
       as="li"
@@ -111,8 +153,20 @@ function UpcomingGameRow({ game }: { game: UpcomingAssignedGame }) {
               : formatCents(game.pricePerPlayerCents)
           }
         />
-        <GameFact label="Status" value={game.status} />
+        <GameFact
+          label="Joined"
+          value={
+            game.paidCount > 0
+              ? `${game.joinedCount} · ${game.paidCount} paid`
+              : String(game.joinedCount)
+          }
+        />
       </dl>
+      <CancelGameButton
+        matchId={game.id}
+        label={`${game.facilityName}, ${formatGameTime(game)}`}
+        confirmedPlayers={game.joinedCount}
+      />
     </Card>
   );
 }
@@ -126,7 +180,12 @@ function GameFact({ label, value }: { label: string; value: string }) {
   );
 }
 
-function formatGameTime(game: UpcomingAssignedGame): string {
+/** Today's calendar date in a timezone, as `YYYY-MM-DD` for a date input's min. */
+function todayIn(timeZone: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
+}
+
+function formatGameTime(game: UpcomingGame): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone: game.facilityTimezone,
     weekday: "short",

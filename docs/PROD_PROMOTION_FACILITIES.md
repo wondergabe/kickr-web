@@ -18,14 +18,26 @@
 - ✅ `restrict_profiles_privilege_columns`, `restrict_execute_on_privileged_functions`,
   `harden_storage_and_function_search_path` — all on prod
 - ✅ **Bundle B (`facility_claims` + `is_portal_operator()`) — on prod as of 2026-07-25.**
-- ❌ everything in "Bundle A" below — **NOT on prod**.
+- 🟡 Bundle A backend minimum is on prod as of 2026-07-30: the directory
+  columns plus the three verification RPCs were promoted in the canonical
+  iOS-repo migration
+  `20260730020000_facility_verification_backend.sql`. The seed/geocode files
+  remain unpromoted.
 - ❌ Bundle C (SEO) — **NOT on prod**.
 
 Prod's recorded migration head is `20260723085511` (`terms_acceptances_revoke_anon`); note that
 prod also carries app-side work that never existed in kickr-test (`favorite_facilities`,
 `terms_acceptances`, `avatars_bucket_public`).
 
-## Bundle A — Facilities directory + verification queue (recommended)
+## Bundle A — Facilities directory + verification queue (partially promoted)
+
+**Promoted 2026-07-30:** the schema from files 1 and 3 was combined into the
+forward-only canonical production migration
+`Game Finded/supabase/migrations/20260730020000_facility_verification_backend.sql`.
+This makes `/admin/facilities/verify` operational for existing facilities
+without adding seed rows.
+
+**Still pending:** files 2 and 4–8 below (seed data and geocoding).
 
 8 migrations. All dependencies are satisfied by prod's current state. Timestamps are all
 **after** prod's current head (`20260721084733`), so they slot in without renumbering.
@@ -33,9 +45,9 @@ Apply in this order (= filename/timestamp order):
 
 | # | file (in `kickr-web/supabase/pending/`) | effect |
 |---|---|---|
-| 1 | `20260721120000_facilities_directory_columns.sql` | additive cols: `zip, facility_type, tier, offerings, source, verified` (`ADD COLUMN IF NOT EXISTS` — safe) |
+| 1 | `20260721120000_facilities_directory_columns.sql` | ✅ promoted via `20260730020000_facility_verification_backend.sql`; additive cols: `zip, facility_type, tier, offerings, source, verified` |
 | 2 | `20260721120100_seed_facilities_utah_sweep.sql` | 33 UT facilities, `draft`, idempotent name+city anti-join |
-| 3 | `20260721140000_facility_verification.sql` | `verified_at/by` cols + 3 operator-gated RPCs (`list_unverified_facilities`, `verify_facility`, `update_facility_metadata`) |
+| 3 | `20260721140000_facility_verification.sql` | ✅ promoted via `20260730020000_facility_verification_backend.sql`; `verified_at/by` cols + 3 operator-gated RPCs |
 | 4 | `20260721150000_facilities_geocode.sql` | lat/lng for the 22 geocoded UT rows |
 | 5 | `20260721160000_facilities_seed_colorado.sql` | 12 CO facilities |
 | 6 | `20260721170000_facilities_seed_colorado_2.sql` | 5 CO |

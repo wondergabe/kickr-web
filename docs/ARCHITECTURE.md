@@ -171,9 +171,13 @@ Deliberately tracked, not hidden — full runbook in [DEPLOY.md](DEPLOY.md):
    `src/lib/db/claims.ts` layer (the old seam is a re-export). Verified on prod
    after promotion: table + partial unique index + 3 RLS policies + 6 functions,
    `search_path` pinned empty, EXECUTE limited to `authenticated`/`service_role`
-   (`is_portal_operator` also to `anon`, by design). **Still open:** three other
-   migrations remain unpromoted, so `/admin/facilities/verify` and `/seo`
-   are dark on prod — see
+   (`is_portal_operator` also to `anon`, by design). **Facilities verification
+   resolved (prod, 2026-07-30):** the directory columns and three verification
+   RPCs are live via
+   `Game Finded/supabase/migrations/20260730020000_facility_verification_backend.sql`,
+   so `/admin/facilities/verify` is operational. **Still open:** the facility
+   directory seed/geocode migrations and the SEO migration remain unpromoted;
+   `/seo` is still dark on prod — see
    [PROD_PROMOTION_FACILITIES.md](PROD_PROMOTION_FACILITIES.md).
 5. **One rehearsal migration is deliberately held back** (revoking hosts'
    direct `matches` UPDATE) until the iOS app ships its `host_update_match`
