@@ -30,12 +30,12 @@ export const revalidate = 300;
 const baseMetadata: Metadata = {
   title: "For facilities",
   description:
-    "Partner with kickr to bring reliable pickup soccer to your fields. We fill your open hours with real games and run the logistics — and you’re paid for the field time you give us, whether or not a game fills.",
+    "Partner with kickr to bring reliable pickup soccer to your fields. You pick the hours, we bring the players and run the logistics, and you’re paid for every game we run.",
   alternates: { canonical: "/facilities" },
   openGraph: {
     title: "kickr for facilities — fill your fields with pickup soccer",
     description:
-      "Partner with kickr to fill your open field hours with reliable pickup games. We bring the players and run the logistics; you’re paid for the time, whether or not a game fills.",
+      "Partner with kickr to fill your open field hours with reliable pickup games. We bring the players and run the logistics; you’re paid for every game we run.",
     url: "https://getkickr.com/facilities",
   },
 };
@@ -59,13 +59,13 @@ async function loadFacilityFaqs() {
 const benefits = [
   {
     Icon: IconCalendarCheck,
-    title: "You set the terms",
-    body: "Open only the hours you want to fill, at the times that suit you. Nothing goes live without your say-so.",
+    title: "You set the hours",
+    body: "Open only the hours you want to fill, at the times that suit you. Until a game is confirmed the hour is still yours to book — we don’t tie up field time we haven’t filled.",
   },
   {
     Icon: IconCard,
-    title: "Paid regardless",
-    body: "You’re paid for the field time you give us — whether or not a game fills. kickr carries the demand risk, not you.",
+    title: "Paid for every game we run",
+    body: "You’re paid for each confirmed game, on a regular schedule after it’s played. No deposits, no setup fee, no subscription, no software to buy.",
   },
   {
     Icon: IconRefresh,
@@ -89,15 +89,15 @@ const partnership = [
     body: "kickr surfaces your open hours to players nearby and fills them with real, reliable pickup games.",
   },
   {
-    step: "You’re paid for the time",
-    body: "You’re paid for the hours you give us on a regular schedule — whether or not a game fills. No cash at the door, no chasing anyone.",
+    step: "You’re paid for every game",
+    body: "You’re paid for each confirmed game on a regular schedule after it’s played. No cash at the door, no chasing anyone.",
   },
 ];
 
 const steps = [
   {
     title: "Tell us about your facility",
-    body: "Request an invite below and we’ll set your venue up — fields, hours, and formats.",
+    body: "Tell us about your venue below and we’ll set it up — fields, hours, and formats.",
   },
   {
     title: "Open your first hours",
@@ -105,7 +105,7 @@ const steps = [
   },
   {
     title: "We fill them with games",
-    body: "Players discover, book, and play. You keep your fields active and get paid for the time.",
+    body: "Players discover, book, and play. You keep your fields active and get paid for every game that runs.",
   },
 ];
 
@@ -138,13 +138,13 @@ export default async function FacilitiesPage() {
           </h1>
           <p className="mt-5 text-lg text-muted">
             kickr partners with indoor soccer facilities to turn open field time
-            into real, reliable pickup games. We bring the players and run the
-            logistics — discovery, rosters, and payments — and you’re paid for the
-            hours you give us, whether or not a game fills.
+            into real, confirmed pickup games. You pick the hours. We bring the
+            players, run the game, and pay you for it — and we don’t put a game on
+            the schedule unless we think we can fill it.
           </p>
           <div className="mt-8">
             <Button href="#request-access" size="lg">
-              Request an invite
+              Start with one hour
             </Button>
           </div>
         </Reveal>
@@ -235,13 +235,14 @@ export default async function FacilitiesPage() {
               Bring kickr to your facility.
             </h2>
             <p className="mt-4 text-lg text-muted">
-              We’re partnering with facilities now. Tell us about your venue and
-              we’ll reach out to get you set up.
+              Start with a single hour. Tell us about your venue and the times
+              you’d like to fill, and we’ll reach out.
             </p>
             <ul className="mt-6 space-y-3 text-foreground">
               {[
                 "We bring the players — you open the hours",
-                "Paid for your field time, whether or not a game fills",
+                "Paid for every game we run, after it’s played",
+                "Nothing owed if an hour doesn’t fill — it goes back to you",
                 "Rosters, waitlists, reminders, and refunds handled",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3">

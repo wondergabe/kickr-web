@@ -76,22 +76,26 @@ export const hostFaqs: Faq[] = [
 export const facilityFaqs: Faq[] = [
   {
     q: "How much does it cost to partner with kickr?",
-    a: "Nothing upfront. You open the field hours you’d like to fill, and you’re paid for that time on a regular schedule — whether or not a game fills.",
+    a: "Nothing. No setup fee, no subscription, no software to install. You’re paid for the field time we run games on.",
   },
   {
     q: "How do payouts work?",
-    a: "You’re paid for the field time you give us on a regular schedule, whether or not a game fills. No cash at the door, no chasing anyone down.",
+    a: "You’re paid for each confirmed game on a regular schedule after it’s played. No deposits, no cash at the door, no chasing anyone down.",
   },
   {
     q: "Do I keep control of my schedule?",
-    a: "Completely. You open only the slots you want to fill, at the times that work for you. Nothing goes live without you.",
+    a: "Completely. You open only the slots you want to fill, at the times that work for you — and until a game is confirmed, the hour is still yours to book.",
   },
   {
     q: "What happens with no-shows and refunds?",
-    a: "kickr handles it — waitlists auto-promote, games that miss their minimum auto-cancel, and refunds go out automatically. Either way, you’re paid for the time you opened up.",
+    a: "kickr handles it — waitlists auto-promote and refunds go out automatically. And if an hour doesn’t come together, it goes straight back to you with nothing owed either way.",
+  },
+  {
+    q: "Do we have to give up prime time?",
+    a: "No. Most partners start with one or two hours that are already open on their schedule.",
   },
   {
     q: "How do we get started?",
-    a: "Request an invite below. We’ll set up your venue — fields, hours, and formats — and bring your first games.",
+    a: "One hour. Tell us about your venue below, pick a time that’s already open, and we’ll run a game on it — you decide from there.",
   },
 ];
